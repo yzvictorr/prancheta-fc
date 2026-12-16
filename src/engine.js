@@ -1387,7 +1387,7 @@ function applyAction(S, a, mi, adm, now) {
     case "rematch": { if (!m || S.phase !== "final") return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
     case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
       if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph })), st = Object.assign({}, S.settings), owner = S.owner;
-      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on });
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on, ranked: 0 });
       keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
     }
   }

@@ -1389,7 +1389,7 @@ function applyAction(S, a, mi, adm, now) {
     case "rematch": { if (!m || S.phase !== "final") return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
     case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
       if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph })), st = Object.assign({}, S.settings), owner = S.owner;
-      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on });
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on, ranked: 0 });
       keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
     }
   }
@@ -1605,11 +1605,13 @@ export class Room {
     this.socks = new Set(); this.last = {}; this.closedAt = {}; this.bye = {};
     this.dirty = false; this.lastS = 0; this.lastSave = 0; this.saveDirty = false; this.loop = null; this.since = Date.now(); this.awayChk = 0;
     // o estado passa de 128 KB: é guardado em pedaços
-    state.blockConcurrencyWhile(async () => { try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
+    this.uids = {};
+    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
   }
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/acct/")) return this.acct(req);
+    if (url.pathname.startsWith("/rank/")) return this.rank(req, url);
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Prancheta FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
@@ -1644,6 +1646,7 @@ export class Room {
     if (m.t === "hello") {
       const pid = String(m.pid || "").slice(0, 40); if (!pid) return;
       ws.pid = pid; this.last[pid] = t; delete this.bye[pid]; delete this.closedAt[pid];
+      if (m.tok) readToken(this.env, m.tok).then(uid => { if (uid && this.uids[pid] !== uid) { this.uids[pid] = uid; this.state.storage.put("uids", this.uids).catch(() => { }); } }).catch(() => { });
       if (m.create) {
         if (this.S && this.S.managers && this.S.managers.length) { if (this.S.owner === pid) return this.welcome(ws); return this.send(ws, { t: "taken" }); }
         this.S = newGame(String(m.code || "XXXX").slice(0, 4), pid, String(m.create.name || "Presidente").slice(0, 16), "online");
@@ -1684,6 +1687,7 @@ export class Room {
     const S = this.S, t = Date.now();
     if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.save(true); } return; }
     if (!S) return;
+    if (S.phase === "final" && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
     try { if (gameTick(S, t)) this.commit(); if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
     if (this.dirty && t - this.lastS >= 150) this.sendS(t);
     if (this.saveDirty && t - this.lastSave > 10000) this.save();
@@ -1692,6 +1696,36 @@ export class Room {
     if (!this.S || (!this.saveDirty && !now)) return;
     this.saveDirty = false; this.lastSave = Date.now();
     try { const j = JSON.stringify(this.S), CH = 100000, o = {}; const n = Math.ceil(j.length / CH); for (let i = 0; i < n; i++) o["s" + i] = j.slice(i * CH, (i + 1) * CH); o.n = n; await this.state.storage.put(o); } catch (e) { this.saveDirty = true; }
+  }
+  // ranking entre amigos: guarda o resultado de quem jogou logado
+  async sendRank(S) {
+    const rk = S.managers.slice().sort((a, b) => b.pts - a.pts);
+    const pl = S.managers.filter(m => !m.cpu && this.uids[m.pid]).map(m => ({ uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: rk.indexOf(m) + 1, n: S.managers.length, pts: m.pts || 0, tit: (m.titles || []).length }));
+    if (!pl.length) return;
+    await this.env.ROOMS.get(this.env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/add", { method: "POST", body: JSON.stringify({ g: S.uid || S.code + ":" + Date.now(), pl }) }));
+  }
+  async rank(req, url) {
+    const st = this.state.storage, J = o => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+    if (url.pathname === "/rank/add") {
+      const d = await req.json(); if (!d || !Array.isArray(d.pl)) return J({ ok: false });
+      if (await st.get("g:" + d.g)) return J({ ok: true, dup: 1 }); await st.put("g:" + d.g, 1);
+      const ids = d.pl.map(p => p.uid); const cur = await st.get(ids.map(u => "u:" + u));
+      const o = {};
+      d.pl.forEach(p => { const u = cur.get("u:" + p.uid) || { g: 0, w: 0, tit: 0, pts: 0, pod: 0, f: {} };
+        Object.assign(u, { name: String(p.name || "").slice(0, 16), ph: String(p.ph || "").slice(0, 14000), av: String(p.av || "").slice(0, 8), last: Date.now() });
+        u.g++; u.pts += p.pts; u.tit += p.tit; if (p.pos === 1 && p.n > 1) u.w++; if (p.pos <= 3 && p.n > 2) u.pod++;
+        ids.forEach(x => { if (x !== p.uid) u.f[x] = (u.f[x] || 0) + 1; }); o["u:" + p.uid] = u; });
+      await st.put(o); return J({ ok: true });
+    }
+    if (url.pathname === "/rank/get") {
+      const uid = url.searchParams.get("u"), me = await st.get("u:" + uid);
+      if (!me) return J({ ok: true, me: uid, list: [] });
+      const fr = Object.keys(me.f || {}).slice(0, 120), got = fr.length ? await st.get(fr.map(u => "u:" + u)) : new Map();
+      const pub = (u, id) => ({ id, name: u.name, ph: u.ph, av: u.av, g: u.g, w: u.w, tit: u.tit, pts: u.pts, pod: u.pod, with: id === uid ? null : (me.f[id] || 0) });
+      const list = [pub(me, uid)]; fr.forEach(id => { const u = got.get("u:" + id); if (u) list.push(pub(u, id)); });
+      return J({ ok: true, me: uid, list });
+    }
+    return J({ ok: false });
   }
   // quem saiu vira bot até voltar; os controles de anfitrião passam pra outro se o criador sair
   awayCheck(t) {
@@ -1716,6 +1750,7 @@ export default {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (u.pathname.startsWith("/auth/")) { const r = await authRoute(req, env, u); if (r) return r; }
     if (u.pathname === "/user") return userRoute(req, env, u);
+    if (u.pathname === "/rank") { const H = Object.assign({ "content-type": "application/json" }, CORS); const uid = await readToken(env, u.searchParams.get("t")); if (!uid) return new Response('{"ok":false,"err":"login"}', { status: 401, headers: H }); const r = await env.ROOMS.get(env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/get?u=" + encodeURIComponent(uid))); return new Response(await r.text(), { headers: H }); }
     const ac = u.pathname.match(/^\/acct\/([A-Z0-9]{16})$/);
     if (ac) return env.ROOMS.get(env.ROOMS.idFromName("acct:" + ac[1])).fetch(req);
     if (u.pathname.startsWith("/acct/")) return new Response('{"ok":false}', { status: req.method === "OPTIONS" ? 200 : 400, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" } });
