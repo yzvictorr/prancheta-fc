@@ -607,6 +607,72 @@ body{background:
 .secret{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:16px;border:1px dashed rgba(255,77,97,.55);background:repeating-linear-gradient(135deg,rgba(255,77,97,.08) 0 12px,transparent 12px 24px)}
 .secret b{font:900 18px var(--display);text-transform:uppercase}
 .recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+/* ================= navegação por seções ================= */
+.shell{display:grid;grid-template-columns:172px minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
+.snav{position:sticky;top:76px;display:grid;gap:4px;padding:8px;border-radius:18px;background:linear-gradient(180deg,var(--surface),var(--bg2));border:1px solid var(--line)}
+.nv{position:relative;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:var(--muted);padding:10px 12px;border-radius:12px;font-weight:700;font-size:14px;text-align:left}
+.nv .ic{font-size:18px;width:22px;text-align:center}
+.nv:hover{background:rgba(255,255,255,.05);color:var(--ink)}
+.nv.on{background:linear-gradient(90deg,color-mix(in srgb,var(--pitch) 28%,transparent),transparent);color:var(--ink);box-shadow:inset 3px 0 0 var(--pitch)}
+.badge{position:absolute;right:8px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--red);color:#fff;font:800 11px var(--body);font-style:normal;display:grid;place-items:center}
+.badge.pulse{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:translateY(-50%) scale(1.25)}}
+.main{min-width:0}
+.main>.banner:first-child,.main>.simhead:first-child{margin-top:0}
+.vhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.vhead h2{margin:0;font-size:clamp(26px,4vw,38px)}
+.simhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--pitch) 16%,var(--surface)),var(--surface))}
+.simhead h2{margin:2px 0 0;font-size:clamp(26px,4vw,40px)}.simhead .kick{font:800 12px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.simhead p{margin:4px 0 0}
+.simhead .clock{font-size:30px}
+.subtabs{display:flex;gap:6px;margin:16px 0 4px;overflow-x:auto;padding-bottom:2px}
+.subtabs button{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:8px 16px;border-radius:999px;font-weight:800}
+.subtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+details.missions>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+details.missions>summary::-webkit-details-marker{display:none}
+details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted)}details.missions[open]>summary::after{content:"▴"}
+.sheet{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-end}
+.sheetbox{width:100%;max-height:70vh;overflow:auto;background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sheetbox.col{grid-template-columns:1fr}
+.sheetbox .nv{flex-direction:column;gap:4px;padding:12px 6px;background:var(--surface);border:1px solid var(--line);justify-content:center;align-items:center;text-align:center}
+.sheetbox .nv .badge{top:8px;right:8px;transform:none}
+.sheetbox .themes{justify-content:center}.sheetbox .th span{display:inline}
+.mnav{display:none!important}
+/* ================= celular ================= */
+@media (max-width:760px){
+  .wrap{padding-left:10px;padding-right:10px}
+  .shell{display:block;margin-top:10px}
+  .mnav2{position:fixed;left:0;right:0;bottom:0;z-index:46;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(8,10,20,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
+  .mnav2 .nv{flex-direction:column;gap:1px;padding:5px 0;justify-content:center;align-items:center;font-size:10.5px}
+  .mnav2 .nv .ic{font-size:20px;width:auto}
+  .mnav2 .nv.on{box-shadow:none;background:rgba(255,255,255,.08)}
+  .mnav2 .badge{top:2px;right:calc(50% - 22px);transform:none;min-width:16px;height:16px;font-size:10px}
+  .mnav2 .badge.pulse{animation:none}
+  .top .tm{gap:6px;flex-wrap:nowrap;padding-top:6px;padding-bottom:6px}
+  .top .tm .chip{padding:4px 8px;font-size:12px}.top .tm .chip b{font-size:15px}.top .tm .chip.ph{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top .tm .brand svg{width:30px;height:30px}
+  .banner{padding:14px;margin:6px 0 10px;border-radius:16px}.banner h2{font-size:28px!important}.banner p{font-size:13px;margin-top:4px}.banner .wm{display:none}
+  .sec{margin:20px 0 10px}.sec h2{font-size:24px}
+  .side,.grid2,.grid3,.totyw{grid-template-columns:minmax(0,1fr)!important}
+  .cards.three,.cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+  .pc{padding:8px 8px 10px;border-radius:16px;gap:4px}
+  .pc .ovr{font-size:36px}.pc .pos{font-size:13px}.pc .mid{min-height:88px}.pc .photo{width:min(82px,100%)}
+  .pc .nm{font-size:16px}.pc .meta{font-size:11px}.pc .bars{font-size:10px}.pc .bars b{font-size:14px}.pc .price{font-size:22px}.pc .shnum{font-size:22px}
+  .pc .tits,.pc .cmarks{gap:3px}.tit,.cmark{font-size:10px!important;padding:2px 6px!important}
+  .pc .btn{min-height:38px;padding:8px 6px;font-size:13px}
+  .calstrip{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x mandatory;padding-bottom:4px;margin:10px 0 4px}
+  .cal{flex:none;width:118px;min-height:86px;scroll-snap-align:start;padding:8px}.cal b{font-size:16px}
+  .simhead{padding:12px}.simhead .clock{font-size:22px}
+  .tbl{font-size:12.5px}.tbl td,.tbl th{padding:6px 4px}
+  .mgrs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .live{padding:12px}.lsc{font-size:44px}.lteam b{font-size:16px}
+  .reactbar{bottom:74px}
+  .wrap{padding-bottom:140px}
+}
+@media (max-width:1500px){.top .steps{display:none}}
+.top .wrap{flex-wrap:nowrap}
+.top .wrap>*{flex-shrink:0}.top .wrap>.spacer{flex-shrink:1}
+.cal b{font-size:clamp(13px,1.15vw,19px);letter-spacing:-.01em}
+@media (hover:none){.nv:hover{background:transparent;color:var(--muted)}.nv.on:hover{color:var(--ink)}}
+@media (max-width:760px){.tbl.lgt th:nth-child(5),.tbl.lgt td:nth-child(5),.tbl.lgt th:nth-child(6),.tbl.lgt td:nth-child(6),.tbl.lgt th:nth-child(7),.tbl.lgt td:nth-child(7){display:none}}
 </style></head><body>
 <div id="app"></div><div id="toast" class="toast" role="status"></div>
 <script>
@@ -2272,29 +2338,39 @@ function render() {
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
   $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + reactBar() + mobileNav();
   vinheta(); recordGame();
+  const cn = document.querySelector(".calstrip .cal.next"); if (cn && cn.parentElement.scrollWidth > cn.parentElement.clientWidth) cn.parentElement.scrollLeft = Math.max(0, cn.offsetLeft - cn.parentElement.offsetLeft - 130);
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
   const log = document.querySelector(".chat .msgs"); if (log) log.scrollTop = log.scrollHeight;
 }
 function topBar() {
-  const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1;
-  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>
-    ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : ""}
-    <button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : ""}</button>
-    ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
-    <span class="spacer"></span>
-    <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
+  const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
+  const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : "";
+  const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
     <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
-    <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S ? "?" : "Como funciona"}</button>
+    <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
+  const leave = S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : "";
+  const pb = `<button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S || mob ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>`;
+  if (mob) return `<header class="top"><div class="wrap tm"><div class="brand" data-a="home">${LOGO}${S ? "" : `<span>Prancheta <b>FC</b></span>`}</div>${codeChip}
+    ${S && S.phase !== "lobby" ? `<span class="chip ph">${esc(PH_NAME[S.phase] || "")}</span>` : ""}<span class="spacer"></span>
+    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${pb}<button class="btn sm ghost" data-a="menu">☰</button></div>
+    ${UI.menu ? `<div class="sheet" data-a="menuclose"><div class="sheetbox col" data-stop="1">${extras}${S && season() ? `<span class="chip">Temporada ${seasonLabel()}</span>` : ""}${leave}</div></div>` : ""}</header>`;
+  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>${codeChip}
+    ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
+    <span class="spacer"></span>${pb}${extras}
     ${S && season() && S.phase !== "lobby" ? `<span class="chip">${seasonLabel()}</span>` : ""}
-    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}
-    ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : ""}</div></header>`;
+    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${leave}</div></header>`;
 }
 function body() {
   if (!S) return homeView();
   const v = { lobby: lobbyView, clubs: clubsView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, sim: simView, window: windowView, end: endView, summary: summaryView, final: summaryView }[S.phase];
-  return takeover() + (v ? v() : "") + (S.phase !== "lobby" ? bottomPanels() : "");
+  if (S.phase === "lobby" || !season()) return takeover() + (v ? v() : "");
+  const view = UI.view || "jogo";
+  const tabs = { prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, jogos: fixturesTab, art: scorersTab, chat: chatView };
+  const title = (NAV.find(n => n[0] === view) || [])[2];
+  const content = view === "jogo" ? takeover() + (v ? v() : "") : `<div class="vhead"><h2>${title}</h2>${needsMe() ? `<button class="btn sm gold" data-a="view" data-k="jogo">⚡ É a sua vez: voltar ao jogo</button>` : ""}</div>` + (tabs[view] ? tabs[view]() : "");
+  return `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${content}</div></div>`;
 }
 function takeover() {
   if (!S || myIdx() >= 0 || S.phase === "lobby") return "";
@@ -2639,12 +2715,7 @@ function summaryView() {
 }
 /* ---------- escolha da liga ---------- */
 const REG = [["UEFA", "Europa"], ["CONMEBOL", "América do Sul"], ["CONCACAF", "América do Norte"], ["AFC", "Ásia e Oceania"], ["", "Outras"]];
-function bottomPanels() {
-  const se = season(); if (!se) return `<div class="grid2" style="margin-top:18px">${logBox()}${chatBox()}</div>`;
-  const tabs = [["prancheta", "Prancheta"], ["time", "Elencos"], ["cartas", "Cartas"], ["tab", "Tabelas"], ["comp", "Copas e continentais"], ["jogos", "Jogos"], ["art", "Artilharia"], ["log", "Narração e chat"]];
-  const v = { prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, jogos: fixturesTab, art: scorersTab }[UI.tab];
-  return `<div class="tabs" id="abas" style="margin-top:30px">${tabs.map(([k, t]) => `<button class="${UI.tab === k ? "on" : ""}" data-a="tab" data-k="${k}">${t}</button>`).join("")}</div>${v ? v() : `<div class="grid2">${logBox()}${chatBox()}</div>`}`;
-}
+function bottomPanels() { return ""; }
 function clubBtns(cid) { return `<div class="row" style="margin-bottom:10px">${S.managers.map(m => `<button class="btn sm ${cid === m.club ? "gold" : ""}" data-a="ficha" data-c="${m.club}">${crest(m.club)} ${esc(W.C[m.club].short)}</button>`).join("")}</div>`; }
 function squadsTab() {
   const cid = UI.fichaClub || (me() ? me().club : S.managers[0].club), se = season(), st = se ? se.step || 0 : 0;
@@ -2748,12 +2819,18 @@ document.addEventListener("click", e => {
     case "renew": act({ t: "renew", pid: +d.k, v: d.v === "1" }); break;
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
+    case "view": UI.view = d.k; UI.more = false; render(); window.scrollTo(0, 0); break;
+    case "more": UI.more = !UI.more; render(); break;
+    case "moreclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.more = false; render(); break;
+    case "menu": UI.menu = !UI.menu; render(); break;
+    case "menuclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.menu = false; render(); break;
+    case "simtab": UI.simTab = d.k; render(); break;
     case "streamer": UI.streamer = !UI.streamer; store("rfc_streamer", UI.streamer ? "1" : ""); document.documentElement.dataset.streamer = UI.streamer ? "1" : ""; toast(UI.streamer ? "Modo streamer ligado: código e segredos escondidos." : "Modo streamer desligado."); render(); break;
     case "copycode": try { navigator.clipboard.writeText(S.code); toast("Código copiado! Mande no privado."); } catch (e) { toast("Não deu para copiar."); } break;
     case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
     case "prof": UI.prof = true; render(); break;
     case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
-    case "mnav": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
+    case "mnavold": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
     case "rtog": UI.reactOpen = !UI.reactOpen; render(); break;
     case "pphoto": { const inp = document.getElementById("pfile"); if (inp) inp.click(); break; }
     case "pphotodel": { const p = prof(); delete p.photo; saveProf(p); sendProf(); render(); break; }
@@ -2764,7 +2841,7 @@ document.addEventListener("click", e => {
     case "tsty": act({ t: "tac", v: { st: d.k } }); break;
     case "mute": UI.mute = !UI.mute; render(); break;
     case "share": shareImage(); break;
-    case "gotac": UI.tab = "prancheta"; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 50); break;
+    case "gotac": UI.view = "prancheta"; render(); window.scrollTo(0, 0); break;
     case "offer": act({ t: "offer", id: +d.k, v: d.v === "1" }); break;
     case "live": UI.live = UI.live || {}; UI.live[d.k] = Date.now(); UI.liveOn = Date.now(); roar(false); render(); break;
     case "liveend": UI.live[d.k] = 1; render(); break;
@@ -2836,7 +2913,8 @@ function presStatus(m, c) {
 }
 function missionsPanel(i) {
   const m = S.managers[i]; if (!m || !m.pres.length) return "";
-  return `<div class="card col missions"><div class="row"><h3>Suas missões</h3><span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div>${m.pres.map(c => presFace(m, c)).join("")}</div>`;
+  const ok = m.pres.filter(c => presStatus(m, c)[0] === "good" || c.st === "ok").length;
+  return `<details class="card missions" ${isMobile() ? "" : "open"}><summary><h3 style="display:inline">Suas missões</h3> <span class="pill">${ok}/${m.pres.length} no caminho</span></summary><div class="col" style="margin-top:10px">${m.pres.map(c => presFace(m, c)).join("")}<span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div></details>`;
 }
 function calStrip() {
   const se = season(), st = se.step || 0, h = isHost() && S.phase === "sim";
@@ -2901,16 +2979,18 @@ function simView() {
   S.managers.forEach(m => compsOf(S, m.club).forEach(c => { if (c.kind !== "league" && !seen.has(c.id)) { seen.add(c.id); comps.push(c); } }));
   ["ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
   Object.values(se.comps).filter(c => c.kind === "super" && !c.hide && !seen.has(c.id) && st === 1).forEach(c => comps.push(c));
-  const panels = comps.map(compPanel).filter(Boolean).join("");
-  const fast = S.settings.fast;
-  return banner(`${seasonLabel()} · calendário`, st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`, st < CAL.length ? `Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido: simula direto até dezembro e depois até maio." : isHost() ? " Clique num mês do calendário para simular até ele: o jogo para sozinho nos sorteios e em cada fase do mata-mata." : ""}` : "", dlEl(S.deadline), "var(--pitch)") +
-  calStrip() + readyBar(st < CAL.length ? (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`) : "Continuar") + (myIdx() >= 0 ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-a="gotac">📋 Abrir a prancheta (formação, estilo e titulares)</button></div>` : "") +
-  offersBox() + liveMatches() +
-  `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` + medBox() +
-  growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.") +
-  (panels ? `<div class="sec"><h2>Copas: sorteios e confrontos</h2></div><div class="grid2">${panels}</div>` : "") +
-  lgs.map(lg => { const c = se.comps[lg]; return c && c.rd ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd} de ${c.nr} rodadas</span></div>${tableHTML(c, { h: 460 })}` : ""; }).join("") +
-  `<div class="sec"><h2>Campeões da temporada até agora</h2></div>${champsGrid(false)}`;
+  const panels = comps.map(compPanel).filter(Boolean);
+  const fast = S.settings.fast, sub = UI.simTab || "mes";
+  const pendReveal = panels.some(p => p.includes('data-a="rev1"'));
+  const tabs = [["mes", "Mês"], ["copas", `Copas${pendReveal ? " •" : ""}`], ["tabela", "Tabela"], ["campeoes", "Campeões"]];
+  let inner = "";
+  if (sub === "mes") inner = offersBox() + liveMatches() + `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
+  if (sub === "copas") inner = panels.length ? `<div class="grid2" style="margin-top:12px">${panels.join("")}</div>` : `<p class="muted" style="margin-top:14px">Nenhum sorteio ou jogo de copa neste mês.</p>`;
+  if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
+  if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
+  return `<div class="simhead"><div><div class="kick">${seasonLabel()} · calendário</div><h2>${st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`}</h2>${st < CAL.length ? `<p class="small muted">Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido." : ""}</p>` : ""}</div>${dlEl(S.deadline)}</div>` +
+  calStrip() + readyBar(st < CAL.length ? (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`) : "Continuar") +
+  `<div class="subtabs">${tabs.map(([k, t]) => `<button class="${sub === k ? "on" : ""}" data-a="simtab" data-k="${k}">${t}</button>`).join("")}</div>` + inner;
 }
 function roletaWheel(x, key) {
   const n = ROLETA.length, seg = 360 / n, R = 100, C = 110;
@@ -3228,6 +3308,7 @@ function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "
 function phaseKey() { if (!S) return "home"; const se = S.season; return S.phase + (S.phase === "sim" && se ? ":" + se.n + ":" + (se.step || 0) : "") + (S.phase === "market" && S.mk && S.mk.stage === "auction" && S.mk.auc ? ":auc" + S.mk.auc.pid : "") + (S.phase === "draw" && S.draft ? ":" + S.draft.stage : ""); }
 function vinheta() {
   const k = phaseKey(); if (UI.vk === undefined) { UI.vk = k; return; } if (k === UI.vk) return; const prev = UI.vk; UI.vk = k; if (!S || S.phase === "lobby") return;
+  if (prev.split(":")[0] !== k.split(":")[0] && UI.view !== "jogo") { UI.view = "jogo"; setTimeout(render, 0); }
   const se = S.season, st = se ? se.step || 0 : 0;
   const T = { clubs: ["Escolha do clube", W.L[S.lg] ? W.L[S.lg].name : ""], budget: ["Orçamentos", se ? `Temporada ${seasonLabel()}` : ""], draw: ["Draft de cartas", S.draft && S.draft.stage === 2 ? "Meio do mercado" : "Começo do mercado"], market: ["Mercado aberto", "Uma posição por vez"], mktend: ["Mercado fechado", "Hora de ver os times"], half: ["Metade da temporada", "Tabela revelada de baixo pra cima"], window: ["Janela de transferências", "Quem clicar primeiro leva"], end: ["Fim da temporada", "Campeões e prêmios"], summary: ["Resumo", "Pontos da resenha"], final: ["Temos um campeão!", "Resultado final"] }[S.phase];
   let t = T;
@@ -3259,11 +3340,8 @@ function confetti() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 4500); roar(true);
 }
 /* ---------- barra de baixo no celular ---------- */
-function mobileNav() {
-  if (!S || S.phase === "lobby" || !season()) return "";
-  const go = [["topo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["time", "👥", "Elenco"], ["tab", "📊", "Tabela"], ["log", "💬", "Chat"]];
-  return `<nav class="mnav">${go.map(([k, i, t]) => `<button class="${(k === "topo" ? !UI.mtab : UI.mtab && UI.tab === k) ? "on" : ""}" data-a="mnav" data-k="${k}"><span>${i}</span><small>${t}</small></button>`).join("")}</nav>`;
-}
+function mobileNav() { return S && S.phase !== "lobby" && season() && isMobile() ? navBar() : ""; }
+/* ---------- calendário em sub-abas (menos rolagem) ---------- */
 function pickPhoto(file) {
   if (!file) return; const rd = new FileReader();
   rd.onload = () => { const img = new Image(); img.onload = () => { const cv = document.createElement("canvas"), N = 112; cv.width = cv.height = N; const g = cv.getContext("2d"); const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, N, N);
@@ -3271,6 +3349,30 @@ function pickPhoto(file) {
     const p = prof(); p.photo = url; saveProf(p); sendProf(); render(); toast("Foto atualizada!"); }; img.src = rd.result; };
   rd.readAsDataURL(file);
 }
+const NAV = [["jogo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["time", "👥", "Elencos"], ["cartas", "🃏", "Cartas"], ["tab", "📊", "Tabelas"], ["comp", "🏆", "Copas"], ["jogos", "📅", "Jogos"], ["art", "⚽", "Artilharia"], ["chat", "💬", "Chat"]];
+const isMobile = () => window.innerWidth <= 760;
+function needsMe() {
+  const i = myIdx(); if (i < 0 || !S) return false; const mk = S.mk;
+  if (S.phase === "clubs") return !me().club;
+  if (S.phase === "draw") return S.draft && S.draft.turn === i;
+  if (S.phase === "market" && mk) { if (mk.blocked && mk.blocked[i] != null) return false; if (mk.stage === "pos") return mk.chooser === i; if (mk.stage === "sell") return mk.sellTurn === i; if (mk.stage === "cat") return mk.cats[i] === undefined; if (mk.stage === "pick") return mk.picks[i] == null && (mk.style !== "cat" || !!mk.cats[i]); if (mk.stage === "auction") return mk.auc && mk.auc.who.includes(i) && !mk.auc.out[i] && mk.auc.lead !== i; if (mk.stage === "bench") return !mk.benchDone[i]; if (mk.stage === "repick") return mk.rp && mk.rp.who.includes(i) && mk.rp.picks[i] === undefined; }
+  if (S.phase === "window") return S.win && !S.win.done[i];
+  if (S.phase === "sim") { const se = season(); if ((se.offers || []).some(o => o.mi === i && !o.st)) return true; if ((se.pend || []).some(p => p.st === "ht" && (me().club === p.h || me().club === p.a) && !p.sty[me().club === p.h ? "h" : "a"])) return true; }
+  if (["budget", "mktend", "half", "end", "summary", "sim"].includes(S.phase)) return !S.ready[i];
+  return false;
+}
+function unreadChat() { const n = (S.chat || []).length; return UI.view === "chat" ? (UI.chatSeen = n, 0) : Math.max(0, n - (UI.chatSeen || 0)); }
+function navBar() {
+  const v = UI.view || "jogo", nm = needsMe(), uc = unreadChat();
+  const btn = ([k, ic, t]) => `<button class="nv ${v === k ? "on" : ""}" data-a="view" data-k="${k}"><span class="ic">${ic}</span><span class="lb">${t}</span>${k === "jogo" && nm && v !== "jogo" ? `<i class="badge pulse">!</i>` : ""}${k === "chat" && uc ? `<i class="badge">${uc}</i>` : ""}</button>`;
+  if (isMobile()) {
+    const main = ["jogo", "prancheta", "time", "tab"], more = NAV.filter(n => !main.includes(n[0]));
+    return `<nav class="mnav2">${NAV.filter(n => main.includes(n[0])).map(btn).join("")}<button class="nv ${more.some(n => n[0] === v) ? "on" : ""}" data-a="more"><span class="ic">☰</span><span class="lb">Mais</span>${uc ? `<i class="badge">${uc}</i>` : ""}</button></nav>
+      ${UI.more ? `<div class="sheet" data-a="moreclose"><div class="sheetbox" data-stop="1">${more.map(btn).join("")}</div></div>` : ""}`;
+  }
+  return `<nav class="snav">${NAV.map(btn).join("")}</nav>`;
+}
+function chatView() { return `<div class="grid2">${chatBox()}${logBox()}</div>`; }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
 // celular: ao voltar para o app depois de trocar de tela, reconecta na hora
@@ -3285,5 +3387,7 @@ setInterval(() => {
 function setTheme(t) { UI.theme = t; store("rfc_theme", t); document.documentElement.dataset.theme = t; render(); }
 document.documentElement.dataset.theme = UI.theme = store("rfc_theme") || "neon";
 UI.streamer = !!store("rfc_streamer"); document.documentElement.dataset.streamer = UI.streamer ? "1" : "";
+
+window.addEventListener("resize", () => { clearTimeout(UI.rz); UI.rz = setTimeout(render, 200); });
 
 </script></body></html>

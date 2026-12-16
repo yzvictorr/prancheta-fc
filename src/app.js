@@ -141,29 +141,39 @@ function render() {
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
   $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + reactBar() + mobileNav();
   vinheta(); recordGame();
+  const cn = document.querySelector(".calstrip .cal.next"); if (cn && cn.parentElement.scrollWidth > cn.parentElement.clientWidth) cn.parentElement.scrollLeft = Math.max(0, cn.offsetLeft - cn.parentElement.offsetLeft - 130);
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
   const log = document.querySelector(".chat .msgs"); if (log) log.scrollTop = log.scrollHeight;
 }
 function topBar() {
-  const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1;
-  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>
-    ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : ""}
-    <button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : ""}</button>
-    ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
-    <span class="spacer"></span>
-    <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
+  const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
+  const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : "";
+  const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
     <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
-    <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S ? "?" : "Como funciona"}</button>
+    <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
+  const leave = S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : "";
+  const pb = `<button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S || mob ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>`;
+  if (mob) return `<header class="top"><div class="wrap tm"><div class="brand" data-a="home">${LOGO}${S ? "" : `<span>Prancheta <b>FC</b></span>`}</div>${codeChip}
+    ${S && S.phase !== "lobby" ? `<span class="chip ph">${esc(PH_NAME[S.phase] || "")}</span>` : ""}<span class="spacer"></span>
+    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${pb}<button class="btn sm ghost" data-a="menu">☰</button></div>
+    ${UI.menu ? `<div class="sheet" data-a="menuclose"><div class="sheetbox col" data-stop="1">${extras}${S && season() ? `<span class="chip">Temporada ${seasonLabel()}</span>` : ""}${leave}</div></div>` : ""}</header>`;
+  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>${codeChip}
+    ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
+    <span class="spacer"></span>${pb}${extras}
     ${S && season() && S.phase !== "lobby" ? `<span class="chip">${seasonLabel()}</span>` : ""}
-    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}
-    ${S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : ""}</div></header>`;
+    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${leave}</div></header>`;
 }
 function body() {
   if (!S) return homeView();
   const v = { lobby: lobbyView, clubs: clubsView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, sim: simView, window: windowView, end: endView, summary: summaryView, final: summaryView }[S.phase];
-  return takeover() + (v ? v() : "") + (S.phase !== "lobby" ? bottomPanels() : "");
+  if (S.phase === "lobby" || !season()) return takeover() + (v ? v() : "");
+  const view = UI.view || "jogo";
+  const tabs = { prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, jogos: fixturesTab, art: scorersTab, chat: chatView };
+  const title = (NAV.find(n => n[0] === view) || [])[2];
+  const content = view === "jogo" ? takeover() + (v ? v() : "") : `<div class="vhead"><h2>${title}</h2>${needsMe() ? `<button class="btn sm gold" data-a="view" data-k="jogo">⚡ É a sua vez: voltar ao jogo</button>` : ""}</div>` + (tabs[view] ? tabs[view]() : "");
+  return `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${content}</div></div>`;
 }
 function takeover() {
   if (!S || myIdx() >= 0 || S.phase === "lobby") return "";
@@ -508,12 +518,7 @@ function summaryView() {
 }
 /* ---------- escolha da liga ---------- */
 const REG = [["UEFA", "Europa"], ["CONMEBOL", "América do Sul"], ["CONCACAF", "América do Norte"], ["AFC", "Ásia e Oceania"], ["", "Outras"]];
-function bottomPanels() {
-  const se = season(); if (!se) return `<div class="grid2" style="margin-top:18px">${logBox()}${chatBox()}</div>`;
-  const tabs = [["prancheta", "Prancheta"], ["time", "Elencos"], ["cartas", "Cartas"], ["tab", "Tabelas"], ["comp", "Copas e continentais"], ["jogos", "Jogos"], ["art", "Artilharia"], ["log", "Narração e chat"]];
-  const v = { prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, jogos: fixturesTab, art: scorersTab }[UI.tab];
-  return `<div class="tabs" id="abas" style="margin-top:30px">${tabs.map(([k, t]) => `<button class="${UI.tab === k ? "on" : ""}" data-a="tab" data-k="${k}">${t}</button>`).join("")}</div>${v ? v() : `<div class="grid2">${logBox()}${chatBox()}</div>`}`;
-}
+function bottomPanels() { return ""; }
 function clubBtns(cid) { return `<div class="row" style="margin-bottom:10px">${S.managers.map(m => `<button class="btn sm ${cid === m.club ? "gold" : ""}" data-a="ficha" data-c="${m.club}">${crest(m.club)} ${esc(W.C[m.club].short)}</button>`).join("")}</div>`; }
 function squadsTab() {
   const cid = UI.fichaClub || (me() ? me().club : S.managers[0].club), se = season(), st = se ? se.step || 0 : 0;
@@ -617,12 +622,18 @@ document.addEventListener("click", e => {
     case "renew": act({ t: "renew", pid: +d.k, v: d.v === "1" }); break;
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
+    case "view": UI.view = d.k; UI.more = false; render(); window.scrollTo(0, 0); break;
+    case "more": UI.more = !UI.more; render(); break;
+    case "moreclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.more = false; render(); break;
+    case "menu": UI.menu = !UI.menu; render(); break;
+    case "menuclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.menu = false; render(); break;
+    case "simtab": UI.simTab = d.k; render(); break;
     case "streamer": UI.streamer = !UI.streamer; store("rfc_streamer", UI.streamer ? "1" : ""); document.documentElement.dataset.streamer = UI.streamer ? "1" : ""; toast(UI.streamer ? "Modo streamer ligado: código e segredos escondidos." : "Modo streamer desligado."); render(); break;
     case "copycode": try { navigator.clipboard.writeText(S.code); toast("Código copiado! Mande no privado."); } catch (e) { toast("Não deu para copiar."); } break;
     case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
     case "prof": UI.prof = true; render(); break;
     case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
-    case "mnav": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
+    case "mnavold": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
     case "rtog": UI.reactOpen = !UI.reactOpen; render(); break;
     case "pphoto": { const inp = document.getElementById("pfile"); if (inp) inp.click(); break; }
     case "pphotodel": { const p = prof(); delete p.photo; saveProf(p); sendProf(); render(); break; }
@@ -633,7 +644,7 @@ document.addEventListener("click", e => {
     case "tsty": act({ t: "tac", v: { st: d.k } }); break;
     case "mute": UI.mute = !UI.mute; render(); break;
     case "share": shareImage(); break;
-    case "gotac": UI.tab = "prancheta"; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 50); break;
+    case "gotac": UI.view = "prancheta"; render(); window.scrollTo(0, 0); break;
     case "offer": act({ t: "offer", id: +d.k, v: d.v === "1" }); break;
     case "live": UI.live = UI.live || {}; UI.live[d.k] = Date.now(); UI.liveOn = Date.now(); roar(false); render(); break;
     case "liveend": UI.live[d.k] = 1; render(); break;
@@ -705,7 +716,8 @@ function presStatus(m, c) {
 }
 function missionsPanel(i) {
   const m = S.managers[i]; if (!m || !m.pres.length) return "";
-  return `<div class="card col missions"><div class="row"><h3>Suas missões</h3><span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div>${m.pres.map(c => presFace(m, c)).join("")}</div>`;
+  const ok = m.pres.filter(c => presStatus(m, c)[0] === "good" || c.st === "ok").length;
+  return `<details class="card missions" ${isMobile() ? "" : "open"}><summary><h3 style="display:inline">Suas missões</h3> <span class="pill">${ok}/${m.pres.length} no caminho</span></summary><div class="col" style="margin-top:10px">${m.pres.map(c => presFace(m, c)).join("")}<span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div></details>`;
 }
 function calStrip() {
   const se = season(), st = se.step || 0, h = isHost() && S.phase === "sim";
@@ -770,16 +782,18 @@ function simView() {
   S.managers.forEach(m => compsOf(S, m.club).forEach(c => { if (c.kind !== "league" && !seen.has(c.id)) { seen.add(c.id); comps.push(c); } }));
   ["ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
   Object.values(se.comps).filter(c => c.kind === "super" && !c.hide && !seen.has(c.id) && st === 1).forEach(c => comps.push(c));
-  const panels = comps.map(compPanel).filter(Boolean).join("");
-  const fast = S.settings.fast;
-  return banner(`${seasonLabel()} · calendário`, st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`, st < CAL.length ? `Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido: simula direto até dezembro e depois até maio." : isHost() ? " Clique num mês do calendário para simular até ele: o jogo para sozinho nos sorteios e em cada fase do mata-mata." : ""}` : "", dlEl(S.deadline), "var(--pitch)") +
-  calStrip() + readyBar(st < CAL.length ? (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`) : "Continuar") + (myIdx() >= 0 ? `<div class="row" style="margin-top:8px"><button class="btn sm" data-a="gotac">📋 Abrir a prancheta (formação, estilo e titulares)</button></div>` : "") +
-  offersBox() + liveMatches() +
-  `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` + medBox() +
-  growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.") +
-  (panels ? `<div class="sec"><h2>Copas: sorteios e confrontos</h2></div><div class="grid2">${panels}</div>` : "") +
-  lgs.map(lg => { const c = se.comps[lg]; return c && c.rd ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd} de ${c.nr} rodadas</span></div>${tableHTML(c, { h: 460 })}` : ""; }).join("") +
-  `<div class="sec"><h2>Campeões da temporada até agora</h2></div>${champsGrid(false)}`;
+  const panels = comps.map(compPanel).filter(Boolean);
+  const fast = S.settings.fast, sub = UI.simTab || "mes";
+  const pendReveal = panels.some(p => p.includes('data-a="rev1"'));
+  const tabs = [["mes", "Mês"], ["copas", `Copas${pendReveal ? " •" : ""}`], ["tabela", "Tabela"], ["campeoes", "Campeões"]];
+  let inner = "";
+  if (sub === "mes") inner = offersBox() + liveMatches() + `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
+  if (sub === "copas") inner = panels.length ? `<div class="grid2" style="margin-top:12px">${panels.join("")}</div>` : `<p class="muted" style="margin-top:14px">Nenhum sorteio ou jogo de copa neste mês.</p>`;
+  if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
+  if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
+  return `<div class="simhead"><div><div class="kick">${seasonLabel()} · calendário</div><h2>${st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`}</h2>${st < CAL.length ? `<p class="small muted">Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido." : ""}</p>` : ""}</div>${dlEl(S.deadline)}</div>` +
+  calStrip() + readyBar(st < CAL.length ? (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`) : "Continuar") +
+  `<div class="subtabs">${tabs.map(([k, t]) => `<button class="${sub === k ? "on" : ""}" data-a="simtab" data-k="${k}">${t}</button>`).join("")}</div>` + inner;
 }
 function roletaWheel(x, key) {
   const n = ROLETA.length, seg = 360 / n, R = 100, C = 110;
@@ -1097,6 +1111,7 @@ function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "
 function phaseKey() { if (!S) return "home"; const se = S.season; return S.phase + (S.phase === "sim" && se ? ":" + se.n + ":" + (se.step || 0) : "") + (S.phase === "market" && S.mk && S.mk.stage === "auction" && S.mk.auc ? ":auc" + S.mk.auc.pid : "") + (S.phase === "draw" && S.draft ? ":" + S.draft.stage : ""); }
 function vinheta() {
   const k = phaseKey(); if (UI.vk === undefined) { UI.vk = k; return; } if (k === UI.vk) return; const prev = UI.vk; UI.vk = k; if (!S || S.phase === "lobby") return;
+  if (prev.split(":")[0] !== k.split(":")[0] && UI.view !== "jogo") { UI.view = "jogo"; setTimeout(render, 0); }
   const se = S.season, st = se ? se.step || 0 : 0;
   const T = { clubs: ["Escolha do clube", W.L[S.lg] ? W.L[S.lg].name : ""], budget: ["Orçamentos", se ? `Temporada ${seasonLabel()}` : ""], draw: ["Draft de cartas", S.draft && S.draft.stage === 2 ? "Meio do mercado" : "Começo do mercado"], market: ["Mercado aberto", "Uma posição por vez"], mktend: ["Mercado fechado", "Hora de ver os times"], half: ["Metade da temporada", "Tabela revelada de baixo pra cima"], window: ["Janela de transferências", "Quem clicar primeiro leva"], end: ["Fim da temporada", "Campeões e prêmios"], summary: ["Resumo", "Pontos da resenha"], final: ["Temos um campeão!", "Resultado final"] }[S.phase];
   let t = T;
@@ -1128,11 +1143,8 @@ function confetti() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 4500); roar(true);
 }
 /* ---------- barra de baixo no celular ---------- */
-function mobileNav() {
-  if (!S || S.phase === "lobby" || !season()) return "";
-  const go = [["topo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["time", "👥", "Elenco"], ["tab", "📊", "Tabela"], ["log", "💬", "Chat"]];
-  return `<nav class="mnav">${go.map(([k, i, t]) => `<button class="${(k === "topo" ? !UI.mtab : UI.mtab && UI.tab === k) ? "on" : ""}" data-a="mnav" data-k="${k}"><span>${i}</span><small>${t}</small></button>`).join("")}</nav>`;
-}
+function mobileNav() { return S && S.phase !== "lobby" && season() && isMobile() ? navBar() : ""; }
+/* ---------- calendário em sub-abas (menos rolagem) ---------- */
 function pickPhoto(file) {
   if (!file) return; const rd = new FileReader();
   rd.onload = () => { const img = new Image(); img.onload = () => { const cv = document.createElement("canvas"), N = 112; cv.width = cv.height = N; const g = cv.getContext("2d"); const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, N, N);
@@ -1140,6 +1152,30 @@ function pickPhoto(file) {
     const p = prof(); p.photo = url; saveProf(p); sendProf(); render(); toast("Foto atualizada!"); }; img.src = rd.result; };
   rd.readAsDataURL(file);
 }
+const NAV = [["jogo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["time", "👥", "Elencos"], ["cartas", "🃏", "Cartas"], ["tab", "📊", "Tabelas"], ["comp", "🏆", "Copas"], ["jogos", "📅", "Jogos"], ["art", "⚽", "Artilharia"], ["chat", "💬", "Chat"]];
+const isMobile = () => window.innerWidth <= 760;
+function needsMe() {
+  const i = myIdx(); if (i < 0 || !S) return false; const mk = S.mk;
+  if (S.phase === "clubs") return !me().club;
+  if (S.phase === "draw") return S.draft && S.draft.turn === i;
+  if (S.phase === "market" && mk) { if (mk.blocked && mk.blocked[i] != null) return false; if (mk.stage === "pos") return mk.chooser === i; if (mk.stage === "sell") return mk.sellTurn === i; if (mk.stage === "cat") return mk.cats[i] === undefined; if (mk.stage === "pick") return mk.picks[i] == null && (mk.style !== "cat" || !!mk.cats[i]); if (mk.stage === "auction") return mk.auc && mk.auc.who.includes(i) && !mk.auc.out[i] && mk.auc.lead !== i; if (mk.stage === "bench") return !mk.benchDone[i]; if (mk.stage === "repick") return mk.rp && mk.rp.who.includes(i) && mk.rp.picks[i] === undefined; }
+  if (S.phase === "window") return S.win && !S.win.done[i];
+  if (S.phase === "sim") { const se = season(); if ((se.offers || []).some(o => o.mi === i && !o.st)) return true; if ((se.pend || []).some(p => p.st === "ht" && (me().club === p.h || me().club === p.a) && !p.sty[me().club === p.h ? "h" : "a"])) return true; }
+  if (["budget", "mktend", "half", "end", "summary", "sim"].includes(S.phase)) return !S.ready[i];
+  return false;
+}
+function unreadChat() { const n = (S.chat || []).length; return UI.view === "chat" ? (UI.chatSeen = n, 0) : Math.max(0, n - (UI.chatSeen || 0)); }
+function navBar() {
+  const v = UI.view || "jogo", nm = needsMe(), uc = unreadChat();
+  const btn = ([k, ic, t]) => `<button class="nv ${v === k ? "on" : ""}" data-a="view" data-k="${k}"><span class="ic">${ic}</span><span class="lb">${t}</span>${k === "jogo" && nm && v !== "jogo" ? `<i class="badge pulse">!</i>` : ""}${k === "chat" && uc ? `<i class="badge">${uc}</i>` : ""}</button>`;
+  if (isMobile()) {
+    const main = ["jogo", "prancheta", "time", "tab"], more = NAV.filter(n => !main.includes(n[0]));
+    return `<nav class="mnav2">${NAV.filter(n => main.includes(n[0])).map(btn).join("")}<button class="nv ${more.some(n => n[0] === v) ? "on" : ""}" data-a="more"><span class="ic">☰</span><span class="lb">Mais</span>${uc ? `<i class="badge">${uc}</i>` : ""}</button></nav>
+      ${UI.more ? `<div class="sheet" data-a="moreclose"><div class="sheetbox" data-stop="1">${more.map(btn).join("")}</div></div>` : ""}`;
+  }
+  return `<nav class="snav">${NAV.map(btn).join("")}</nav>`;
+}
+function chatView() { return `<div class="grid2">${chatBox()}${logBox()}</div>`; }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
 // celular: ao voltar para o app depois de trocar de tela, reconecta na hora
@@ -1154,3 +1190,5 @@ setInterval(() => {
 function setTheme(t) { UI.theme = t; store("rfc_theme", t); document.documentElement.dataset.theme = t; render(); }
 document.documentElement.dataset.theme = UI.theme = store("rfc_theme") || "neon";
 UI.streamer = !!store("rfc_streamer"); document.documentElement.dataset.streamer = UI.streamer ? "1" : "";
+
+window.addEventListener("resize", () => { clearTimeout(UI.rz); UI.rz = setTimeout(render, 200); });
