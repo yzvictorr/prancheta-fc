@@ -60,6 +60,7 @@ function afterState() {
   const sq = S && S.seqs && S.seqs[MYPID]; if (sq) NET.queue = NET.queue.filter(it => it.s > sq);
   // entrou numa sala em andamento sem time: pega o lugar de um bot? (oferecido na tela)
   if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.joined) { NET.joined = true; act({ t: "join", name: UI.name }); }
+  if (S && me() && UI.profSent !== S.uid) { UI.profSent = S.uid; setTimeout(sendProf, 300); }
   render();
 }
 function leaveRoom() { if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
@@ -69,6 +70,7 @@ function startLocal(resume) {
   NET.mode = "local";
   if (resume) { try { S = JSON.parse(store("rfc_local")); } catch (e) { S = null; } }
   if (!S) { S = newGame("SOLO", MYPID, UI.name || "Presidente", "local"); S.net = "local"; for (let i = 0; i < 2; i++) applyAction(S, { t: "addbot" }, 0, true, now()); }
+  setTimeout(sendProf, 100);
   clearInterval(NET.loop); NET.loop = setInterval(() => { if (!S) return; let ch = false; try { ch = gameTick(S, now()); } catch (e) { console.error(e); } if (ch) { S.rev++; saveLocal(); render(); } }, 300);
   render();
 }
@@ -134,7 +136,8 @@ function render() {
   const key = S ? S.phase + (S.mk && S.phase === "market" ? S.mk.stage + S.mk.round : "") + (S.season ? S.season.n : "") : "home";
   const sy = key === render.key ? window.scrollY : 0; render.key = key;
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
-  $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + reactBar();
+  $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + reactBar();
+  vinheta(); recordGame();
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   window.scrollTo(0, sy);
@@ -146,6 +149,7 @@ function topBar() {
     ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${esc(S.code)}</b>`}</span>` : ""}
     ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
     <span class="spacer"></span>
+    <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
     <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S ? "?" : "Como funciona"}</button>
     ${S && season() && S.phase !== "lobby" ? `<span class="chip">${seasonLabel()}</span>` : ""}
@@ -212,7 +216,7 @@ function lobbyView() {
       <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. No mercado tem uma opção por presidente em cada rodada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Missão não cumprida: ${st.mode === "career" ? "roleta do azar (multas, perder jogador, ficar sem janela...)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
     </div>
     <div class="card col"><div class="row"><h3>Presidentes</h3><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
-      <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${esc((m.name[0] || "?").toUpperCase())}</span><span>${esc(m.name)}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
+      <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${avatarOf(m)}</span><span>${esc(m.name)}${m.fav ? ` ${crest(m.fav)}` : ""}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
       ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div></div>
     <div class="col">${chatBox()}</div></div>`;
 }
@@ -605,6 +609,9 @@ document.addEventListener("click", e => {
     case "renew": act({ t: "renew", pid: +d.k, v: d.v === "1" }); break;
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
+    case "prof": UI.prof = true; render(); break;
+    case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
+    case "pav": { const p = prof(); p.av = d.k; saveProf(p); sendProf(); render(); break; }
     case "tclear": UI.tsel = null; render(); break;
     case "tauto": act({ t: "tac", v: { xi: null } }); UI.tsel = null; break;
     case "tform": act({ t: "tac", v: { f: d.k } }); UI.tsel = null; break;
@@ -624,6 +631,8 @@ document.addEventListener("change", e => {
   const el = e.target;
   if (el.dataset.set) act({ t: "settings", v: { [el.dataset.set]: el.value } });
   if (el.dataset.a === "lgsel") { UI.lg = el.value; render(); }
+  if (el.dataset.a === "pfav") { const p = prof(); p.fav = el.value ? +el.value : null; saveProf(p); sendProf(); render(); }
+  if (el.id === "pnm") { UI.name = el.value.trim().slice(0, 16); store("rfc_name", UI.name); if (S && me()) act({ t: "join", pid: MYPID, name: UI.name }); render(); }
   if (el.dataset.a === "tcap") act({ t: "tac", v: { cap: el.value ? +el.value : null } });
   if (el.dataset.flag) { UI.flags[el.dataset.flag] = el.checked; render(); }
 });
@@ -1032,6 +1041,51 @@ function drawReacts() {
   const T = now(), L = S && S.reacts ? S.reacts.filter(r => T - r.t < 4200) : [];
   const key = L.map(r => r.i).join(","); if (box.dataset.k === key) return; box.dataset.k = key;
   box.innerHTML = L.map((r, k) => { const m = S.managers[r.mi]; return `<div class="rbub" style="--c:${m ? m.color : "#fff"};left:${12 + (r.i * 37) % 70}%"><b>${esc(r.k)}</b><small>${m ? esc(m.name) : ""}</small></div>`; }).join("");
+}
+const AVATARS = ["⚽", "🦁", "🦅", "🐺", "🐯", "👑", "🔥", "⭐", "🐉", "🦈", "🐂", "🎩", "🧠", "💰", "🎯", "🛡️"];
+function prof() { try { return JSON.parse(store("rfc_prof") || "{}"); } catch (e) { return {}; } }
+function saveProf(p) { store("rfc_prof", JSON.stringify(p)); }
+function hist() { try { return JSON.parse(store("rfc_hist") || "[]"); } catch (e) { return []; } }
+function avatarOf(m) { return m && m.av ? m.av : (m && m.name ? esc(m.name[0].toUpperCase()) : "?"); }
+function recordGame() {
+  if (!S || S.phase !== "final" || myIdx() < 0) return; const H = hist(); if (H.some(h => h.uid === S.uid)) return;
+  const m = me(), rk = S.managers.slice().sort((a, b) => b.pts - a.pts), pos = rk.indexOf(m) + 1;
+  H.unshift({ uid: S.uid, d: Date.now(), lg: S.lg, club: m.club, pos, n: S.managers.length, pts: m.pts, titles: m.titles.map(t => t.name), mode: S.settings.mode, seasons: S.hist.length, online: NET.mode === "online" });
+  store("rfc_hist", JSON.stringify(H.slice(0, 60)));
+}
+function profileBody() {
+  const p = prof(), H = hist(), wins = H.filter(h => h.pos === 1).length, tit = H.reduce((s, h) => s + h.titles.length, 0), pts = H.reduce((s, h) => s + h.pts, 0);
+  const fav = p.fav && W.C[p.fav] ? p.fav : null;
+  const clubs = Object.values(W.C).filter(c => W.L[c.lg] && W.L[c.lg].tier === 1).sort((a, b) => a.name.localeCompare(b.name));
+  const best = {}; H.forEach(h => { best[h.club] = (best[h.club] || 0) + h.titles.length; }); const topClub = Object.entries(best).sort((a, b) => b[1] - a[1])[0];
+  return `<div class="profile">
+    <div class="phead"><div class="pav">${p.av || esc((UI.name || "?")[0].toUpperCase())}</div><div><div class="small muted">Presidente</div><b class="pname">${esc(UI.name || "Sem nome")}</b>${fav ? `<div class="row small" style="gap:6px">${crest(fav)} Torce para o ${esc(W.C[fav].name)}</div>` : ""}</div></div>
+    <div class="pstats"><div><b class="num">${H.length}</b><span>partidas</span></div><div><b class="num">${wins}</b><span>vitórias</span></div><div><b class="num">${tit}</b><span>títulos</span></div><div><b class="num">${pts}</b><span>pontos</span></div><div><b class="num">${H.length ? Math.round(wins / H.length * 100) : 0}%</b><span>aproveitamento</span></div></div>
+    ${topClub ? `<div class="small muted">Clube em que você mais ganhou: <b>${esc(W.C[topClub[0]] ? W.C[topClub[0]].name : "")}</b> (${topClub[1]} títulos)</div>` : ""}
+    <label class="f">Nome<input type="text" id="pnm" maxlength="16" value="${esc(UI.name)}" placeholder="Seu nome"></label>
+    <div class="f">Escudo do presidente<div class="avs">${AVATARS.map(a => `<button class="${p.av === a ? "on" : ""}" data-a="pav" data-k="${a}">${a}</button>`).join("")}</div></div>
+    <label class="f">Time do coração<select data-a="pfav"><option value="">Nenhum</option>${clubs.map(c => `<option value="${c.id}" ${fav === c.id ? "selected" : ""}>${esc(c.name)} (${esc(W.L[c.lg].country)})</option>`).join("")}</select></label>
+    <h3>Histórico</h3>${H.length ? `<div class="phist">${H.map(h => `<div class="ph ${h.pos === 1 ? "win" : ""}"><b class="num">${h.pos}º</b>${crest(h.club)}<div><div>${esc(W.C[h.club] ? W.C[h.club].name : "?")} <span class="muted small">· ${esc(W.L[h.lg] ? W.L[h.lg].name : "")} · ${h.mode === "career" ? `carreira (${h.seasons} temp.)` : "uma temporada"} · ${h.n} presidentes</span></div>${h.titles.length ? `<div class="small" style="color:var(--gold)">🏆 ${h.titles.map(esc).join(", ")}</div>` : ""}</div><span class="small muted">${new Date(h.d).toLocaleDateString("pt-BR")}</span><b class="num">${h.pts} pts</b></div>`).join("")}</div>` : `<p class="muted small">Termine uma partida para ela aparecer aqui.</p>`}
+    <p class="muted small">O perfil fica salvo neste aparelho e aparece para os amigos nas salas.</p></div>`;
+}
+function profModal() {
+  if (!UI.prof) return "";
+  return `<div class="modal" data-a="profclose"><div class="mbox" data-stop="1"><div class="row"><h2 style="margin:0">Perfil</h2><span class="spacer"></span><button class="btn sm" data-a="profclose">Fechar</button></div>${profileBody()}</div></div>`;
+}
+function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "") || (me().fav || null) !== (p.fav || null))) act({ t: "profile", av: p.av || "", fav: p.fav || null }); }
+/* ---------- vinheta de abertura de cada fase ---------- */
+function phaseKey() { if (!S) return "home"; const se = S.season; return S.phase + (S.phase === "sim" && se ? ":" + se.n + ":" + (se.step || 0) : "") + (S.phase === "market" && S.mk && S.mk.stage === "auction" && S.mk.auc ? ":auc" + S.mk.auc.pid : "") + (S.phase === "draw" && S.draft ? ":" + S.draft.stage : ""); }
+function vinheta() {
+  const k = phaseKey(); if (UI.vk === undefined) { UI.vk = k; return; } if (k === UI.vk) return; const prev = UI.vk; UI.vk = k; if (!S || S.phase === "lobby") return;
+  const se = S.season, st = se ? se.step || 0 : 0;
+  const T = { clubs: ["Escolha do clube", W.L[S.lg] ? W.L[S.lg].name : ""], budget: ["Orçamentos", se ? `Temporada ${seasonLabel()}` : ""], draw: ["Draft de cartas", S.draft && S.draft.stage === 2 ? "Meio do mercado" : "Começo do mercado"], market: ["Mercado aberto", "Uma posição por vez"], mktend: ["Mercado fechado", "Hora de ver os times"], half: ["Metade da temporada", "Tabela revelada de baixo pra cima"], window: ["Janela de transferências", "Quem clicar primeiro leva"], end: ["Fim da temporada", "Campeões e prêmios"], summary: ["Resumo", "Pontos da resenha"], final: ["Temos um campeão!", "Resultado final"] }[S.phase];
+  let t = T;
+  if (S.phase === "sim") t = st === 0 ? ["Começa a temporada", seasonLabel()] : [CAL[st - 1], CAL_WHAT[st - 1]];
+  if (S.phase === "market" && prev.split(":")[0] === "market" && !k.includes(":auc")) return; // só na entrada do mercado
+  if (k.includes(":auc")) t = ["Leilão!", P(S.mk.auc.pid) ? P(S.mk.auc.pid).n : ""];
+  if (!t) return;
+  const el = document.createElement("div"); el.className = "vin"; el.innerHTML = `<div class="vstripe"></div><div class="vtxt"><small>${esc(t[1] || "")}</small><b>${esc(t[0])}</b></div>`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
 }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }

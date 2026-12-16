@@ -1356,6 +1356,7 @@ function applyAction(S, a, mi, adm, now) {
       if (S.season && S.season.str) S.season.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10;
       return true;
     }
+    case "profile": { if (!m) return false; m.av = String(a.av || "").slice(0, 4); m.fav = W.C[a.fav] ? +a.fav : null; return true; }
     case "kickoff": { if (S.phase !== "sim" || !m) return false; const p = (S.season.pend || []).find(x => x.id === (a.id | 0)); return !!p && liveKick(S, p, now); }
     case "htsty": { if (S.phase !== "sim" || !m) return false; const p = (S.season.pend || []).find(x => x.id === (a.id | 0)); if (!p || p.st !== "ht" || !STY[a.st]) return false; const side = m.club === p.h ? "h" : m.club === p.a ? "a" : null; if (!side) return false; p.sty[side] = a.st; if (p.sty.h && p.sty.a) liveSecond(S, p, now); return true; }
     case "train": { if (!m || !TRAIN[a.k]) return false; m.train = a.k; return true; }

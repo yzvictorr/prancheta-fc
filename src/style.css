@@ -528,3 +528,33 @@ body{background:
 [data-theme=neon] .pc{box-shadow:0 0 0 1px rgba(0,229,255,.25),0 14px 40px rgba(0,0,0,.5)}
 .th span{display:none}.th{padding:6px}
 [data-theme=tv] .banner{background:linear-gradient(100deg,#12224d 0%,#0d1838 70%,#e8173b 70.2%,#b3102b 100%)!important}
+/* ---- perfil ---- */
+.pbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:999px;padding:3px 12px 3px 3px;font-weight:700;font-size:13px}
+.pbtn span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--pitch),var(--violet));font-size:16px;color:#fff}
+.pbtn:not(:has(b)){padding:3px}
+.profile{display:grid;gap:14px}
+.phead{display:flex;align-items:center;gap:16px}
+.pav{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;font-size:44px;background:linear-gradient(135deg,var(--pitch),var(--violet));box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.pname{display:block;font:900 34px/1 var(--display);text-transform:uppercase}
+.pstats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pstats div{display:grid;justify-items:center;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.pstats b{font:900 30px var(--display)}.pstats span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:600px){.pstats{grid-template-columns:repeat(3,1fr)}}
+.avs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.avs button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-size:22px}
+.avs button.on{border-color:var(--pitch);box-shadow:0 0 0 2px var(--pitch)}
+.phist{display:grid;gap:6px}
+.ph{display:grid;grid-template-columns:44px 30px 1fr auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.ph>b:first-child{font:900 24px var(--display)}.ph.win{border-color:rgba(247,201,72,.5);background:rgba(247,201,72,.07)}.ph.win>b:first-child{color:var(--gold)}
+.avatar{font-size:16px}
+/* ---- vinheta de abertura das fases ---- */
+.vin{position:fixed;inset:0;z-index:80;pointer-events:none;display:grid;place-items:center;overflow:hidden}
+.vin .vstripe{position:absolute;left:-20%;right:-20%;top:50%;height:150px;transform:translateY(-50%) skewY(-4deg);background:linear-gradient(90deg,var(--pitch),var(--violet));box-shadow:0 0 60px rgba(0,0,0,.6);animation:vstripe 1.6s cubic-bezier(.7,0,.3,1) both}
+.vin .vtxt{position:relative;display:grid;justify-items:center;text-align:center;animation:vtxt 1.6s cubic-bezier(.7,0,.3,1) both}
+.vin .vtxt b{font:900 clamp(40px,7vw,86px)/.95 var(--display);text-transform:uppercase;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.45)}
+.vin .vtxt small{font:800 15px var(--display);letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+@keyframes vstripe{0%{transform:translate(-110%,-50%) skewY(-4deg)}22%,78%{transform:translate(0,-50%) skewY(-4deg)}100%{transform:translate(110%,-50%) skewY(-4deg)}}
+@keyframes vtxt{0%{transform:translateX(-60vw);opacity:0}25%,75%{transform:none;opacity:1}100%{transform:translateX(60vw);opacity:0}}
+[data-theme=estadio] .vin .vstripe{background:linear-gradient(90deg,#0f7a4c,#19c37d 40%,#f7c948)}
+[data-theme=tv] .vin .vstripe{background:linear-gradient(90deg,#2f7bff,#2f7bff 60%,#e8173b 60.2%)}
+[data-theme=neon] .vin .vstripe{background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
