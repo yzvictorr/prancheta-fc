@@ -39,7 +39,7 @@ async function mkToken(env, uid) { const exp = Date.now() + 400 * 864e5, body = 
 async function readToken(env, t) { if (!akey(env) || !t) return null; const p = String(t).split("."); if (p.length !== 3) return null; const body = p[0] + "." + p[1]; if (await hmac(akey(env), body) !== p[2] || +p[1] < Date.now()) return null; return p[0]; }
 const PROV = {
   discord: { auth: "https://discord.com/oauth2/authorize", token: "https://discord.com/api/oauth2/token", me: "https://discord.com/api/users/@me", scope: "identify", id: "DISCORD_ID", sec: "DISCORD_SECRET", pre: "dc_",
-    user: u => ({ id: u.id, name: u.global_name || u.username, pic: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : "" }) },
+    user: u => ({ id: u.id, name: u.global_name || u.username, pic: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png` }) },
   google: { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", me: "https://openidconnect.googleapis.com/v1/userinfo", scope: "openid profile", id: "GOOGLE_ID", sec: "GOOGLE_SECRET", pre: "gg_",
     user: u => ({ id: u.sub, name: u.given_name || u.name, pic: u.picture || "" }) }
 };
@@ -61,6 +61,7 @@ async function authRoute(req, env, u) {
     const me = await (await fetch(P.me, { headers: { authorization: "Bearer " + tj.access_token } })).json();
     const usr = P.user(me); if (!usr.id) return Response.redirect(SITE + "#loginerro=usuario", 302);
     const tok = await mkToken(env, P.pre + usr.id);
+    try { await env.ROOMS.get(env.ROOMS.idFromName("user:" + P.pre + usr.id)).fetch(new Request("https://x/acct/who", { method: "POST", body: JSON.stringify({ name: usr.name || "", pic: usr.pic || "" }) })); } catch (e) { }
     return Response.redirect(SITE + "#" + new URLSearchParams({ login: tok, via: m[1], n: usr.name || "", pic: usr.pic || "" }), 302);
   } catch (e) { return Response.redirect(SITE + "#loginerro=falha", 302); }
 }
@@ -99,12 +100,13 @@ export class Room {
   async acct(req) {
     const H = { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
     if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (new URL(req.url).pathname === "/acct/who") { if (req.method === "POST") { try { const w = JSON.parse(await req.text()); await this.state.storage.put("who", { name: String(w.name || "").slice(0, 40), pic: String(w.pic || "").slice(0, 300) }); } catch (e) { } } return new Response('{"ok":true}', { headers: H }); }
     if (req.method === "POST") {
       const txt = await req.text(); if (txt.length > 120000) return new Response('{"ok":false,"err":"grande"}', { status: 413, headers: H });
       let d; try { d = JSON.parse(txt); } catch (e) { return new Response('{"ok":false}', { status: 400, headers: H }); }
       d.t = Date.now(); await this.state.storage.put("acct", d); return new Response(JSON.stringify({ ok: true, t: d.t }), { headers: H });
     }
-    const d = await this.state.storage.get("acct"); return new Response(JSON.stringify(d ? { ok: true, d } : { ok: false }), { headers: H });
+    const d = await this.state.storage.get("acct"), who = await this.state.storage.get("who"); return new Response(JSON.stringify(d ? { ok: true, d, who } : { ok: false, who }), { headers: H });
   }
   async alarm() { if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
   send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }

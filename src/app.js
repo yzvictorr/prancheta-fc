@@ -1261,6 +1261,7 @@ async function loginDone(t, via, name, pic) {
   store("rfc_tok", t); store("rfc_via", via || ""); if (name) store("rfc_login_name", name); store("rfc_login_pic", pic || null);
   try {
     const j = await (await fetch(srvBase() + "/user?t=" + encodeURIComponent(t))).json();
+    if (j.who && j.who.pic) store("rfc_login_pic", j.who.pic);
     if (j.ok && j.d && j.d.pid) { toast("Bem-vindo de volta!"); if (applyAcct(j.d)) { setTimeout(() => location.reload(), 600); return; } UI.name = store("rfc_name") || UI.name; loginPhoto(); render(); }
     else { // primeira vez: esta conta passa a guardar o perfil deste aparelho
       if (!UI.name && name) { UI.name = name.slice(0, 16); store("rfc_name", UI.name); }
@@ -1359,6 +1360,8 @@ render();
   } else if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
 })();
 if (acctKey()) setTimeout(() => acctSave(true), 4000);
+// logado sem foto: busca a foto da conta (Discord) e coloca no perfil
+if (tok() && window.CG_SERVER) setTimeout(async () => { try { if (prof().photo) return; if (!store("rfc_login_pic")) { const j = await (await fetch(srvBase() + "/user?t=" + encodeURIComponent(tok()))).json(); if (j.who && j.who.pic) store("rfc_login_pic", j.who.pic); } loginPhoto(); } catch (e) { } }, 1500);
 // celular: ao voltar para o app depois de trocar de tela, reconecta na hora
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && NET.mode === "online" && NET.code && (!NET.ws || NET.ws.readyState > 1)) { NET.ws = null; srvConnect(NET.code, false); } });
 
