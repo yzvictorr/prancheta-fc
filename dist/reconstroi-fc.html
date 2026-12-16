@@ -709,7 +709,13 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .rs{display:flex;gap:12px}.rs span{display:grid;text-align:center;font-size:11px;color:var(--muted);min-width:46px}.rs b{font-size:20px;color:var(--text)}
 .rs span.on b{color:var(--gold)}
 @media (max-width:760px){.rk{grid-template-columns:34px 38px 1fr}.rs{grid-column:1/-1;justify-content:space-around}.rav{width:36px;height:36px}}
-</style></head><body data-theme="neon">
+
+.frcode{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.frcode b{font-size:28px;letter-spacing:4px}
+.rk.fr{grid-template-columns:44px 1fr auto}
+.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+@media (max-width:760px){.rk.fr{grid-template-columns:38px 1fr auto}.frcode{flex-wrap:wrap}}
+</style></head><body>
 <div id="app"><div class="boot"><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" xmlns:c2pa="http://c2pa.org/manifest">
 <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a21f"/></linearGradient>
 <linearGradient id="ap" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1fd08a"/><stop offset="1" stop-color="#0b8a57"/></linearGradient></defs>
@@ -2451,7 +2457,7 @@ function homeView() {
     <div class="hbrand">${LOGO}<span>Prancheta <b>FC</b></span></div>
     <h1>Monte o time.<br><em>Ganhe a resenha.</em></h1>
     <p>O modo carreira dos vídeos de reconstrução, online com os amigos. Cada um pega um clube da mesma liga, tira as cartas, remonta o time posição por posição e disputa o leilão. Depois o mundo inteiro é simulado: liga, copa, Champions, Libertadores e o resto.</p>
-    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rank">🏅 Ranking</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
+    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rank">🏅 Ranking</button><button class="btn ghost" data-a="friends">👥 Amigos</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
     <div class="hstats"><div><b class="num">${Object.keys(W.C).length}</b><span>clubes</span></div><div><b class="num">${Object.keys(W.L).length}</b><span>ligas</span></div><div><b class="num">${(Object.keys(W.P).length / 1000).toFixed(1).replace(".", ",")} mil</b><span>jogadores</span></div><div><b class="num">FC 27</b><span>over e valores reais</span></div></div></div>
     <div class="fan">${stars().map((p, k) => fut(p, Object.assign({ price: priceOf(S || { B0: 300 }, p) }, tiers[k]))).join("")}</div></section>
   <div class="marquee"><div class="mtrack">${top.concat(top).map(p => `<span class="mq">${photo(p, "mqp")}<b>${esc(p.n.split(" ").slice(-1)[0])}</b><i class="num">${p.o}</i></span>`).join("")}</div></div>
@@ -2878,9 +2884,14 @@ document.addEventListener("click", e => {
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
     case "logout": logout(); break;
-    case "rank": UI.rank = true; UI.rankD = undefined; UI.prof = false; loadRank(); render(); break;
+    case "rank": UI.rank = true; UI.rankTab = "rank"; UI.rankD = undefined; UI.prof = false; loadRank(); render(); break;
     case "rankclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=rankclose]")) return; UI.rank = false; render(); break;
     case "ranksort": UI.rankBy = d.k; render(); break;
+    case "ranktab": UI.rankTab = d.k; render(); break;
+    case "friends": UI.rank = true; UI.rankTab = "fr"; UI.rankD = undefined; UI.prof = false; UI.menu = false; loadRank(); render(); break;
+    case "frshare": shareFriend(); break;
+    case "fradd": { const v = ($("#frin") || {}).value || ""; if (v.trim()) loadRank({ op: "add", code: v.trim() }); break; }
+    case "frdel": if (confirmFr(d.k)) loadRank({ op: "del", id: d.k }); break;
     case "pphotodc": loginPhoto(true); break;
     case "copywatch": copyWatch(); break;
     case "notif": askNotif(); break;
@@ -3128,7 +3139,7 @@ function rulesBody() {
   ${R("var(--pitch)", "4", "Temporada no calendário", `<p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
   ${R("var(--violet)", "5", "Prancheta e elenco", `<p>Na aba <b>Prancheta</b>: formação (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2), estilo (pressão alta, contra-ataque, posse, retranca: um vence o outro como pedra-papel-tesoura), titulares (o time começa com os melhores; toque em dois jogadores para trocar), <b>capitão</b> (+1 de força) e <b>treino do mês</b> (finalização, defesa, físico ou jovens). Aparece o valor de cada jogador.</p><p>O <b>over muda durante a temporada</b> e o <b>potencial</b> sobe com minutos e gols. Lesões são raras; expulsão tira o jogador do próximo jogo. Clubes de fora mandam <b>propostas</b> pelos seus jogadores. Sobem <b>2 garotos da base</b> por temporada. Na carreira, veteranos de 33+ podem pedir para se aposentar: você renova pagando ou deixa ir.</p>`)}
   ${R("var(--bronze)", "6", "Pontos e castigos", `<p>Liga 10, Champions 15, Libertadores 12, Intercontinental 10, outras continentais 6 a 8, copa nacional 5, supercopa 2 ou 3, posição na liga até 7, <b>prêmio individual +1</b>, mais jogadores na <b>seleção do campeonato +1</b>, missão cumprida +2 e não cumprida −2. Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
-  ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord</b> para usar a mesma conta em qualquer aparelho (a foto do Discord vem junto, se você ainda não tiver uma). Com a conta, cada partida <b>online</b> jogada até o fim entra no <b>🏅 Ranking entre amigos</b>: vitórias (terminar em 1º), títulos, pontos e aproveitamento de todo mundo que já jogou com você. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
+  ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord ou Google</b> para usar a mesma conta em qualquer aparelho (a foto da conta vem junto, se você ainda não tiver uma). Em <b>👥 Amigos</b> você tem um código e um link de amizade: quem abre o link vira seu amigo dos dois lados. Com a conta, cada partida <b>online</b> jogada até o fim entra no <b>🏅 Ranking entre amigos</b>: vitórias (terminar em 1º), títulos, pontos e aproveitamento seus, dos amigos e de quem já jogou com você. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
   ${R("var(--gold)", "💡", "Dicas", `<p>Jogador com selo verde ajuda na missão. Guarde a coringa para a hora certa. Olhe o dinheiro dos rivais antes do leilão. No celular, use a barra de baixo; no computador, a barra do lado.</p>`)}
   </div>`;
 }
@@ -3376,7 +3387,7 @@ function profileBody() {
     <div class="f">Escudo do presidente<div class="avs">${AVATARS.map(a => `<button class="${p.av === a ? "on" : ""}" data-a="pav" data-k="${a}">${a}</button>`).join("")}</div></div>
     <label class="f">Time do coração<select data-a="pfav"><option value="">Nenhum</option>${clubs.map(c => `<option value="${c.id}" ${fav === c.id ? "selected" : ""}>${esc(c.name)} (${esc(W.L[c.lg].country)})</option>`).join("")}</select></label>
     ${acctBox()}
-    <div class="row"><button class="btn sm gold" data-a="rank">🏅 Ranking entre amigos</button>${notifBtn()}${store("rfc_tips_off") ? `<button class="btn sm" data-a="tipson">💡 Ligar as dicas de novo</button>` : ""}</div>
+    <div class="row"><button class="btn sm gold" data-a="rank">🏅 Ranking</button><button class="btn sm" data-a="friends">👥 Amigos</button>${notifBtn()}${store("rfc_tips_off") ? `<button class="btn sm" data-a="tipson">💡 Ligar as dicas de novo</button>` : ""}</div>
     <h3>Histórico</h3>${H.length ? `<div class="phist">${H.map(h => `<div class="ph ${h.pos === 1 ? "win" : ""}"><b class="num">${h.pos}º</b>${crest(h.club)}<div><div>${esc(W.C[h.club] ? W.C[h.club].name : "?")} <span class="muted small">· ${esc(W.L[h.lg] ? W.L[h.lg].name : "")} · ${h.mode === "career" ? `carreira (${h.seasons} temp.)` : "uma temporada"} · ${h.n} presidentes</span></div>${h.titles.length ? `<div class="small" style="color:var(--gold)">🏆 ${h.titles.map(esc).join(", ")}</div>` : ""}</div><span class="small muted">${new Date(h.d).toLocaleDateString("pt-BR")}</span><b class="num">${h.pts} pts</b></div>`).join("")}</div>` : `<p class="muted small">Termine uma partida para ela aparecer aqui.</p>`}
     <p class="muted small">O perfil fica salvo neste aparelho e aparece para os amigos nas salas.</p></div>`;
 }
@@ -3495,7 +3506,7 @@ function acctBox() {
     <div class="row small muted">${ts ? `Salvo: ${new Date(ts).toLocaleString("pt-BR")}` : ""}<span class="spacer"></span><button class="btn sm" data-a="acctsave">Salvar agora</button><button class="btn sm ghost" data-a="logout">Sair da conta</button></div></div>`;
   const btns = cfg ? `${cfg.discord ? `<a class="btn login dc" href="${srvBase()}/auth/discord">Entrar com Discord</a>` : ""}${cfg.google ? `<a class="btn login gg" href="${srvBase()}/auth/google">Entrar com Google</a>` : ""}` : `<span class="muted small">Carregando...</span>`;
   const k = acctKey();
-  return `<div class="acct"><h3>Entrar para salvar o perfil</h3><p class="small muted">Com a conta, seu perfil, histórico e salas vão junto para qualquer celular ou computador.</p>
+  return `<div class="acct"><h3>Entrar para salvar o perfil</h3><p class="small muted">Com a conta, seu perfil, histórico e salas vão junto para qualquer celular ou computador. Só usamos seu nome e foto. <a href="https://pranchetafc-jogo.vercel.app/privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
     <div class="row">${btns}${cfg && !cfg.discord && !cfg.google ? `<span class="muted small">Login ainda sendo configurado. Use o código abaixo por enquanto.</span>` : ""}</div>
     <details class="small"${k ? " open" : ""}><summary class="muted">Ou usar um código secreto (sem login)</summary><div class="col" style="margin-top:8px;gap:8px">
     ${k ? `<div class="keyrow"><code>${!UI.streamer || UI.showKey ? fmtKey(k) : "••••-••••-••••-••••"}</code><button class="btn sm" data-a="acctcopy">Copiar</button>${UI.streamer ? `<button class="btn sm ghost" data-a="acctshow">${UI.showKey ? "Esconder" : "Mostrar"}</button>` : ""}<button class="btn sm" data-a="acctsave">Salvar agora</button></div>` : `<button class="btn sm" data-a="acctnew">Criar código e salvar</button>`}
@@ -3576,32 +3587,58 @@ function lobbyPeople() {
       ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div>`;
 }
 /* ---------- ranking entre amigos ---------- */
-async function loadRank() {
-  if (!tok()) { UI.rankD = null; return; }
-  try { const r = await fetch(srvBase() + "/rank?t=" + encodeURIComponent(tok())); const j = await r.json(); UI.rankD = j.ok ? j : { err: j.err || "x" }; } catch (e) { UI.rankD = { err: "rede" }; }
+async function loadRank(op) {
+  if (!tok()) { UI.rankD = null; render(); return; }
+  const p = prof(), body = Object.assign({ t: tok(), name: UI.name || store("rfc_login_name") || "", ph: p.photo || "", av: p.av || "" }, op || {});
+  try { const r = await fetch(srvBase() + "/rank", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(body) }); const j = await r.json(); UI.rankD = j.ok ? j : { err: j.err || "x" }; if (j.ok && body.op === "add") store("rfc_amigo", null);
+    if (j.ok && j.msg) toast(j.msg === "nf" ? "Código não encontrado. Confere com seu amigo." : j.msg === "self" ? "Esse é o seu próprio código 😄" : `Agora vocês são amigos${j.msg.slice(3) ? ": " + j.msg.slice(3) : ""}!`);
+  } catch (e) { UI.rankD = { err: "rede" }; }
   render();
 }
+function friendLink(c) { return "https://pranchetafc-jogo.vercel.app/?amigo=" + c; }
+async function shareFriend() { const D = UI.rankD; if (!D || !D.code) return; const l = friendLink(D.code);
+  try { if (navigator.share && isMobile()) { await navigator.share({ title: "Prancheta FC", text: "Me adiciona como amigo no Prancheta FC:", url: l }); return; } } catch (e) { }
+  try { await navigator.clipboard.writeText(l); toast("Link de amizade copiado! Manda pro seu amigo."); } catch (e) { toast(l); } }
+function rankAv(u) { return `<span class="rav">${u.ph ? `<img src="${u.ph}" alt="">` : esc(u.av || (u.name || "?")[0].toUpperCase())}</span>`; }
 function rankModal() {
   if (!UI.rank) return "";
-  const D = UI.rankD, by = UI.rankBy || "w", SORT = [["w", "Vitórias"], ["tit", "Títulos"], ["pts", "Pontos"], ["ap", "Aproveitamento"]];
+  const D = UI.rankD, tab = UI.rankTab || "rank", by = UI.rankBy || "w", SORT = [["w", "Vitórias"], ["tit", "Títulos"], ["pts", "Pontos"], ["ap", "Aproveitamento"]];
   let body;
-  if (!tok()) body = `<p>O ranking junta quem joga <b>online e logado</b>. Entre com sua conta no perfil e jogue com os amigos: quem jogou com você aparece aqui.</p>${acctBox()}`;
-  else if (D === undefined) body = `<p class="muted">Carregando o ranking...</p>`;
-  else if (!D || D.err) body = `<p class="muted">Não deu para carregar o ranking agora. ${D && D.err === "login" ? "Saia e entre de novo na conta." : "Tente de novo daqui a pouco."}</p>`;
+  if (!tok()) body = `<p>O ranking e a lista de amigos usam a sua conta. Entre com Discord ou Google e jogue online com os amigos.</p>${acctBox()}`;
+  else if (D === undefined) body = `<p class="muted">Carregando...</p>`;
+  else if (!D || D.err) body = `<p class="muted">Não deu para carregar agora. ${D && D.err === "login" ? "Saia e entre de novo na conta." : "Tente de novo daqui a pouco."}</p>`;
   else {
-    const L = D.list.map(u => Object.assign({ ap: u.g ? Math.round(u.w / u.g * 100) : 0 }, u)).sort((a, b) => (b[by] - a[by]) || (b.w - a.w) || (b.tit - a.tit) || (b.pts - a.pts));
-    body = L.length < 2 ? `<p class="muted small">Ainda não tem amigos no ranking. Jogue uma partida <b>online</b> até o fim com amigos que também entraram com a conta: cada um aparece aqui para os outros.</p>` : "";
-    if (L.length) body += `<div class="tabs" style="margin:0">${SORT.map(([k, t]) => `<button class="${by === k ? "on" : ""}" data-a="ranksort" data-k="${k}">${t}</button>`).join("")}</div>
-      <div class="rank">${L.map((u, k) => `<div class="rk ${u.id === D.me ? "me" : ""} ${k < 3 ? "p" + (k + 1) : ""}"><b class="num rp">${k < 3 ? ["🥇", "🥈", "🥉"][k] : k + 1 + "º"}</b><span class="rav">${u.ph ? `<img src="${u.ph}" alt="">` : esc(u.av || (u.name || "?")[0].toUpperCase())}</span><div class="rn"><b>${esc(u.name || "?")}${u.id === D.me ? ` <span class="pill">você</span>` : ""}</b><span class="muted small">${u.g} partida${u.g === 1 ? "" : "s"}${u.with ? ` · ${u.with} com você` : ""}${u.pod ? ` · ${u.pod} pódio${u.pod === 1 ? "" : "s"}` : ""}</span></div>
+    const all = D.list.map(u => Object.assign({ ap: u.g ? Math.round(u.w / u.g * 100) : 0 }, u)), others = all.filter(u => u.id !== D.me);
+    const tabs = `<div class="tabs" style="margin:0"><button class="${tab === "rank" ? "on" : ""}" data-a="ranktab" data-k="rank">🏅 Ranking</button><button class="${tab === "fr" ? "on" : ""}" data-a="ranktab" data-k="fr">👥 Amigos (${others.length})</button></div>`;
+    if (tab === "fr") {
+      body = tabs + `<div class="frcode"><div><div class="small muted">Seu código de amigo</div><b class="num">${UI.streamer ? "••••••" : esc(D.code || "")}</b></div><span class="spacer"></span><button class="btn sm gold" data-a="frshare">🔗 ${isMobile() ? "Enviar link de amizade" : "Copiar link de amizade"}</button></div>
+        <div class="row"><input type="text" id="frin" maxlength="7" placeholder="Código do amigo (ex.: K7P2QX)" style="flex:1;text-transform:uppercase"><button class="btn sm" data-a="fradd">Adicionar</button></div>
+        <p class="muted small" style="margin:0">Quem abre o seu link (ou digita o código) vira seu amigo, dos dois lados. Quem jogou uma partida online com você também aparece aqui.</p>
+        ${others.length ? `<div class="rank">${others.sort((a, b) => (b.fr - a.fr) || (b.with - a.with) || a.name.localeCompare(b.name)).map(u => `<div class="rk fr">${rankAv(u)}<div class="rn"><b>${esc(u.name)}</b><span class="muted small">${u.fr ? "Amigo" : "Jogou com você"}${u.with ? ` · ${u.with} partida${u.with === 1 ? "" : "s"} juntos` : ""} · ${u.w} vitória${u.w === 1 ? "" : "s"}, ${u.tit} título${u.tit === 1 ? "" : "s"}</span></div><button class="btn sm ghost" data-a="frdel" data-k="${esc(u.id)}" title="Tirar da lista">✕</button></div>`).join("")}</div>` : `<div class="empty small muted">Nenhum amigo ainda. Mande o seu link de amizade no grupo!</div>`}`;
+    } else {
+      const L = all.sort((a, b) => (b[by] - a[by]) || (b.w - a.w) || (b.tit - a.tit) || (b.pts - a.pts));
+      body = tabs + (L.length < 2 ? `<p class="muted small">Ainda não tem amigos no ranking. Adicione pelo código na aba <b>Amigos</b>, ou jogue uma partida online até o fim com amigos logados.</p>` : "")
+        + `<div class="tabs" style="margin:0">${SORT.map(([k, t]) => `<button class="${by === k ? "on" : ""}" data-a="ranksort" data-k="${k}">${t}</button>`).join("")}</div>
+      <div class="rank">${L.map((u, k) => `<div class="rk ${u.id === D.me ? "me" : ""} ${k < 3 && u.g ? "p" + (k + 1) : ""}"><b class="num rp">${k < 3 && u.g ? ["🥇", "🥈", "🥉"][k] : k + 1 + "º"}</b>${rankAv(u)}<div class="rn"><b>${esc(u.name || "?")}${u.id === D.me ? ` <span class="pill">você</span>` : ""}</b><span class="muted small">${u.g} partida${u.g === 1 ? "" : "s"}${u.with ? ` · ${u.with} com você` : ""}${u.pod ? ` · ${u.pod} pódio${u.pod === 1 ? "" : "s"}` : ""}</span></div>
         <div class="rs"><span class="${by === "w" ? "on" : ""}"><b class="num">${u.w}</b>vit.</span><span class="${by === "tit" ? "on" : ""}"><b class="num">${u.tit}</b>títulos</span><span class="${by === "pts" ? "on" : ""}"><b class="num">${u.pts}</b>pts</span><span class="${by === "ap" ? "on" : ""}"><b class="num">${u.ap}%</b>aprov.</span></div></div>`).join("")}</div>
       <p class="muted small">Contam as partidas online jogadas até o fim com a conta conectada. Vitória = terminar em 1º.</p>`;
+    }
   }
-  return `<div class="modal" data-a="rankclose"><div class="mbox" data-stop="1"><div class="row"><h2 style="margin:0">🏅 Ranking entre amigos</h2><span class="spacer"></span><button class="btn sm" data-a="rankclose">Fechar</button></div><div class="col" style="margin-top:12px">${body}</div></div></div>`;
+  return `<div class="modal" data-a="rankclose"><div class="mbox" data-stop="1"><div class="row"><h2 style="margin:0">${tab === "fr" ? "👥 Amigos" : "🏅 Ranking entre amigos"}</h2><span class="spacer"></span><button class="btn sm" data-a="rankclose">Fechar</button></div><div class="col" style="margin-top:12px">${body}</div></div></div>`;
 }
+
+function confirmFr(id) { const D = UI.rankD, u = D && D.list.find(x => x.id === id); return window.confirm(`Tirar ${u ? u.name : "este amigo"} da sua lista?`); }
 render();
 (() => { // volta do login (Discord/Google) e link do público
   try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get("login")) { history.replaceState(null, "", location.pathname + location.search); loginDone(h.get("login"), h.get("via"), h.get("n"), h.get("pic")); } else if (h.get("loginerro")) { history.replaceState(null, "", location.pathname + location.search); setTimeout(() => toast("Não deu para entrar (" + h.get("loginerro") + "). Tente de novo."), 400); } } catch (e) { }
   try { const w = new URLSearchParams(location.search).get("assistir"); if (w && /^[A-Za-z]{4}$/.test(w) && window.CG_SERVER) { history.replaceState(null, "", location.pathname); NET.spect = true; NET.joined = true; srvConnect(w.toUpperCase(), false); } } catch (e) { }
+})();
+(() => { // link de amizade: ?amigo=CODIGO
+  let a = null; try { a = new URLSearchParams(location.search).get("amigo"); } catch (e) { }
+  if (a && /^[A-Za-z0-9]{6}$/.test(a)) { try { history.replaceState(null, "", location.pathname); } catch (e) { } store("rfc_amigo", a.toUpperCase()); }
+  const c = store("rfc_amigo"); if (!c || !window.CG_SERVER) return;
+  UI.rank = true; UI.rankTab = "fr"; UI.rankD = undefined;
+  if (tok()) loadRank({ op: "add", code: c }); else { render(); setTimeout(() => toast("Entre com a sua conta para virar amigo de quem te mandou o link."), 300); }
 })();
 (() => { // convite: ?sala=ABCD
   if (NET.spect) return;

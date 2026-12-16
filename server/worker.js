@@ -1721,13 +1721,25 @@ export class Room {
         ids.forEach(x => { if (x !== p.uid) u.f[x] = (u.f[x] || 0) + 1; }); o["u:" + p.uid] = u; });
       await st.put(o); return J({ ok: true });
     }
-    if (url.pathname === "/rank/get") {
-      const uid = url.searchParams.get("u"), me = await st.get("u:" + uid);
-      if (!me) return J({ ok: true, me: uid, list: [] });
-      const fr = Object.keys(me.f || {}).slice(0, 120), got = fr.length ? await st.get(fr.map(u => "u:" + u)) : new Map();
-      const pub = (u, id) => ({ id, name: u.name, ph: u.ph, av: u.av, g: u.g, w: u.w, tit: u.tit, pts: u.pts, pod: u.pod, with: id === uid ? null : (me.f[id] || 0) });
-      const list = [pub(me, uid)]; fr.forEach(id => { const u = got.get("u:" + id); if (u) list.push(pub(u, id)); });
-      return J({ ok: true, me: uid, list });
+    if (url.pathname === "/rank/op") { // perfil, código de amigo, adicionar e remover amigos, e a lista
+      const d = await req.json().catch(() => ({})), uid = String(d.uid || ""); if (!uid) return J({ ok: false });
+      const blank = () => ({ g: 0, w: 0, tit: 0, pts: 0, pod: 0, f: {} });
+      let me = (await st.get("u:" + uid)) || blank(); me.fr = me.fr || {}; me.hide = me.hide || {}; const o = {};
+      if (d.name) me.name = String(d.name).slice(0, 16); if (d.ph !== undefined) me.ph = String(d.ph || "").slice(0, 14000); if (d.av !== undefined) me.av = String(d.av || "").slice(0, 8);
+      if (!me.code) { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; for (let k = 0; k < 8; k++) { const c = Array.from({ length: 6 }, () => A[Math.floor(Math.random() * A.length)]).join(""); if (!(await st.get("c:" + c))) { me.code = c; o["c:" + c] = uid; break; } } }
+      let msg = null;
+      if (d.op === "add") {
+        const c = String(d.code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), fid = c ? await st.get("c:" + c) : null;
+        if (!fid) msg = "nf"; else if (fid === uid) msg = "self";
+        else { const f = (await st.get("u:" + fid)) || blank(); f.fr = f.fr || {}; f.hide = f.hide || {}; me.fr[fid] = 1; delete me.hide[fid]; f.fr[uid] = 1; delete f.hide[uid]; o["u:" + fid] = f; msg = me.fr[fid] ? "ok:" + (f.name || "") : "ok"; }
+      }
+      if (d.op === "del" && d.id) { delete me.fr[d.id]; me.hide[d.id] = 1; }
+      o["u:" + uid] = me; await st.put(o);
+      const ids = [...new Set(Object.keys(me.fr).concat(Object.keys(me.f || {})))].filter(id => !me.hide[id] && id !== uid).slice(0, 150);
+      const got = ids.length ? await st.get(ids.map(u => "u:" + u)) : new Map();
+      const pub = (u, id) => ({ id, name: u.name || "?", ph: u.ph || "", av: u.av || "", g: u.g || 0, w: u.w || 0, tit: u.tit || 0, pts: u.pts || 0, pod: u.pod || 0, with: id === uid ? null : ((me.f || {})[id] || 0), fr: id !== uid && !!me.fr[id] });
+      const list = [pub(me, uid)]; ids.forEach(id => { const u = got.get("u:" + id); if (u) list.push(pub(u, id)); });
+      return J({ ok: true, me: uid, code: me.code, msg, list });
     }
     return J({ ok: false });
   }
@@ -1754,7 +1766,12 @@ export default {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (u.pathname.startsWith("/auth/")) { const r = await authRoute(req, env, u); if (r) return r; }
     if (u.pathname === "/user") return userRoute(req, env, u);
-    if (u.pathname === "/rank") { const H = Object.assign({ "content-type": "application/json" }, CORS); const uid = await readToken(env, u.searchParams.get("t")); if (!uid) return new Response('{"ok":false,"err":"login"}', { status: 401, headers: H }); const r = await env.ROOMS.get(env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/get?u=" + encodeURIComponent(uid))); return new Response(await r.text(), { headers: H }); }
+    if (u.pathname === "/rank") { // POST text/plain {t, op, name, ph, av, code, id}
+      const H = Object.assign({ "content-type": "application/json" }, CORS); if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+      let d = {}; try { d = req.method === "POST" ? JSON.parse(await req.text()) : { t: u.searchParams.get("t") }; } catch (e) { }
+      const uid = await readToken(env, d.t); if (!uid) return new Response('{"ok":false,"err":"login"}', { status: 401, headers: H });
+      const r = await env.ROOMS.get(env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/op", { method: "POST", body: JSON.stringify({ uid, op: d.op, name: d.name, ph: d.ph, av: d.av, code: d.code, id: d.id }) }));
+      return new Response(await r.text(), { headers: H }); }
     const ac = u.pathname.match(/^\/acct\/([A-Z0-9]{16})$/);
     if (ac) return env.ROOMS.get(env.ROOMS.idFromName("acct:" + ac[1])).fetch(req);
     if (u.pathname.startsWith("/acct/")) return new Response('{"ok":false}', { status: req.method === "OPTIONS" ? 200 : 400, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" } });

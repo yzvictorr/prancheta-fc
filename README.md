@@ -1,38 +1,47 @@
-# Prancheta FC ⚽🛠️
+# Prancheta FC ⚽📋
 
-Modo carreira online com os amigos, no formato dos quadros de reconstrução do YouTube: cada um pega um clube da mesma liga, faz o draft das cartas e reconstrói o time no mercado, posição por posição. Depois a temporada é simulada junto com o futebol do mundo todo.
+**Monte o time. Ganhe a resenha.**
 
-Site: https://reconstroifc.vercel.app · Servidor das salas: Cloudflare (Workers + Durable Objects)
+Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no estilo dos quadros de reconstrução do YouTube. Cada presidente pega um clube da mesma liga, tira as cartas da diretoria, reconstrói o elenco posição por posição no mercado e disputa os jogadores no leilão. Depois, o futebol do mundo inteiro é simulado mês a mês, com ligas, copas e continentais.
 
-## Como funciona
-- **Clubes**: o anfitrião escolhe a liga (ou sorteio) e cada um escolhe o clube (ou aleatório). Todos na mesma liga.
-- **Orçamento**: depende do valor do elenco no Transfermarkt, com um sorteio em cima (ou igual para todos).
-- **Draft de cartas**: 2 presidenciais, 2 financeiras e 2 coringas por jogador (5 jogadores = 10 de cada). A ordem é sorteada; no começo cada um escolhe 1 de cada tipo, virada para baixo. No meio do mercado, as que sobraram, com a ordem invertida (quem escolheu por último começa). As financeiras são metade boas e metade ruins. A presidencial universal vale para todos.
-  - 44 presidenciais, 36 financeiras, 14 coringas e 16 universais.
-- **Mercado (11 rodadas)**: alguém escolhe a posição, cada um vende ou mantém o titular (pode ir ao mercado sem vender), e escolhe em segredo:
-  - *Uma temporada*: prateleiras ouro, prata e bronze.
-  - *Carreira*: veteranos, auge ou promessas (cada um com até 3 prateleiras); primeiro a categoria, depois o jogador. Antes do mercado, cada um decide o destino dos 3 reservas mais caros.
-  - As opções sempre melhoram os times da sala e cabem no orçamento. Sem dinheiro = bloqueado. Escolheram o mesmo? **Leilão**. Vendeu e não contratou? Entra o reserva.
-- **Janela do meio da temporada**: até 2 reforços, sem leilão (quem clicar primeiro leva), com as sobras do mercado e alguns adicionais.
-- **Temporada**: liga, copa nacional, continentais (Champions, Europa League, Conference, Libertadores, Sul-Americana, Concacaf, AFC), supercopas e Intercontinental. Todas as 56 ligas são simuladas.
-- **Carta não cumprida**: na carreira, roleta do azar (multa de 5% a 20% do orçamento); numa temporada, −2 de força por carta.
-- **Carreira**: evolução e aposentadoria dos jogadores, garotos da base, acesso e rebaixamento, campeão da copa vai para a Europa League/Libertadores, premiação e ranking.
+🌐 **Jogar:** https://pranchetafc-jogo.vercel.app
+
+## Como é uma partida
+
+1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Todos pegam um clube da mesma liga, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
+2. **Draft de cartas**: cada presidente tira 2 cartas presidenciais (missões da diretoria), 2 financeiras (dinheiro que entra ou sai) e 1 coringa secreta por temporada. A carta universal vale para todos.
+3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões.
+4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
+5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. No meio da temporada abre a janela de transferências.
+6. **Resenha**: títulos, prêmios individuais, seleção do campeonato e missões viram pontos. Missão não cumprida? Gira a **roleta do azar**.
+
+## Modos
+
+- **Uma temporada**: mercado com prateleiras ouro, prata e bronze.
+- **Carreira**: várias temporadas, com veteranos, jogadores no auge e promessas, evolução de over e potencial, garotos da base, aposentadorias, acesso e rebaixamento.
+- **Modo rápido**: uma partida em uns 20 minutos.
+- **Solo**: você contra bots, para treinar.
+
+## Destaques
+
+- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, com escolha de estilo no intervalo.
+- 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
+- 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês.
+- 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
+- 🏅 **Ranking entre amigos** e 👥 **lista de amigos** com link de amizade.
+- 🔐 **Conta com Discord ou Google**: perfil, foto, histórico e salas em qualquer aparelho.
+- 👀 **Espectadores**: quem chega com a sala cheia ou o jogo começado assiste ao vivo.
+- 🎥 **Modo streamer**: esconde o código da sala e as escolhas secretas.
+- 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar.
+
+## Cartas
+
+51 presidenciais, 16 universais, 14 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
 
 ## Dados
-Elencos, posições, idades, valores, fotos e escudos do Transfermarkt (dezembro de 2026), 56 ligas, 941 clubes, 27 mil jogadores. Overall e potencial do EA FC 27 pelo SoFIFA; quem não está no jogo ganha over estimado pelo valor, idade e liga (erro médio de ~2 pontos).
-Para atualizar: `tools/scrape_transfermarkt.js` e `tools/scrape_sofifa.js` no console do navegador, depois `python3 tools/build_data.py tm_elencos.json sofifa_fc.json tm_fotos.json` e `python3 build.py`.
 
-## Estrutura
-```
-src/        engine.js (regras e simulação), app.js (telas e rede), server.js (sala na Cloudflare), style.css
-data/       world.json
-docs/       site (Vercel / GitHub Pages): index.html + world.js + config.js
-server/     worker.js gerado para a Cloudflare
-dist/       reconstroi-fc.html: arquivo único, modo solo contra bots
-tests/      node tests/test_game.js career 3 GB1
-```
+56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.
 
-## Publicar
-1. Cloudflare: *Workers & Pages > Create > Import a repository* com este repositório (lê o `wrangler.jsonc`).
-2. O endereço do servidor fica em `docs/config.js`.
-3. Vercel: importar o repositório, *Framework: Other*, sem build, *Output Directory* `docs`.
+---
+
+Feito por Victor Rodrigues para jogar com os amigos.

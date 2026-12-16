@@ -701,3 +701,9 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .rs{display:flex;gap:12px}.rs span{display:grid;text-align:center;font-size:11px;color:var(--muted);min-width:46px}.rs b{font-size:20px;color:var(--text)}
 .rs span.on b{color:var(--gold)}
 @media (max-width:760px){.rk{grid-template-columns:34px 38px 1fr}.rs{grid-column:1/-1;justify-content:space-around}.rav{width:36px;height:36px}}
+
+.frcode{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1px dashed color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 6%,transparent)}
+.frcode b{font-size:28px;letter-spacing:4px}
+.rk.fr{grid-template-columns:44px 1fr auto}
+.empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
+@media (max-width:760px){.rk.fr{grid-template-columns:38px 1fr auto}.frcode{flex-wrap:wrap}}

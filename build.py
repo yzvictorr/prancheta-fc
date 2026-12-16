@@ -13,7 +13,7 @@ eng = src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)
 head = src('head.html')
 LOGO_SVG = open(os.path.join(D, 'src', 'logo.svg'), encoding='utf-8').read().strip()
 BOOT = '<div class="boot"><div>' + LOGO_SVG + '<b>PRANCHETA <i>FC</i></b><div class="bar"><i></i></div><small>Carregando 941 clubes e 27 mil jogadores...</small></div></div>'
-top = f'''<style>{src('style.css')}</style></head><body data-theme="neon">
+top = f'''<style>{src('style.css')}</style></head><body>
 <div id="app">{BOOT}</div><div id="toast" class="toast" role="status"></div>
 '''
 body = f'''<script>
