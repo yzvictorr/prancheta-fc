@@ -1,1 +1,11 @@
-{ "outputDirectory": "docs", "buildCommand": "", "framework": null }
+{
+  "outputDirectory": "docs",
+  "buildCommand": "",
+  "framework": null,
+  "rewrites": [
+    {
+      "source": "/auth/:path*",
+      "destination": "https://reconstroi-fc-salas.victor-rodrigues38.workers.dev/auth/:path*"
+    }
+  ]
+}

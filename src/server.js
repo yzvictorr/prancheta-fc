@@ -47,7 +47,7 @@ async function authRoute(req, env, u) {
   const m = u.pathname.match(/^\/auth\/(discord|google)(\/cb)?$/);
   if (u.pathname === "/auth/config") return new Response(JSON.stringify({ discord: !!(env.DISCORD_ID && env.DISCORD_SECRET && akey(env)), google: !!(env.GOOGLE_ID && env.GOOGLE_SECRET && akey(env)) }), { headers: Object.assign({ "content-type": "application/json" }, CORS) });
   if (!m) return null;
-  const P = PROV[m[1]], redirect = u.origin + "/auth/" + m[1] + "/cb";
+  const P = PROV[m[1]], redirect = (m[1] === "google" ? SITE.replace(/\/$/, "") : u.origin) + "/auth/" + m[1] + "/cb"; // Google passa pelo endereço do site (o Vercel repassa /auth/ para cá)
   if (!env[P.id] || !env[P.sec] || !akey(env)) return Response.redirect(SITE + "#loginerro=config", 302);
   if (!m[2]) { // começa o login
     const st = Date.now() + "." + await hmac(akey(env), "st" + Math.floor(Date.now() / 6e5));
