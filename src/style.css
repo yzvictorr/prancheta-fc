@@ -663,3 +663,9 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .cal b{font-size:clamp(13px,1.15vw,19px);letter-spacing:-.01em}
 @media (hover:none){.nv:hover{background:transparent;color:var(--muted)}.nv.on:hover{color:var(--ink)}}
 @media (max-width:760px){.tbl.lgt th:nth-child(5),.tbl.lgt td:nth-child(5),.tbl.lgt th:nth-child(6),.tbl.lgt td:nth-child(6),.tbl.lgt th:nth-child(7),.tbl.lgt td:nth-child(7){display:none}}
+.acct{display:grid;gap:8px;padding:14px;border-radius:16px;border:1px dashed var(--line);background:rgba(255,255,255,.03)}
+.acct.on{border-style:solid;border-color:color-mix(in srgb,var(--pitch) 50%,var(--line))}
+.acct h3{margin:0}.acct p{margin:0}
+.keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.keyrow code{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.06em;padding:8px 12px;border-radius:10px;background:#000a;border:1px solid var(--line)}
+.flash.invite{font-size:16px;border-color:var(--gold)}

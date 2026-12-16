@@ -1556,6 +1556,8 @@ export class Room {
     state.blockConcurrencyWhile(async () => { try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
   }
   async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname.startsWith("/acct/")) return this.acct(req);
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Prancheta FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
@@ -1564,6 +1566,17 @@ export class Room {
     ws.addEventListener("close", gone); ws.addEventListener("error", gone);
     this.startLoop();
     return new Response(null, { status: 101, webSocket: client });
+  }
+  // conta do jogador: perfil + histórico guardados com um código secreto (para trocar de aparelho)
+  async acct(req) {
+    const H = { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
+    if (req.method === "OPTIONS") return new Response(null, { headers: H });
+    if (req.method === "POST") {
+      const txt = await req.text(); if (txt.length > 120000) return new Response('{"ok":false,"err":"grande"}', { status: 413, headers: H });
+      let d; try { d = JSON.parse(txt); } catch (e) { return new Response('{"ok":false}', { status: 400, headers: H }); }
+      d.t = Date.now(); await this.state.storage.put("acct", d); return new Response(JSON.stringify({ ok: true, t: d.t }), { headers: H });
+    }
+    const d = await this.state.storage.get("acct"); return new Response(JSON.stringify(d ? { ok: true, d } : { ok: false }), { headers: H });
   }
   async alarm() { if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
   send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }
@@ -1647,6 +1660,9 @@ export class Room {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
+    const ac = u.pathname.match(/^\/acct\/([A-Z0-9]{16})$/);
+    if (ac) return env.ROOMS.get(env.ROOMS.idFromName("acct:" + ac[1])).fetch(req);
+    if (u.pathname.startsWith("/acct/")) return new Response('{"ok":false}', { status: req.method === "OPTIONS" ? 200 : 400, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" } });
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
     return new Response("Prancheta FC: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
   }

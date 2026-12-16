@@ -202,10 +202,11 @@ function homeView() {
   <div class="marquee"><div class="mtrack">${top.concat(top).map(p => `<span class="mq">${photo(p, "mqp")}<b>${esc(p.n.split(" ").slice(-1)[0])}</b><i class="num">${p.o}</i></span>`).join("")}</div></div>
   <div class="sec"><h2>Como é uma partida</h2></div>
   <div class="how2">${steps.map(([ic, t, d, c], k) => `<div style="--c:${c}"><span class="hn">${k + 1}</span><span class="hi">${ic}</span><b>${t}</b><span>${d}</span></div>`).join("")}</div>
+  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">🎟️ Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome abaixo e clique em <b>Entrar</b>.</div>` : ""}
   <div class="grid2" id="jogar" style="margin-top:22px"><div class="card col play on">
     <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
     <label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão"></label>
-    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
+    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite || "")}" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="recent"><div class="small muted">Voltar para uma sala</div>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">${r.club ? crest(r.club) : ""} ${UI.streamer ? "••••" : esc(r.code)}${r.team ? ` · ${esc(r.team)}` : ""}</button>`).join("")}</div>` : last ? `<button class="btn sm ghost" data-a="rejoin">Voltar para a sala ${UI.streamer ? "••••" : esc(last)}</button>` : ""}` : `<p class="muted small" style="margin:0">O servidor das salas não está configurado nesta versão. Dá pra jogar sozinho contra bots.</p>`}
     <div class="err">${esc(UI.err)}</div></div>
   <div class="card col play"><div class="row"><span class="pi">🤖</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
@@ -215,7 +216,7 @@ function homeView() {
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o código pros amigos: eles entram pelo site com o mesmo código." : "Você contra bots. Ajuste as regras e comece.", `<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button>` : ""}<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
   `<div class="card col lgcard"><div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>` +
   `<div class="flash row" style="margin-top:12px"><span>Primeira vez? Leia como funciona antes de começar.</span><span class="spacer"></span><button class="btn sm gold" data-a="rules" data-k="how">Como funciona</button><button class="btn sm ghost" data-a="rules" data-k="cards">Todas as cartas</button></div><div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
@@ -576,7 +577,7 @@ document.addEventListener("click", e => {
   switch (a) {
     case "home": if (!S) render(); break;
     case "create": if (!UI.name) { UI.err = "Coloque seu nome."; return render(); } UI.err = ""; NET.joined = true; srvConnect(newCode(), true); break;
-    case "join": { const c = ($("#code").value || "").trim().toUpperCase(); if (!UI.name) { UI.err = "Coloque seu nome."; return render(); } if (!/^[A-Z]{4}$/.test(c)) { UI.err = "O código tem 4 letras."; return render(); } UI.err = ""; NET.joined = false; srvConnect(c, false); break; }
+    case "join": { UI.invite = null; const c = ($("#code").value || "").trim().toUpperCase(); if (!UI.name) { UI.err = "Coloque seu nome."; return render(); } if (!/^[A-Z]{4}$/.test(c)) { UI.err = "O código tem 4 letras."; return render(); } UI.err = ""; NET.joined = false; srvConnect(c, false); break; }
     case "rejoin": NET.joined = false; srvConnect(d.k || store("rfc_last"), false); break;
     case "solo": store("rfc_local", null); S = null; startLocal(false); break;
     case "resume": startLocal(true); break;
@@ -629,7 +630,12 @@ document.addEventListener("click", e => {
     case "menuclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.menu = false; render(); break;
     case "simtab": UI.simTab = d.k; render(); break;
     case "streamer": UI.streamer = !UI.streamer; store("rfc_streamer", UI.streamer ? "1" : ""); document.documentElement.dataset.streamer = UI.streamer ? "1" : ""; toast(UI.streamer ? "Modo streamer ligado: código e segredos escondidos." : "Modo streamer desligado."); render(); break;
-    case "copycode": try { navigator.clipboard.writeText(S.code); toast("Código copiado! Mande no privado."); } catch (e) { toast("Não deu para copiar."); } break;
+    case "copycode": copyLink(); break;
+    case "acctnew": acctCreate(); break;
+    case "acctsave": acctSave(false); break;
+    case "acctcopy": try { navigator.clipboard.writeText(fmtKey(acctKey())); toast("Código da conta copiado. Guarde bem!"); } catch (e) { toast(fmtKey(acctKey())); } break;
+    case "acctshow": UI.showKey = !UI.showKey; render(); break;
+    case "acctload": { const v = ($("#acctin") || {}).value; acctLoad(v); break; }
     case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
     case "prof": UI.prof = true; render(); break;
     case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
@@ -658,7 +664,7 @@ document.addEventListener("change", e => {
   if (el.dataset.set) act({ t: "settings", v: { [el.dataset.set]: el.value } });
   if (el.dataset.a === "lgsel") { UI.lg = el.value; render(); }
   if (el.dataset.a === "pfav") { const p = prof(); p.fav = el.value ? +el.value : null; saveProf(p); sendProf(); render(); }
-  if (el.id === "pnm") { UI.name = el.value.trim().slice(0, 16); store("rfc_name", UI.name); if (S && me()) act({ t: "join", pid: MYPID, name: UI.name }); render(); }
+  if (el.id === "pnm") { UI.name = el.value.trim().slice(0, 16); store("rfc_name", UI.name); acctSaveSoon(); if (S && me()) act({ t: "join", pid: MYPID, name: UI.name }); render(); }
   if (el.dataset.a === "tcap") act({ t: "tac", v: { cap: el.value ? +el.value : null } });
   if (el.dataset.flag) { UI.flags[el.dataset.flag] = el.checked; render(); }
 });
@@ -1078,14 +1084,14 @@ function drawReacts() {
 }
 const AVATARS = ["⚽", "🦁", "🦅", "🐺", "🐯", "👑", "🔥", "⭐", "🐉", "🦈", "🐂", "🎩", "🧠", "💰", "🎯", "🛡️"];
 function prof() { try { return JSON.parse(store("rfc_prof") || "{}"); } catch (e) { return {}; } }
-function saveProf(p) { store("rfc_prof", JSON.stringify(p)); }
+function saveProf(p) { store("rfc_prof", JSON.stringify(p)); acctSaveSoon(); }
 function hist() { try { return JSON.parse(store("rfc_hist") || "[]"); } catch (e) { return []; } }
 function avatarOf(m) { return m && m.ph ? `<img src="${m.ph}" alt="" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">` : m && m.av ? m.av : (m && m.name ? esc(m.name[0].toUpperCase()) : "?"); }
 function recordGame() {
   if (!S || S.phase !== "final" || myIdx() < 0) return; const H = hist(); if (H.some(h => h.uid === S.uid)) return;
   const m = me(), rk = S.managers.slice().sort((a, b) => b.pts - a.pts), pos = rk.indexOf(m) + 1;
   H.unshift({ uid: S.uid, d: Date.now(), lg: S.lg, club: m.club, pos, n: S.managers.length, pts: m.pts, titles: m.titles.map(t => t.name), mode: S.settings.mode, seasons: S.hist.length, online: NET.mode === "online" });
-  store("rfc_hist", JSON.stringify(H.slice(0, 60)));
+  store("rfc_hist", JSON.stringify(H.slice(0, 60))); acctSaveSoon();
 }
 function profileBody() {
   const p = prof(), H = hist(), wins = H.filter(h => h.pos === 1).length, tit = H.reduce((s, h) => s + h.titles.length, 0), pts = H.reduce((s, h) => s + h.pts, 0);
@@ -1100,6 +1106,7 @@ function profileBody() {
     <div class="f">Foto<div class="row" style="margin-top:6px"><button class="btn sm gold" data-a="pphoto">📷 ${p.photo ? "Trocar foto" : "Colocar uma foto"}</button>${p.photo ? `<button class="btn sm ghost" data-a="pphotodel">Tirar a foto</button>` : ""}<input type="file" id="pfile" accept="image/*" style="display:none"><span class="muted small">A foto aparece para os amigos nas salas. Sem foto, vale o escudo abaixo.</span></div></div>
     <div class="f">Escudo do presidente<div class="avs">${AVATARS.map(a => `<button class="${p.av === a ? "on" : ""}" data-a="pav" data-k="${a}">${a}</button>`).join("")}</div></div>
     <label class="f">Time do coração<select data-a="pfav"><option value="">Nenhum</option>${clubs.map(c => `<option value="${c.id}" ${fav === c.id ? "selected" : ""}>${esc(c.name)} (${esc(W.L[c.lg].country)})</option>`).join("")}</select></label>
+    ${acctBox()}
     <h3>Histórico</h3>${H.length ? `<div class="phist">${H.map(h => `<div class="ph ${h.pos === 1 ? "win" : ""}"><b class="num">${h.pos}º</b>${crest(h.club)}<div><div>${esc(W.C[h.club] ? W.C[h.club].name : "?")} <span class="muted small">· ${esc(W.L[h.lg] ? W.L[h.lg].name : "")} · ${h.mode === "career" ? `carreira (${h.seasons} temp.)` : "uma temporada"} · ${h.n} presidentes</span></div>${h.titles.length ? `<div class="small" style="color:var(--gold)">🏆 ${h.titles.map(esc).join(", ")}</div>` : ""}</div><span class="small muted">${new Date(h.d).toLocaleDateString("pt-BR")}</span><b class="num">${h.pts} pts</b></div>`).join("")}</div>` : `<p class="muted small">Termine uma partida para ela aparecer aqui.</p>`}
     <p class="muted small">O perfil fica salvo neste aparelho e aparece para os amigos nas salas.</p></div>`;
 }
@@ -1176,8 +1183,55 @@ function navBar() {
   return `<nav class="snav">${NAV.map(btn).join("")}</nav>`;
 }
 function chatView() { return `<div class="grid2">${chatBox()}${logBox()}</div>`; }
+function roomLink(code) { return "https://pranchetafc-jogo.vercel.app/?sala=" + code; }
+async function copyLink() {
+  const link = roomLink(S.code);
+  try { if (navigator.share && isMobile()) { await navigator.share({ title: "Prancheta FC", text: "Bora jogar Prancheta FC! Entra na minha sala:", url: link }); return; } } catch (e) { }
+  try { await navigator.clipboard.writeText(link); toast("Link da sala copiado! Manda no grupo."); } catch (e) { toast(link); }
+}
+/* ---------- conta na nuvem: perfil, histórico e identidade em qualquer aparelho ---------- */
+function acctKey() { return store("rfc_acct") || ""; }
+function fmtKey(k) { return k ? k.match(/.{1,4}/g).join("-") : ""; }
+function newKey() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint8Array(16); crypto.getRandomValues(r); return Array.from(r, x => A[x % A.length]).join(""); }
+function acctData() { return { v: 1, pid: MYPID, name: UI.name, prof: prof(), hist: hist(), rooms: rooms(), theme: UI.theme }; }
+async function acctSave(silent) {
+  const k = acctKey(); if (!k || !window.CG_SERVER) return;
+  try { const r = await fetch(String(window.CG_SERVER).replace(/\/+$/, "") + "/acct/" + k, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(acctData()) }); const j = await r.json(); if (j.ok) { store("rfc_acct_t", String(j.t)); if (!silent) toast("Perfil salvo na nuvem!"); if (UI.prof) render(); } else if (!silent) toast("Não deu para salvar agora."); } catch (e) { if (!silent) toast("Sem conexão: tente de novo."); }
+}
+function acctSaveSoon() { clearTimeout(UI.accT); UI.accT = setTimeout(() => acctSave(true), 1500); }
+async function acctLoad(code) {
+  const k = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (k.length !== 16) { toast("O código tem 16 letras e números."); return; }
+  try {
+    const r = await fetch(String(window.CG_SERVER).replace(/\/+$/, "") + "/acct/" + k); const j = await r.json();
+    if (!j.ok || !j.d) { toast("Código não encontrado."); return; }
+    const d = j.d; store("rfc_acct", k); store("rfc_acct_t", String(d.t || Date.now()));
+    if (d.pid) store("rfc_pid", d.pid); if (d.name) store("rfc_name", d.name);
+    store("rfc_prof", JSON.stringify(d.prof || {})); store("rfc_hist", JSON.stringify(d.hist || [])); store("rfc_rooms", JSON.stringify(d.rooms || [])); if (d.theme) store("rfc_theme", d.theme);
+    toast("Conta carregada! Abrindo..."); setTimeout(() => location.reload(), 700);
+  } catch (e) { toast("Sem conexão: tente de novo."); }
+}
+async function acctCreate() { store("rfc_acct", newKey()); await acctSave(false); render(); }
+function acctBox() {
+  const k = acctKey(), t = +store("rfc_acct_t") || 0;
+  if (!window.CG_SERVER) return "";
+  if (!k) return `<div class="acct"><h3>Salvar o perfil na nuvem</h3><p class="small muted">Cria um código secreto da sua conta. Com ele você abre o mesmo perfil, histórico e salas em qualquer celular ou computador.</p>
+    <div class="row"><button class="btn gold" data-a="acctnew">☁️ Criar código e salvar</button></div>
+    <div class="row"><input type="text" id="acctin" maxlength="19" placeholder="Já tenho um código: XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase"><button class="btn" data-a="acctload">Entrar</button></div></div>`;
+  const show = !UI.streamer || UI.showKey;
+  return `<div class="acct on"><h3>☁️ Perfil salvo na nuvem</h3><p class="small muted">Para jogar com a mesma conta em outro aparelho, abra o perfil lá e entre com este código. Guarde ele (print ou bloco de notas) e não mostre para ninguém.</p>
+    <div class="keyrow"><code>${show ? fmtKey(k) : "••••-••••-••••-••••"}</code><button class="btn sm" data-a="acctcopy">Copiar</button>${UI.streamer ? `<button class="btn sm ghost" data-a="acctshow">${UI.showKey ? "Esconder" : "Mostrar"}</button>` : ""}</div>
+    <div class="row small muted">${t ? `Última vez salvo: ${new Date(t).toLocaleString("pt-BR")}` : ""}<span class="spacer"></span><button class="btn sm" data-a="acctsave">Salvar agora</button></div>
+    <details class="small"><summary class="muted">Usar outro código</summary><div class="row" style="margin-top:6px"><input type="text" id="acctin" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase"><button class="btn sm" data-a="acctload">Entrar</button></div></details></div>`;
+}
 render();
-if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
+(() => { // convite: ?sala=ABCD
+  let q = null; try { q = new URLSearchParams(location.search).get("sala"); } catch (e) { }
+  if (q && /^[A-Za-z]{4}$/.test(q) && window.CG_SERVER) {
+    q = q.toUpperCase(); try { history.replaceState(null, "", location.pathname); } catch (e) { }
+    if (UI.name) { NET.joined = false; srvConnect(q, false); } else { UI.invite = q; render(); setTimeout(() => { const c = $("#code"); if (c) c.value = q; const n = $("#nm"); if (n) n.focus(); }, 50); }
+  } else if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
+})();
+if (acctKey()) setTimeout(() => acctSave(true), 4000);
 // celular: ao voltar para o app depois de trocar de tela, reconecta na hora
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && NET.mode === "online" && NET.code && (!NET.ws || NET.ws.readyState > 1)) { NET.ws = null; srvConnect(NET.code, false); } });
 
