@@ -467,3 +467,64 @@ body{background:
 .goalbanner{position:absolute;left:0;right:0;top:44%;text-align:center;font:900 clamp(40px,8vw,84px) var(--display);color:var(--gold);text-shadow:0 6px 30px rgba(0,0,0,.8);pointer-events:none;animation:gb 1.2s ease-out both;z-index:2}
 @keyframes gb{from{transform:scale(.4);opacity:0}40%{transform:scale(1.15);opacity:1}to{transform:scale(1);opacity:.9}}
 .le.vermelho{background:rgba(255,77,97,.18);font-weight:800}
+/* ---- tabela da liga ---- */
+.tbl.lgt td.pts{font-size:18px;color:var(--ink);font-weight:900}
+/* ---- clássico ao vivo de verdade ---- */
+.htbox{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(247,201,72,.08);border:1px dashed rgba(247,201,72,.5)}
+.htbox>b{font:900 22px var(--display);text-transform:uppercase}
+.lteam small{font-size:11px}
+/* ---- seleção do campeonato ---- */
+.totyw{display:grid;grid-template-columns:minmax(0,460px) 1fr;gap:16px;align-items:start}
+@media (max-width:800px){.totyw{grid-template-columns:1fr}}
+.pitchbox.toty .pp.mine>img,.pitchbox.toty .pp.mine>.silh{outline:3px solid var(--c);outline-offset:1px}
+.gro.ret{border-color:rgba(255,154,60,.45)}
+/* ---- reações ---- */
+.reactbar{position:fixed;right:12px;bottom:12px;z-index:45;display:flex;flex-wrap:wrap;gap:4px;max-width:min(560px,calc(100vw - 24px));justify-content:flex-end;padding:6px;border-radius:16px;background:rgba(8,12,22,.85);backdrop-filter:blur(8px);border:1px solid var(--line)}
+.reactbar button{border:0;background:rgba(255,255,255,.06);color:var(--ink);border-radius:10px;padding:5px 8px;font-weight:700;font-size:13px}
+.reactbar button:hover{background:rgba(247,201,72,.2)}
+#reacts{position:fixed;inset:0;pointer-events:none;z-index:60}
+.rbub{position:absolute;bottom:80px;display:grid;justify-items:center;padding:8px 14px;border-radius:18px;background:rgba(10,16,30,.92);border:2px solid var(--c);animation:rise 4.2s ease-out forwards;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.rbub b{font:900 26px var(--display);text-transform:uppercase}.rbub small{color:var(--c);font-weight:800}
+@keyframes rise{0%{transform:translateY(20px) scale(.6);opacity:0}12%{transform:translateY(0) scale(1.1);opacity:1}80%{opacity:1}100%{transform:translateY(-260px) scale(1);opacity:0}}
+.wrap{padding-bottom:120px}
+/* ---- seletor de tema ---- */
+.themes{display:flex;gap:4px;padding:3px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.th{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:5px 8px;border-radius:9px}
+.th i{width:14px;height:14px;border-radius:50%;display:block}
+.th-estadio i{background:linear-gradient(135deg,#19c37d,#f7c948)}.th-tv i{background:linear-gradient(135deg,#2f7bff,#e8173b)}.th-neon i{background:linear-gradient(135deg,#00e5ff,#ff2bd6)}
+.th.on{background:rgba(255,255,255,.1);color:var(--ink)}
+@media (max-width:760px){.th span{display:none}}
+/* ================= TEMA: TRANSMISSÃO (TV) ================= */
+[data-theme=tv]{--bg:#070b19;--bg2:#0b1226;--surface:#0f1730;--surface2:#16204066;--line:#24305a;--pitch:#2f7bff;--blue:#2f7bff;--red:#e8173b}
+[data-theme=tv] body{background:linear-gradient(180deg,#0c1533 0,#070b19 520px)}
+[data-theme=tv] .top{background:linear-gradient(90deg,#0b1430,#101c40);border-bottom:3px solid #e8173b}
+[data-theme=tv] .card,[data-theme=tv] .banner,[data-theme=tv] .live,[data-theme=tv] .hero2,[data-theme=tv] .champ,[data-theme=tv] .cal,[data-theme=tv] .how2>div,[data-theme=tv] .lgtile,[data-theme=tv] .clubtile,[data-theme=tv] .offer,[data-theme=tv] .award{border-radius:8px}
+[data-theme=tv] .pc{border-radius:10px}
+[data-theme=tv] .sec{padding-left:0}
+[data-theme=tv] .sec::before{display:none}
+[data-theme=tv] .sec h2{display:inline-block;background:linear-gradient(90deg,#e8173b,#b3102b);padding:2px 22px 0 14px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);font-style:italic}
+[data-theme=tv] .btn.gold{background:linear-gradient(180deg,#3d86ff,#2462e0);color:#fff;border-color:#2f7bff;box-shadow:0 6px 22px rgba(47,123,255,.35)}
+[data-theme=tv] .banner{background:linear-gradient(100deg,#12224d 0%,#0d1838 55%,#e8173b 55.2%,#b3102b 100%)!important}
+[data-theme=tv] .tbl th{background:#101a38;color:#9db4ff}
+[data-theme=tv] .tbl tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+[data-theme=tv] .cal.next{border-color:#2f7bff;box-shadow:0 0 0 2px rgba(47,123,255,.4);background:linear-gradient(180deg,rgba(47,123,255,.18),var(--surface))}
+[data-theme=tv] .hero2 h1 em{background:linear-gradient(90deg,#fff,#9db4ff);-webkit-background-clip:text;background-clip:text}
+[data-theme=tv] .lsc{background:#0b1430;padding:4px 18px;border-radius:6px;border-bottom:4px solid #e8173b}
+/* ================= TEMA: ESPORTS (NEON) ================= */
+[data-theme=neon]{--bg:#06030d;--bg2:#0d0719;--surface:#110a22;--surface2:#1a1033;--line:#2c1c52;--pitch:#00e5ff;--blue:#00e5ff;--violet:#ff2bd6}
+[data-theme=neon] body{background:radial-gradient(900px 500px at 15% -100px,rgba(255,43,214,.18),transparent 70%),radial-gradient(900px 500px at 85% -100px,rgba(0,229,255,.16),transparent 70%),linear-gradient(180deg,#0b0518,#06030d 600px)}
+[data-theme=neon] .top{border-bottom:1px solid rgba(0,229,255,.35);box-shadow:0 1px 20px rgba(0,229,255,.15)}
+[data-theme=neon] .card,[data-theme=neon] .cal,[data-theme=neon] .champ,[data-theme=neon] .lgtile,[data-theme=neon] .how2>div,[data-theme=neon] .offer,[data-theme=neon] .award,[data-theme=neon] .live{border-radius:4px;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);border-color:rgba(0,229,255,.28)}
+[data-theme=neon] .card{box-shadow:inset 0 0 0 1px rgba(255,43,214,.08)}
+[data-theme=neon] .sec::before{background:linear-gradient(180deg,#00e5ff,#ff2bd6);box-shadow:0 0 12px #00e5ff}
+[data-theme=neon] .sec h2{text-shadow:0 0 18px rgba(0,229,255,.35)}
+[data-theme=neon] .btn{border-radius:4px}
+[data-theme=neon] .btn.gold{background:linear-gradient(90deg,#00e5ff,#ff2bd6);color:#08020f;border:0;box-shadow:0 0 24px rgba(0,229,255,.45)}
+[data-theme=neon] .banner{border-color:rgba(255,43,214,.4)!important;box-shadow:0 0 40px rgba(255,43,214,.12)}
+[data-theme=neon] .hero2{border-color:rgba(0,229,255,.3);background:radial-gradient(120% 90% at 85% 0%,rgba(255,43,214,.25),transparent 60%),radial-gradient(80% 80% at 0% 100%,rgba(0,229,255,.22),transparent 60%),linear-gradient(160deg,#160b2e,#07030f)}
+[data-theme=neon] .hero2 h1 em{background:linear-gradient(90deg,#00e5ff,#ff2bd6);-webkit-background-clip:text;background-clip:text}
+[data-theme=neon] .cal.next{border-color:#ff2bd6;box-shadow:0 0 18px rgba(255,43,214,.45)}
+[data-theme=neon] .tbl th{background:#140b29;color:#7deeff}
+[data-theme=neon] .pc{box-shadow:0 0 0 1px rgba(0,229,255,.25),0 14px 40px rgba(0,0,0,.5)}
+.th span{display:none}.th{padding:6px}
+[data-theme=tv] .banner{background:linear-gradient(100deg,#12224d 0%,#0d1838 70%,#e8173b 70.2%,#b3102b 100%)!important}
