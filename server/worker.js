@@ -24,6 +24,7 @@ function addLog(S, txt, kind) { S.log = (S.log || []).concat({ i: (S.logN = (S.l
 const POS11 = ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA"];
 const POS_NAME = { GOL: "Goleiro", LD: "Lateral direito", ZAG: "Zagueiro", LE: "Lateral esquerdo", VOL: "Volante", MC: "Meio-campo", MEI: "Meia", PE: "Ponta esquerda", PD: "Ponta direita", ATA: "Centroavante" };
 const MARKET_POS = ["GOL", "ZAG", "ZAG2", "LD", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA"];
+const FAST_POS = ["GOL", "ZAG", "MC", "MEI", "PE", "ATA"];
 const W = { L: {}, C: {}, P: {}, byClub: {}, byLeague: {}, countryLeagues: {}, ready: false };
 function initWorld(world) {
   if (W.ready) return W;
@@ -74,6 +75,7 @@ function pl(S, id) {
   }
   const c = S.w.mv && S.w.mv[id] != null ? S.w.mv[id] : b.c;
   if (c !== p.c) p = Object.assign({}, p, { c });
+  const bo = S.w.boost && S.w.boost[id]; if (bo) p = Object.assign({}, p, { o: p.o + bo, pot: Math.max(p.pot, p.o + bo) });
   return (memo[id] = p);
 }
 function ageMul(a) { return a <= 21 ? 1.25 : a <= 24 ? 1.15 : a <= 28 ? 1 : a <= 30 ? 0.8 : a <= 32 ? 0.55 : 0.3; }
@@ -117,7 +119,8 @@ function fitOvr(p, slot) { if (p.pos === slot) return p.o; if (slot === "GOL" ||
 const FILL_ORDER = [0, 2, 3, 1, 4, 10, 5, 6, 7, 8, 9];
 function bestXI(S, cid) {
   const C = cache(S); if (C.xi[cid]) return C.xi[cid];
-  const ids = roster(S, cid), ps = ids.map(id => pl(S, id)).filter(Boolean);
+  const ids = roster(S, cid), se = S.season, inj = se && se.inj, st = se ? se.step || 0 : 0;
+  const ps = ids.map(id => pl(S, id)).filter(p => p && !(inj && inj[p.id] && inj[p.id][0] > st));
   const used = new Set(), xi = new Array(11).fill(null);
   // 1º quem joga na posição de origem, 2º posições parecidas, 3º qualquer um (assim o centroavante não vira zagueiro)
   [p => 0, p => 5, p => 99].forEach((lim, pass) => FILL_ORDER.forEach(si => {
@@ -191,7 +194,7 @@ function addRes(tab, res) {
 const HUMAN = (S, cid) => (S.managers || []).some(m => m.club === cid);
 function logFx(S, comp, label, res) {
   const se = S.season; se.fx = se.fx || {};
-  [res.h, res.a].forEach(cid => { if (!HUMAN(S, cid)) return; (se.fx[cid] = se.fx[cid] || []).push(Object.assign({ c: comp, r: label }, res)); });
+  [res.h, res.a].forEach(cid => { if (!HUMAN(S, cid)) return; (se.fx[cid] = se.fx[cid] || []).push(Object.assign({ c: comp, r: label, m: se.step || 0 }, res)); });
 }
 function reach(S, cid, comp, label, rank) {
   if (!HUMAN(S, cid)) return; const R = (S.season.reach = S.season.reach || {}); R[cid] = R[cid] || {};
@@ -291,6 +294,7 @@ function simStep(S) {
   const se = S.season, s = se.step || 0; if (s >= CAL.length) return;
   se.goals = se.goals || {};
   if (s === 0 || s === 5) Object.keys(W.C).forEach(c => { se.str[c] = Math.round(teamStr(S, +c) * 10) / 10; }); // reforços entram na força
+  else (S.managers || []).forEach(m => { se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }); // lesões e vendas mudam a força
   if (s === 0 && se.supers) simSupers(S);
   Object.values(se.comps).forEach(c => {
     if (c.kind === "league") stepLeague(S, c, s);
@@ -298,8 +302,58 @@ function simStep(S) {
     else if (c.kind === "cont") stepCont(S, c, s);
   });
   se.step = s + 1; se.part = s >= 8 ? 2 : s >= 4 ? 1 : 0;
+  if (s < 8) monthEvents(S, s);
   if (s === 8) { simIntercontinental(S); finishSeason(S); seasonAwards(S); }
   compactGoals(S);
+}
+/* ---------- vida do elenco: lesões, suspensões, evolução e propostas ---------- */
+const INJ = ["lesão muscular", "entorse no tornozelo", "lesão no joelho", "pancada na coxa", "fratura no pé", "estiramento"];
+function monthEvents(S, s) {
+  const se = S.season; se.inj = se.inj || {}; se.news = se.news || [];
+  let ch = false;
+  (S.managers || []).forEach((m, mi) => {
+    const { xi } = bestXI(S, m.club);
+    xi.forEach(id => {
+      if (!id) return; const r = rng(S);
+      if (r < 0.035) { const n = rng(S) < 0.6 ? 1 : rng(S) < 0.7 ? 2 : 3; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)]; se.news.push({ m: s, mi, pid: id, k: "inj", t: `${pl(S, id).n} se machucou (${se.inj[id][2]}) e fica fora ${n} ${n === 1 ? "mês" : "meses"}.` }); ch = true; }
+      else if (r < 0.05) { se.inj[id] = [s + 2, "sus", "cartão vermelho"]; se.news.push({ m: s, mi, pid: id, k: "sus", t: `${pl(S, id).n} foi expulso e cumpre suspensão no próximo mês.` }); ch = true; }
+    });
+  });
+  if (s === 4) { // meio da temporada: os garotos evoluem
+    S.w.boost = S.w.boost || {}; se.growth = [];
+    (S.managers || []).forEach((m, mi) => roster(S, m.club).forEach(id => {
+      const b = W.P[id]; if (!b) return; const p = pl(S, id); if (!p || p.age > 23 || S.w.boost[id]) return;
+      const nx = evolve(S, b, (S.w.n || 0) + 1).o, d = Math.floor((nx - p.o) / 2);
+      if (d >= 1) { S.w.boost[id] = d; se.growth.push([id, p.o, p.o + d, mi]); }
+    }));
+    ch = true;
+  }
+  if (s === 2 || (s === 6 && career(S))) makeOffers(S, s);
+  if (ch) S.w.rev++;
+}
+function makeOffers(S, s) {
+  const se = S.season; se.offers = se.offers || [];
+  const hum = new Set(S.managers.map(m => m.club));
+  const rich = Object.keys(W.C).map(Number).filter(c => !hum.has(c) && W.L[W.C[c].lg] && W.L[W.C[c].lg].tier === 1 && clubLevel(S, c) >= 76);
+  S.managers.forEach((m, mi) => {
+    if (rng(S) > 0.7 || !rich.length) return;
+    const { xi, bench } = bestXI(S, m.club); const cand = xi.concat(bench.slice(0, 3)).filter(Boolean).map(id => pl(S, id)).filter(p => p.v >= 2);
+    if (!cand.length) return;
+    const p = wpick(S, cand, x => x.v * (x.age <= 23 ? 1.6 : 1)), from = pick(S, rich), amt = r05(p.v * (1.15 + rng(S) * 0.55));
+    const o = { id: se.offers.length + 1, mi, pid: p.id, from, amt, st: null, m: s };
+    se.offers.push(o);
+    addLog(S, `Proposta! ${W.C[from].name} oferece ${fmtM(amt)} por ${p.n}, do ${m.team}.`, "big");
+    if (isBot(S, mi)) answerOffer(S, mi, o.id, amt >= p.v * 1.4 || (p.age >= 30 && rng(S) < 0.5));
+  });
+}
+function answerOffer(S, mi, id, yes) {
+  const se = S.season, o = (se.offers || []).find(x => x.id === id); if (!o || o.mi !== mi || o.st) return false;
+  const m = S.managers[mi], p = pl(S, o.pid);
+  if (!p || p.c !== m.club) { o.st = "no"; return true; }
+  o.st = yes ? "yes" : "no";
+  if (yes) { m.money = r05(m.money + o.amt); moveTo(S, o.pid, o.from); addLog(S, `${m.team} vendeu ${p.n} para o ${W.C[o.from].name} por ${fmtM(o.amt)}.`, "sell"); se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }
+  else addLog(S, `${m.team} recusou a proposta do ${W.C[o.from].name} por ${p.n}.`);
+  return true;
 }
 // compatibilidade: simula até o meio (part 1) ou até o fim (part 2)
 function simPart(S, part) { const to = part === 1 ? 5 : 9; while ((S.season.step || 0) < to) simStep(S); }
@@ -580,6 +634,7 @@ function startGame(S, now) {
     lg = wpick(S, ok, id => ({ GB1: 12, ES1: 10, IT1: 10, L1: 10, FR1: 9, BRA1: 10, PO1: 5, NL1: 4, ARG1: 4, TR1: 3, SA1: 3, MLS1: 3, BE1: 2, MEX1: 2, SC1: 1 }[id] || 0.15));
   }
   S.lg = lg; addLog(S, `Liga: ${W.L[lg].name} (${W.L[lg].country}).`, "big");
+  if (st.fast) st.timer = 0;
   if (st.pick === "random") { const clubs = shuffle(S, W.byLeague[lg]); S.managers.forEach((m, i) => setClub(S, i, clubs[i])); toBudget(S, now); }
   else { S.phase = "clubs"; S.deadline = dl(S, "club", now); }
 }
@@ -602,7 +657,7 @@ function toBudget(S, now) {
    No meio do mercado, as que sobraram: quem escolheu por último começa. */
 function buildPools(S) {
   const n = S.managers.length, mode = career(S) ? "car" : "one";
-  const presKeys = shuffle(S, Object.keys(PRES).filter(k => (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && (k !== "liberta" || W.L[W.C[S.managers[0].club].lg].conf === "CONMEBOL")));
+  const presKeys = shuffle(S, Object.keys(PRES).filter(k => (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && !(S.settings.fast && ["meio", "ataque", "defesa2"].includes(k)) && (k !== "liberta" || W.L[W.C[S.managers[0].club].lg].conf === "CONMEBOL")));
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
   for (const k of presKeys) { if (pres.length >= 2 * n) break; pres.push(k); }
   while (pres.length < 2 * n) pres.push(pick(S, presKeys));
@@ -614,7 +669,8 @@ function buildPools(S) {
   addLog(S, `Sorteio da ordem do draft de cartas: ${S.order.map(i => S.managers[i].name).join(", ")}.`, "big");
 }
 function startDraft(S, stage, now) {
-  const kinds = stage === 1 ? (S.settings.universal ? ["uni", "pres", "fin", "cor"] : ["pres", "fin", "cor"]) : ["pres", "fin"];
+  let kinds = stage === 1 ? (S.settings.universal ? ["uni", "pres", "fin", "cor"] : ["pres", "fin", "cor"]) : ["pres", "fin"];
+  if (S.settings.fast) kinds = (S.settings.universal ? ["uni"] : []).concat(["pres", "pres", "fin", "fin", "cor"]); // rápido: tudo de uma vez
   const order = stage === 1 ? S.order.slice() : S.order.slice().reverse();
   S.phase = "draw"; S.draft = { stage, kinds, k: 0, order, i: 0 };
   if (stage === 1 && S.settings.universal) S.draft.uni = shuffle(S, Object.keys(UNI).filter(k => career(S) || k !== "janela3")).slice(0, 5);
@@ -668,7 +724,8 @@ function afterDraft(S, now) {
 const CATS = { vet: "Veteranos", auge: "Auge", prom: "Promessas" };
 function startMarket(S, now) {
   const B = Math.max(10, Math.exp(S.managers.reduce((s, m) => s + Math.log(Math.max(5, m.money)), 0) / S.managers.length));
-  S.mk = { style: career(S) ? "cat" : "shelf", round: 0, left: MARKET_POS.slice(), B, seen: [], log: [], buys: {}, sells: {}, aucIn: {}, aucWon: {}, xi0: {}, done: false, mid: false, money0: {} };
+  const POSL = S.settings.fast ? FAST_POS : MARKET_POS;
+  S.mk = { style: career(S) ? "cat" : "shelf", round: 0, left: POSL.slice(), all: POSL.slice(), B, seen: [], log: [], buys: {}, sells: {}, aucIn: {}, aucWon: {}, xi0: {}, done: false, mid: false, money0: {} };
   S.season.pool = [];
   S.managers.forEach((m, i) => { S.mk.buys[i] = []; S.mk.sells[i] = []; S.mk.xi0[i] = bestXI(S, m.club).xi.slice(); S.mk.money0[i] = m.money; });
   S.phase = "market";
@@ -695,7 +752,7 @@ function starterAt(S, mi, pos) { const m = S.managers[mi]; return bestXI(S, m.cl
 function nextRound(S, now) {
   const mk = S.mk;
   if (!mk.left.length) return endMarket(S, now);
-  if (!mk.mid && mk.round >= Math.ceil(MARKET_POS.length / 2)) { mk.mid = true; startDraft(S, 2, now); return; }
+  if (!mk.mid && mk.round >= Math.ceil((mk.all || MARKET_POS).length / 2)) { mk.mid = true; if (S.settings.fast) return nextRound(S, now); startDraft(S, 2, now); return; }
   S.phase = "market";
   Object.assign(mk, { stage: "pos", pos: null, opts: [], sell: {}, picks: {}, cats: {}, flags: {}, blocked: {}, forced: {}, extra: {}, spy: {}, auc: null, res: null, rp: null, lost: {}, rpDone: false, rerolled: false });
   mk.chooser = S.order[mk.round % S.order.length];
@@ -1062,13 +1119,16 @@ function runSim(S, now, to) {
   const se = S.season; if (S.phase !== "sim") return false;
   if (to == null) to = se.step || 0;
   to = Math.max(to, se.step || 0);
+  (se.offers || []).forEach(o => { if (!o.st) answerOffer(S, o.mi, o.id, false); });
+  const fast = !!S.settings.fast;
   do {
     const s = se.step || 0; simStep(S);
+    if ((se.offers || []).some(o => !o.st && o.m === s)) break; // chegou proposta: para para decidir
     addLog(S, `${CAL[s]} simulado: ${CAL_WHAT[s].toLowerCase()}.`, "big");
     if (se.step === 5) { S.phase = "half"; S.ready = {}; S.deadline = null; return true; }
     if (se.step >= CAL.length) { endOfSeason(S, now); return true; }
-    if (CAL_STOP[s] && se.step <= to) break;
-  } while (se.step <= to);
+    if (!fast && CAL_STOP[s] && se.step <= to) break;
+  } while (se.step <= to || fast);
   S.ready = {}; S.deadline = null; return true;
 }
 function afterHalf(S, now) { if (S.settings.window && S.uni !== "semJanela") startWindow(S, now); else toSecondHalf(S, now); }
@@ -1122,7 +1182,9 @@ function offseason(S, now) {
   const PAIRS = [["GB1", "GB2", 3], ["GB2", "GB3", 3], ["GB3", "GB4", 4], ["ES1", "ES2", 3], ["L1", "L2", 2], ["IT1", "IT2", 3], ["FR1", "FR2", 2], ["BRA1", "BRA2", 4]];
   S.w.lg = S.w.lg || {}; const moves = [];
   PAIRS.forEach(([a, b, k]) => { const A = se.comps[a], B = se.comps[b]; if (!A || !B) return; const ta = sortTable(A.table), tb = sortTable(B.table); ta.slice(-k).forEach(r => { S.w.lg[r[0]] = b; moves.push([r[0], "down", a]); }); tb.slice(0, k).forEach(r => { S.w.lg[r[0]] = a; moves.push([r[0], "up", b]); }); });
-  S.w.n = (S.w.n || 0) + 1; S.w.rev++;
+  const before = {}; S.managers.forEach((m, mi) => roster(S, m.club).forEach(id => { const p = pl(S, id); if (p) before[id] = [p.o, mi]; }));
+  S.w.n = (S.w.n || 0) + 1; S.w.boost = {}; S.w.rev++;
+  S.growth = Object.entries(before).map(([id, [o, mi]]) => { const p = pl(S, +id); return p && !p.ret ? [+id, o, p.o, mi] : null; }).filter(x => x && x[2] !== x[1]).sort((a, b) => Math.abs(b[2] - b[1]) - Math.abs(a[2] - a[1])).slice(0, 40);
   S.uni = null; S.mk = null; S.win = null; S.pools = null;
   moves.filter(x => HUMAN(S, x[0])).forEach(([c, d]) => addLog(S, `${W.C[c].name} ${d === "up" ? "subiu de divisão!" : "foi rebaixado..."}`, "big"));
   S.prevSeason = { n: se.n, year: se.year, moves };
@@ -1157,6 +1219,7 @@ function applyAction(S, a, mi, adm, now) {
       if (v.window != null) st.window = !!v.window;
       if (v.universal != null) st.universal = !!v.universal;
       if (v.budget) st.budget = v.budget === "equal" ? "equal" : "club";
+      if (v.fast != null) st.fast = !!v.fast;
       return true;
     }
     case "addbot": { if (!adm || S.phase !== "lobby") return false; const used = S.managers.map(x => x.name); return !!addManager(S, "bot" + Date.now() + Math.random(), BOT_NAMES.find(n => !used.includes(n)) || "Bot", true); }
@@ -1169,6 +1232,7 @@ function applyAction(S, a, mi, adm, now) {
     }
     case "ready": { if (!m || !READY_PH.includes(S.phase)) return false; S.ready[mi] = true; checkReady(S, now); return true; }
     case "next": { if (!adm) return false; return advance(S, now); }
+    case "offer": { if (S.phase !== "sim" || !m) return false; return answerOffer(S, mi, a.id | 0, !!a.v); }
     case "simto": { if (!adm || S.phase !== "sim") return false; return runSim(S, now, clamp(a.to | 0, 0, CAL.length - 1)); }
     case "draw": { if (S.phase !== "draw") return false; return draftPick(S, mi, a.n | 0, now); }
     case "bench": { if (!S.mk || S.phase !== "market") return false; return benchSell(S, mi, Array.isArray(a.ids) ? a.ids.map(Number) : [], now); }
@@ -1313,7 +1377,7 @@ function botWindow(S, mi, now) {
   else winDone(S, mi, now);
 }
 
-if (false) module.exports = { CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (false) module.exports = { FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações

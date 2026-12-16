@@ -171,22 +171,28 @@ function stars() { if (stars.c) return stars.c; const all = Object.values(W.P).f
 function homeView() {
   const last = store("rfc_last"), hasLocal = !!store("rfc_local");
   const tiers = [{ cat: "vet", shelf: 1 }, { cat: "auge", shelf: 1 }, { cat: "prom", shelf: 1 }];
-  return `<section class="hero"><div><h1>Prancheta<br><b>FC</b></h1>
-    <p>Monte o seu time na prancheta: o modo carreira dos vídeos de reconstrução, online com os amigos. Cada um pega um clube da mesma liga, faz o draft das cartas presidenciais, financeiras e coringas e remonta o time posição por posição. Escolheram o mesmo jogador? Leilão. Depois o mundo inteiro é simulado: liga, copa, Champions, Libertadores e o resto.</p>
-    <div class="row" style="margin-top:18px"><span class="pill">${Object.keys(W.C).length} clubes</span><span class="pill">${Object.keys(W.L).length} ligas</span><span class="pill">${(Object.keys(W.P).length / 1000).toFixed(1).replace(".", ",")} mil jogadores</span><span class="pill">Valores do Transfermarkt · over do EA FC 27</span></div><div class="row" style="margin-top:14px"><button class="btn gold" data-a="rules" data-k="how">Como funciona o jogo</button><button class="btn ghost" data-a="rules" data-k="cards">Ver todas as cartas</button></div></div>
+  const top = Object.values(W.P).filter(p => p.ph).sort((a, b) => b.o - a.o).slice(0, 24);
+  const steps = [["🏟️", "Clube", "Escolha a liga e o clube. O orçamento depende do tamanho do time.", "var(--gold)"], ["🃏", "Draft de cartas", "Missões da diretoria, dinheiro que entra ou sai e uma coringa secreta.", "var(--blue)"], ["🔁", "Mercado", "Uma posição por vez: vende ou mantém, depois escolha secreta.", "var(--silver)"], ["🔨", "Leilão", "Dois no mesmo jogador? Quem paga mais leva.", "var(--bronze)"], ["📅", "Temporada", "O mundo inteiro simulado mês a mês, com sorteios e mata-mata.", "var(--pitch)"], ["🏆", "Resenha", "Títulos, prêmios, missões e a roleta do azar decidem o campeão.", "var(--violet)"]];
+  return `<section class="hero2"><div class="lights"><i></i><i></i></div><div class="hcol">
+    <div class="hbrand">${LOGO}<span>Prancheta <b>FC</b></span></div>
+    <h1>Monte o time.<br><em>Ganhe a resenha.</em></h1>
+    <p>O modo carreira dos vídeos de reconstrução, online com os amigos. Cada um pega um clube da mesma liga, tira as cartas, remonta o time posição por posição e disputa o leilão. Depois o mundo inteiro é simulado: liga, copa, Champions, Libertadores e o resto.</p>
+    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
+    <div class="hstats"><div><b class="num">${Object.keys(W.C).length}</b><span>clubes</span></div><div><b class="num">${Object.keys(W.L).length}</b><span>ligas</span></div><div><b class="num">${(Object.keys(W.P).length / 1000).toFixed(1).replace(".", ",")} mil</b><span>jogadores</span></div><div><b class="num">FC 27</b><span>over e valores reais</span></div></div></div>
     <div class="fan">${stars().map((p, k) => fut(p, Object.assign({ price: priceOf(S || { B0: 300 }, p) }, tiers[k]))).join("")}</div></section>
-  <div class="how"><div style="--c:var(--gold)"><b>Clube</b><span>Escolhe a liga e o time, ou vai no aleatório</span></div><div style="--c:var(--blue)"><b>Draft de cartas</b><span>2 presidenciais, 2 financeiras e 1 coringa por pessoa</span></div><div style="--c:var(--silver)"><b>Mercado</b><span>Uma posição por vez, escolha secreta</span></div><div style="--c:var(--bronze)"><b>Leilão</b><span>Dois no mesmo jogador? Quem paga mais leva</span></div><div style="--c:var(--pitch)"><b>Temporada</b><span>O futebol do mundo inteiro simulado, com janela no meio</span></div></div>
-  <div class="grid2"><div class="card col"><h3>Jogar online</h3>
+  <div class="marquee"><div class="mtrack">${top.concat(top).map(p => `<span class="mq">${photo(p, "mqp")}<b>${esc(p.n.split(" ").slice(-1)[0])}</b><i class="num">${p.o}</i></span>`).join("")}</div></div>
+  <div class="sec"><h2>Como é uma partida</h2></div>
+  <div class="how2">${steps.map(([ic, t, d, c], k) => `<div style="--c:${c}"><span class="hn">${k + 1}</span><span class="hi">${ic}</span><b>${t}</b><span>${d}</span></div>`).join("")}</div>
+  <div class="grid2" id="jogar" style="margin-top:22px"><div class="card col play on">
+    <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
     <label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão"></label>
-    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button></div>
-    <div class="row"><input type="text" id="code" maxlength="4" placeholder="Código" style="max-width:140px;text-transform:uppercase"><button class="btn" data-a="join">Entrar na sala</button></div>
+    ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
     ${last ? `<button class="btn sm ghost" data-a="rejoin">Voltar para a sala ${esc(last)}</button>` : ""}` : `<p class="muted small" style="margin:0">O servidor das salas não está configurado nesta versão. Dá pra jogar sozinho contra bots.</p>`}
     <div class="err">${esc(UI.err)}</div></div>
-  <div class="card col"><h3>Jogar sozinho</h3><p class="muted small" style="margin:0">Você contra bots, tudo rodando neste aparelho. Bom para testar as regras.</p>
-    <div class="row"><button class="btn" data-a="solo">Novo jogo solo</button>${hasLocal ? `<button class="btn ghost" data-a="resume">Continuar o jogo salvo</button>` : ""}</div></div></div>`;
+  <div class="card col play"><div class="row"><span class="pi">🤖</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
+    <div class="row" style="margin-top:auto"><button class="btn big" data-a="solo">Novo jogo solo</button>${hasLocal ? `<button class="btn ghost" data-a="resume">Continuar o jogo salvo</button>` : ""}</div></div></div>
+  <div class="feat">${[["⚔", "Clássico ao vivo", "Jogo entre amigos lance a lance"], ["🎡", "Roleta do azar", "Missão falhou? Gira a roleta"], ["🚑", "Lesões e propostas", "O elenco vive durante a temporada"], ["⚡", "Modo rápido", "Uma partida em uns 20 minutos"]].map(([i, t, d]) => `<div><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>`;
 }
-
-/* ---------- vestiário ---------- */
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
@@ -200,7 +206,8 @@ function lobbyView() {
       <label class="f">Orçamento${seg("budget", st.budget, [["club", "Depende do clube"], ["equal", "Igual para todos"]], dis)}</label>
       <label class="f">Tempo para decidir${seg("timer", st.timer, [[0, "Rápido"], [1, "Normal"], [2, "Com calma"]], dis)}</label>
       <label class="f">Janela no meio da temporada${seg("window", st.window ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
-      <label class="f">Carta universal${seg("universal", st.universal ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label></div>
+      <label class="f">Carta universal${seg("universal", st.universal ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
+      <label class="f">Ritmo${seg("fast", st.fast ? 1 : 0, [[0, "Normal"], [1, "Rápido (~20 min)"]], dis)}</label></div>
       <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. No mercado tem uma opção por presidente em cada rodada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Missão não cumprida: ${st.mode === "career" ? "roleta do azar (multas, perder jogador, ficar sem janela...)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
     </div>
     <div class="card col"><div class="row"><h3>Presidentes</h3><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
@@ -219,6 +226,7 @@ function clubsView() {
 function budgetView() {
   const se = season(); const maxS = Math.max(...S.managers.map(m => teamStr(S, m.club)));
   return banner(se.n > 1 ? `Temporada ${seasonLabel()}` : "Pré-temporada", se.n > 1 ? "Novos orçamentos" : "Os orçamentos", se.n > 1 ? "Sobra + receita do clube + premiação − multas da roleta do azar." : "Depende do tamanho do clube, com um sorteio em cima. Agora é ver quem tem bala na agulha.", dlEl(S.deadline), "var(--gold)") +
+  (se.n > 1 ? growthBox((S.growth || []).filter(g => g[3] === myIdx() || myIdx() < 0), "Evolução na pré-temporada", "Quem subiu e quem caiu de over no seu elenco.") : "") +
   (se.n > 1 && S.prevSeason && S.prevSeason.moves.some(x => S.managers.some(m => m.club === x[0])) ? `<div class="flash">${S.prevSeason.moves.filter(x => S.managers.some(m => m.club === x[0])).map(x => `${esc(W.C[x[0]].name)} ${x[1] === "up" ? "subiu" : "caiu"} de divisão.`).join(" ")}</div>` : "") +
   `<div class="grid3">${S.managers.map((m, i) => { const x = xiStats(S, m.club), s = teamStr(S, m.club); return clubCard(m, i, `
     <div class="big-n num" style="color:var(--gold);font-size:56px">${money(m.money)}</div>
@@ -266,8 +274,8 @@ function marketView() {
   const mk = S.mk, i = myIdx(), m = me();
   const stTxt = { bench: "Reservas: vende ou fica?", pos: "Escolha da posição", sell: "Vender ou manter o titular", cat: "Veteranos, auge ou promessas? (secreto)", pick: "Escolha secreta", auction: "Leilão!", repick: "Segunda chance", result: "Resultado da rodada" }[mk.stage] || "";
   const done = mk.log.map(l => l.pos);
-  const bar = `<div class="roundbar">${MARKET_POS.map(p => `<span class="${p === mk.pos && mk.stage !== "pos" ? "now" : done.includes(p) ? "done" : ""}">${p === "ZAG2" ? "ZAG 2" : p}</span>`).join("")}</div>`;
-  const head = `<div class="sec"><h2>${mk.stage === "bench" ? "Pré-mercado" : `Rodada ${Math.max(1, mk.round)}/${MARKET_POS.length}`}</h2>${mk.pos && mk.stage !== "pos" ? `<span class="pill you">${esc(POS_NAME[realPos(mk.pos)])}${mk.pos === "ZAG2" ? " (2º)" : ""}</span>` : ""}<span class="muted small">${stTxt}</span>${mk.stage !== "auction" ? dlEl(mk.deadline) : ""}</div>${bar}`;
+  const bar = `<div class="roundbar">${(mk.all || MARKET_POS).map(p => `<span class="${p === mk.pos && mk.stage !== "pos" ? "now" : done.includes(p) ? "done" : ""}">${p === "ZAG2" ? "ZAG 2" : p}</span>`).join("")}</div>`;
+  const head = `<div class="sec"><h2>${mk.stage === "bench" ? "Pré-mercado" : `Rodada ${Math.max(1, mk.round)}/${(mk.all || MARKET_POS).length}`}</h2>${mk.pos && mk.stage !== "pos" ? `<span class="pill you">${esc(POS_NAME[realPos(mk.pos)])}${mk.pos === "ZAG2" ? " (2º)" : ""}</span>` : ""}<span class="muted small">${stTxt}</span>${mk.stage !== "auction" ? dlEl(mk.deadline) : ""}</div>${bar}`;
   const v = { bench: benchStage, pos: posStage, sell: sellStage, cat: catStage, pick: pickStage, auction: auctionStage, repick: repickStage, result: resultStage }[mk.stage];
   return head + `<div class="side" style="margin-top:14px"><div class="col">${v ? v(i) : ""}${i >= 0 ? corPanel(i) : ""}</div><div class="col">${i >= 0 ? missionsPanel(i) : ""}${mgrPanel()}${i >= 0 ? `<div class="card col"><div class="row"><h3>Seu time</h3><span class="spacer"></span><span class="pill">média ${xiStats(S, m.club).avg.toFixed(1)}</span></div>${pitch(m.club, mk.buys[i].map(b => b.pid))}</div>` : ""}</div></div>`;
 }
@@ -493,15 +501,16 @@ function bottomPanels() {
 /* ---------- como funciona ---------- */
 function clubBtns(cid) { return `<div class="row" style="margin-bottom:10px">${S.managers.map(m => `<button class="btn sm ${cid === m.club ? "gold" : ""}" data-a="ficha" data-c="${m.club}">${crest(m.club)} ${esc(W.C[m.club].short)}</button>`).join("")}</div>`; }
 function squadsTab() {
-  const cid = UI.fichaClub || (me() ? me().club : S.managers[0].club);
+  const cid = UI.fichaClub || (me() ? me().club : S.managers[0].club), se = season(), st = se ? se.step || 0 : 0;
   const ps = roster(S, cid).map(P).filter(Boolean); const { xi } = bestXI(S, cid); const xs = new Set(xi);
   const order = { GOL: 0, LD: 1, ZAG: 2, LE: 3, VOL: 4, MC: 5, MEI: 6, PE: 7, PD: 8, ATA: 9 };
   ps.sort((a, b) => (xs.has(b.id) - xs.has(a.id)) || order[a.pos] - order[b.pos] || b.o - a.o);
-  const goals = (season() && season().goals) || {};
+  const goals = (se && se.goals) || {}, inj = (se && se.inj) || {};
   return clubBtns(cid) + `<div class="scroll"><table class="tbl"><thead><tr><th></th><th>Jogador</th><th>Pos</th><th class="n">Over</th><th class="n">Pot</th><th class="n">Idade</th><th class="n">Valor</th><th class="n">Gols</th></tr></thead><tbody>
-  ${ps.map(p => `<tr><td>${xs.has(p.id) ? "⭐" : ""}</td><td><span class="row" style="gap:8px">${flag(p.nat)}${esc(p.n)}${p.fc ? "" : ` <span class="muted small" title="Não está no EA FC: over estimado pelo valor">(est.)</span>`}</span></td><td><span class="posb">${p.pos}</span></td><td class="n o">${p.o}</td><td class="n">${p.pot}</td><td class="n">${p.age}</td><td class="n">${money(p.v)}</td><td class="n">${goals[p.id] || ""}</td></tr>`).join("")}
+  ${ps.map(p => { const out = inj[p.id] && inj[p.id][0] > st; const bo = S.w.boost && S.w.boost[p.id]; return `<tr class="${out ? "outp" : ""}"><td>${out ? (inj[p.id][1] === "inj" ? "🚑" : "🟥") : xs.has(p.id) ? "⭐" : ""}</td><td><span class="row" style="gap:8px">${photo(p, "tph")}${flag(p.nat)}${esc(p.n)}${out ? ` <span class="bad small">fora até ${CAL[inj[p.id][0]] || "maio"}</span>` : ""}${p.fc ? "" : ` <span class="muted small" title="Não está no EA FC: over estimado pelo valor">(est.)</span>`}</span></td><td><span class="posb">${p.pos}</span></td><td class="n o">${p.o}${bo ? ` <span class="ok small">▲${bo}</span>` : ""}</td><td class="n">${p.pot}</td><td class="n">${p.age}</td><td class="n">${money(p.v)}</td><td class="n">${goals[p.id] || ""}</td></tr>`; }).join("")}
   </tbody></table></div>`;
 }
+/* ---------- página inicial ---------- */
 function tablesTab() {
   const se = season(); const lg = UI.lg || mLg(me() || S.managers[0]);
   const lgs = Object.values(W.L).sort((a, b) => (a.conf + a.country).localeCompare(b.conf + b.country) || a.tier - b.tier); const c = se.comps[lg];
@@ -552,7 +561,7 @@ document.addEventListener("click", e => {
     case "solo": store("rfc_local", null); S = null; startLocal(false); break;
     case "resume": startLocal(true); break;
     case "leave": if (UI.leaveAsk) { UI.leaveAsk = false; leaveRoom(); } else { UI.leaveAsk = true; render(); clearTimeout(UI.lt); UI.lt = setTimeout(() => { UI.leaveAsk = false; render(); }, 4000); } break;
-    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer"].includes(k)) v = +v; if (["window", "universal"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
+    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer"].includes(k)) v = +v; if (["window", "universal", "fast"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
     case "addbot": act({ t: "addbot" }); break;
     case "kick": act({ t: "kick", mi: +d.i }); break;
     case "takebot": act({ t: "takebot", mi: +d.i, name: UI.name || "Presidente" }); break;
@@ -586,6 +595,9 @@ document.addEventListener("click", e => {
     case "rules": UI.rules = d.k || "how"; render(); break;
     case "rulesclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=rulesclose]")) return; UI.rules = null; render(); break;
     case "simto": act({ t: "simto", to: +d.k }); break;
+    case "offer": act({ t: "offer", id: +d.k, v: d.v === "1" }); break;
+    case "live": UI.live = UI.live || {}; UI.live[d.k] = Date.now(); UI.liveOn = Date.now(); render(); break;
+    case "liveend": UI.live[d.k] = 1; render(); break;
     case "lgopen": UI.lgOpen = !UI.lgOpen; render(); break;
     case "lgreg": UI.lgReg = d.k; render(); break;
     case "setlg": act({ t: "settings", v: { league: d.k } }); UI.lgOpen = false; break;
@@ -716,9 +728,12 @@ function simView() {
   ["ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
   Object.values(se.comps).filter(c => c.kind === "super" && !c.hide && !seen.has(c.id) && st === 1).forEach(c => comps.push(c));
   const panels = comps.map(compPanel).filter(Boolean).join("");
-  return banner(`${seasonLabel()} · calendário`, st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`, st < CAL.length ? `Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${isHost() ? " Clique num mês do calendário para simular até ele: o jogo para sozinho nos sorteios e em cada fase do mata-mata." : ""}` : "", dlEl(S.deadline), "var(--pitch)") +
-  calStrip() + readyBar(st < CAL.length ? `Simular ${CAL[st]}` : "Continuar") +
-  `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` +
+  const fast = S.settings.fast;
+  return banner(`${seasonLabel()} · calendário`, st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`, st < CAL.length ? `Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido: simula direto até dezembro e depois até maio." : isHost() ? " Clique num mês do calendário para simular até ele: o jogo para sozinho nos sorteios e em cada fase do mata-mata." : ""}` : "", dlEl(S.deadline), "var(--pitch)") +
+  calStrip() + readyBar(st < CAL.length ? (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`) : "Continuar") +
+  offersBox() + liveMatches() +
+  `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` + medBox() +
+  (st === 5 ? growthBox(se.growth, "Evolução no meio da temporada", "Os garotos que cresceram nesses meses.") : "") +
   (panels ? `<div class="sec"><h2>Copas: sorteios e confrontos</h2></div><div class="grid2">${panels}</div>` : "") +
   lgs.map(lg => { const c = se.comps[lg]; return c && c.rd ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd} de ${c.nr} rodadas</span></div>${tableHTML(c, { h: 460 })}` : ""; }).join("") +
   `<div class="sec"><h2>Campeões da temporada até agora</h2></div>${champsGrid(false)}`;
@@ -798,5 +813,58 @@ function rulesModal() {
   if (!UI.rules) return "";
   return `<div class="modal" data-a="rulesclose"><div class="mbox" data-stop="1"><div class="row"><div class="tabs" style="margin:0"><button class="${UI.rules !== "cards" ? "on" : ""}" data-a="rules" data-k="how">Como funciona</button><button class="${UI.rules === "cards" ? "on" : ""}" data-a="rules" data-k="cards">Todas as cartas</button></div><span class="spacer"></span><button class="btn sm" data-a="rulesclose">Fechar</button></div>${UI.rules === "cards" ? catalogBody() : rulesBody()}</div></div>`;
 }
+function offersBox() {
+  const se = season(), i = myIdx(); const os = (se.offers || []).filter(o => o.m === (se.step || 0) - 1 || !o.st);
+  if (!os.length) return "";
+  return `<div class="sec"><h2>Propostas</h2><span class="muted small">Clubes de fora querendo seus jogadores. Sem resposta até simular o próximo mês, a proposta é recusada.</span></div><div class="grid2">${os.map(o => { const p = P(o.pid), m = S.managers[o.mi], mine = o.mi === i; if (!p) return ""; return `<div class="offer ${o.st || "open"}" style="--c:${m.color}">${photo(p, "oph")}<div class="col" style="gap:6px"><div class="small muted">${crest(o.from)} <b>${esc(W.C[o.from].name)}</b> quer ${mine ? "o seu" : `o de ${esc(m.name)}:`}</div><div class="onm">${esc(p.n)} <span class="num">${p.o}</span></div><div class="small muted">${p.pos} · ${p.age} anos · vale ${money(p.v)}</div><div class="oamt num">${money(o.amt)}</div>
+    ${o.st ? `<div class="ost ${o.st}">${o.st === "yes" ? "✓ Vendido" : "✗ Recusada"}</div>` : mine ? `<div class="row"><button class="btn gold" data-a="offer" data-k="${o.id}" data-v="1">Aceitar</button><button class="btn" data-a="offer" data-k="${o.id}" data-v="0">Recusar</button></div>` : `<div class="small muted">Esperando ${esc(m.name)} decidir...</div>`}</div></div>`; }).join("")}</div>`;
+}
+function medBox() {
+  const se = season(), st = se.step || 0; const news = (se.news || []).filter(n => n.m === st - 1);
+  const out = Object.entries(se.inj || {}).filter(([id, v]) => v[0] > st && S.managers.some(m => P(+id) && P(+id).c === m.club));
+  if (!news.length && !out.length) return "";
+  return `<div class="sec"><h2>Departamento médico</h2></div><div class="medgrid">${news.map(n => { const p = P(n.pid), m = S.managers[n.mi]; return p ? `<div class="med ${n.k}" style="--c:${m.color}">${photo(p, "mph")}<div><b>${n.k === "inj" ? "🚑 Lesão" : "🟥 Suspensão"}</b><div class="small">${esc(n.t)}</div><span class="tagw" style="--c:${m.color}">${esc(m.team)}</span></div></div>` : ""; }).join("")}</div>
+  ${out.length ? `<div class="small muted" style="margin-top:8px">Fora agora: ${out.map(([id, v]) => `${esc(P(+id).n)} (${v[1] === "inj" ? "lesão" : "suspenso"}, volta em ${CAL[v[0]] || "maio"})`).join(" · ")}</div>` : ""}`;
+}
+function growthBox(list, title, sub) {
+  if (!list || !list.length) return "";
+  return `<div class="sec"><h2>${title}</h2><span class="muted small">${sub}</span></div><div class="growth">${list.slice(0, 18).map(([id, a, b, mi]) => { const p = P(id), m = S.managers[mi]; return p ? `<div class="gro ${b > a ? "up" : "down"}" ${m ? `style="--c:${m.color}"` : ""}>${photo(p, "gph")}<div><b>${esc(p.n)}</b><div class="small muted">${p.age} anos · ${p.pos}${m ? ` · ${esc(m.team)}` : ""}</div></div><div class="gnum num"><s>${a}</s><span>${b > a ? "▲" : "▼"} ${b}</span></div></div>` : ""; }).join("")}</div>`;
+}
+/* ---------- clássico ao vivo ---------- */
+function hashS(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function liveEvents(r, key) {
+  let seed = hashS(key); const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const end = r.et ? 120 : 90, ev = [];
+  const goals = (side, n, ids) => { for (let k = 0; k < n; k++) { const min = k < n && r.et && rnd() < 0.15 ? 91 + Math.floor(rnd() * 29) : 2 + Math.floor(rnd() * 88); ev.push({ min, side, k: "gol", pid: ids && ids[k] }); } };
+  goals("h", r.gh, r.sh); goals("a", r.ga, r.sa);
+  const extra = 6 + Math.floor(rnd() * 5);
+  for (let k = 0; k < extra; k++) ev.push({ min: 1 + Math.floor(rnd() * (end - 1)), side: rnd() < 0.5 ? "h" : "a", k: ["chance", "defesa", "trave", "amarelo", "chance", "escanteio"][Math.floor(rnd() * 6)] });
+  ev.sort((a, b) => a.min - b.min);
+  if (r.p) ev.push({ min: end + 1, k: "pen", side: r.p[0] > r.p[1] ? "h" : "a" });
+  return { ev, end };
+}
+function liveMatch(r, key) {
+  UI.live = UI.live || {};
+  const H = W.C[r.h], A = W.C[r.a], mh = S.managers.find(m => m.club === r.h), ma = S.managers.find(m => m.club === r.a);
+  const t0 = UI.live[key], { ev, end } = liveEvents(r, key), SPEED = 280;
+  const min = t0 ? Math.min(end + 2, Math.floor((Date.now() - t0) / SPEED)) : 0, over = t0 && min > end;
+  const seen = ev.filter(e => e.min <= min), gh = seen.filter(e => e.k === "gol" && e.side === "h").length, ga = seen.filter(e => e.k === "gol" && e.side === "a").length;
+  const nm = (side, e) => { const p = e.pid && P(e.pid); return p ? esc(p.n) : side === "h" ? esc(H.short) : esc(A.short); };
+  const txt = e => ({ gol: `⚽ GOL! ${nm(e.side, e)}`, chance: "Chance perdida", defesa: "Defesa do goleiro", trave: "Na trave!", amarelo: "🟨 Cartão amarelo", escanteio: "Escanteio", pen: `Pênaltis: ${r.p ? (r.p[0] + " x " + r.p[1]) : ""}` }[e.k]);
+  const team = (c, m, side) => `<div class="lteam ${side}">${crest(c, "lg")}<b>${esc(W.C[c].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}</div>`;
+  if (!t0) return `<div class="live idle"><div class="lhead"><span class="lbadge">⚔ Clássico da resenha</span><span class="muted small">${esc(compName(r.c))} · ${esc(r.r)}</span></div><div class="lscore">${team(r.h, mh, "h")}<div class="lsc num">? <i>x</i> ?</div>${team(r.a, ma, "a")}</div><button class="btn gold big" data-a="live" data-k="${esc(key)}">▶ Assistir ao vivo</button></div>`;
+  return `<div class="live ${over ? "over" : "on"}"><div class="lhead"><span class="lbadge ${over ? "" : "rec"}">${over ? "Fim de jogo" : "● Ao vivo"}</span><span class="muted small">${esc(compName(r.c))} · ${esc(r.r)}</span><span class="spacer"></span>${over ? "" : `<button class="btn sm ghost" data-a="liveend" data-k="${esc(key)}">Pular para o fim</button>`}</div>
+    <div class="lscore">${team(r.h, mh, "h")}<div class="lsc num">${gh} <i>x</i> ${ga}${over && r.p ? `<small>pên. ${r.p[0]} x ${r.p[1]}</small>` : ""}</div>${team(r.a, ma, "a")}</div>
+    <div class="lclock"><div class="lbar"><i style="width:${Math.min(100, min / end * 100)}%"></i></div><b class="num">${over ? "FIM" : Math.min(min, end) + "'"}</b></div>
+    <div class="lfeed">${seen.slice().reverse().map(e => `<div class="le ${e.k} ${e.side}"><b class="num">${e.min > end ? "" : e.min + "'"}</b><span>${txt(e)}</span><em>${e.side === "h" ? esc(H.short) : esc(A.short)}</em></div>`).join("") || `<div class="muted small">A bola rolou...</div>`}</div></div>`;
+}
+function liveMatches() {
+  const se = season(), st = se.step || 0, seen = new Set(), list = [];
+  S.managers.forEach(m => ((se.fx || {})[m.club] || []).forEach(r => { if (r.m !== st - 1) return; const other = r.h === m.club ? r.a : r.h; if (!S.managers.some(x => x.club === other)) return; const k = `${se.n}:${r.c}:${r.r}:${r.h}:${r.a}`; if (seen.has(k)) return; seen.add(k); list.push([r, k]); }));
+  if (!list.length) return "";
+  return `<div class="sec"><h2>Clássicos do mês</h2><span class="muted small">Jogo entre presidentes da sala: assista lance a lance.</span></div><div class="grid2">${list.map(([r, k]) => liveMatch(r, k)).join("")}</div>`;
+}
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
+
+setInterval(() => { if (UI.liveOn && Date.now() - UI.liveOn < 45000 && S && S.phase === "sim") render(); }, 600);
