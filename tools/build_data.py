@@ -260,7 +260,12 @@ def main(tm_path, sf_path, foto_path=None, tit_path=None):
             if lg_of[p["c"]] in ("BRA2",):
                 o -= 2.5
             o = int(round(max(45, min(86, o))))
-            pot = o + max(0, int(round((23 - age) * 1.6 + rnd.uniform(-2, 3)))) if age < 24 else o
+            # potencial estilo FIFA: quanto mais novo, maior a margem; valor alto para a idade = mais potencial
+            GAP = {16: (14, 20), 17: (12, 18), 18: (10, 16), 19: (8, 14), 20: (7, 12), 21: (5, 10), 22: (4, 8), 23: (2, 6), 24: (1, 4), 25: (0, 3), 26: (0, 2)}
+            lo, hi = GAP.get(max(16, age), (0, 0))
+            exp_v = max(0.05, 0.9 * math.exp((o - 70) * 0.16)) * (1.25 if age <= 21 else 1.15 if age <= 24 else 1) * 1e6
+            hype = max(-2, min(3, math.log(v / exp_v) * 1.2)) if age <= 24 else 0
+            pot = o + max(0, int(round(rnd.uniform(lo, hi) + hype)))
             sfpos = None
             src = 0
         pos = p["pos"]
