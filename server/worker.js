@@ -1319,7 +1319,9 @@ function applyAction(S, a, mi, adm, now) {
   switch (a.t) {
     case "join": {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
-      if (S.phase !== "lobby") return false; return !!addManager(S, a.pid, a.name);
+      if (S.phase !== "lobby") return false;
+      if (S.managers.length >= 12) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
+      return !!addManager(S, a.pid, a.name);
     }
     case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
       if (!m || S.phase !== "lobby") return false; if (S.managers.filter(x => !x.cpu).length <= 1) return false;

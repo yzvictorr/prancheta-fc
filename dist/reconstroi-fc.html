@@ -2043,7 +2043,9 @@ function applyAction(S, a, mi, adm, now) {
   switch (a.t) {
     case "join": {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
-      if (S.phase !== "lobby") return false; return !!addManager(S, a.pid, a.name);
+      if (S.phase !== "lobby") return false;
+      if (S.managers.length >= 12) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
+      return !!addManager(S, a.pid, a.name);
     }
     case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
       if (!m || S.phase !== "lobby") return false; if (S.managers.filter(x => !x.cpu).length <= 1) return false;
@@ -2305,11 +2307,12 @@ function onSrv(m) {
     (m.del || []).forEach(k => delete S[k]); S.rev = m.rev; afterState(); return;
   }
 }
+function roomFull() { return !!S && S.managers.length >= 12 && !S.managers.some(m => m.cpu); }
 function afterState() {
   if (S && S.now) NET.off = S.now - Date.now();
   const sq = S && S.seqs && S.seqs[MYPID]; if (sq) NET.queue = NET.queue.filter(it => it.s > sq);
   // entrou numa sala em andamento sem time: pega o lugar de um bot? (oferecido na tela)
-  if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.joined && !NET.spect) { NET.joined = true; act({ t: "join", name: UI.name }); }
+  if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.spect && !roomFull() && (!NET.joined || Date.now() - (NET.joinT || 0) > 4000)) { NET.joined = true; NET.joinT = Date.now(); act({ t: "join", name: UI.name }); }
   if (S && me() && UI.profSent !== S.uid) { UI.profSent = S.uid; setTimeout(sendProf, 300); }
   if (S && NET.mode === "online" && me() && S.phase !== "lobby") rememberRoom();
   render();
@@ -2399,7 +2402,7 @@ function render() {
 }
 function topBar() {
   const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
-  const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : "";
+  const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b> <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px" title="Copiar o link da sala">🔗 ${mob ? "" : "Link"}</button>`}</span>` : "";
   const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
     <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
@@ -2426,10 +2429,11 @@ function body() {
   return `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${content}</div></div>`;
 }
 function takeover() {
-  if (!S || myIdx() >= 0 || S.phase === "lobby") return NET.spect && S && S.phase === "lobby" ? `<div class="flash" style="margin-top:14px">👀 Você está assistindo esta sala. O jogo começa quando o anfitrião der início.</div>` : "";
+  if (!S || myIdx() >= 0 || NET.mode !== "online") return "";
+  if (S.phase === "lobby") return NET.spect ? `<div class="flash" style="margin-top:14px">👀 Você está assistindo esta sala. O jogo começa quando o anfitrião der início.</div>` : roomFull() ? `<div class="flash" style="margin-top:14px">👀 <b>Sala cheia</b> (12 presidentes). Você entrou como <b>espectador</b> e assiste tudo ao vivo. Se alguém sair, você entra no lugar.</div>` : "";
   if (NET.spect) return `<div class="flash" style="margin-top:14px">👀 <b>Modo público:</b> você está assistindo a partida ao vivo.</div>`;
   const free = S.managers.map((m, i) => ({ m, i })).filter(({ m, i }) => m.cpu || (S.away && S.away[i]));
-  return `<div class="flash" style="margin-top:14px"><b>Você está assistindo.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => { const w = !m.cpu && typeof S.away[i] === "number" ? Math.ceil((120000 - (now() - S.away[i])) / 1000) : 0; return `<button class="btn sm ${w > 0 ? "" : "gold"}" data-a="takebot" data-i="${i}" ${w > 0 ? "disabled" : ""}>${esc(m.team || m.name)}${m.cpu ? " (bot)" : w > 0 ? ` (de ${esc(m.name)}: livre em ${w}s)` : ` (de ${esc(m.name)})`}</button>`; }).join(" ")}</div>`;
+  return `<div class="flash" style="margin-top:14px"><b>👀 A partida já começou: você entrou como espectador.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => { const w = !m.cpu && typeof S.away[i] === "number" ? Math.ceil((120000 - (now() - S.away[i])) / 1000) : 0; return `<button class="btn sm ${w > 0 ? "" : "gold"}" data-a="takebot" data-i="${i}" ${w > 0 ? "disabled" : ""}>${esc(m.team || m.name)}${m.cpu ? " (bot)" : w > 0 ? ` (de ${esc(m.name)}: livre em ${w}s)` : ` (de ${esc(m.name)})`}</button>`; }).join(" ")}</div>`;
 }
 function readyBar(label) {
   const i = myIdx(), r = i >= 0 && S.ready[i];
@@ -3118,7 +3122,7 @@ function rulesBody() {
   const st = S ? S.settings : { mode: "career" };
   const R = (c, n, t, p) => `<div class="rstep" style="--c:${c}"><i>${n}</i><div><b>${t}</b>${p}</div></div>`;
   return `<div class="rules">
-  ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). Também dá para mandar um <b>link para o público</b>, que só assiste. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
+  ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). É um link só: se a sala estiver cheia (12 presidentes) ou a partida já tiver começado, quem chega entra como <b>espectador</b> e assiste ao vivo. Na sala cheia, quem chega pega o lugar de um bot, se tiver. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
   ${R("var(--blue)", "2", "Draft de cartas", `<p>A ordem é sorteada e cada um vira cartas escolhendo um número. A carta embaixo do número só é sorteada na hora. <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (metade boas, metade ruins) e <b>1 coringa</b> por temporada (secreta). A <b>universal</b> vale para todos. Metade no começo e o resto no meio do mercado, com a ordem invertida. Ninguém repete carta da temporada anterior.</p>`)}
   ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
   ${R("var(--pitch)", "4", "Temporada no calendário", `<p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
@@ -3456,7 +3460,7 @@ function roomLink(code) { return "https://pranchetafc-jogo.vercel.app/?sala=" + 
 async function copyLink() {
   const link = roomLink(S.code);
   try { if (navigator.share && isMobile()) { await navigator.share({ title: "Prancheta FC", text: "Bora jogar Prancheta FC! Entra na minha sala:", url: link }); return; } } catch (e) { }
-  try { await navigator.clipboard.writeText(link); toast("Link da sala copiado! Manda no grupo."); } catch (e) { toast(link); }
+  try { await navigator.clipboard.writeText(link); toast("Link da sala copiado! Manda no grupo."); } catch (e) { toast(UI.streamer ? "Não deu para copiar. Tente de novo." : link); }
 }
 /* ---------- conta na nuvem: perfil, histórico e identidade em qualquer aparelho ---------- */
 function acctKey() { return store("rfc_acct") || ""; }
@@ -3567,7 +3571,7 @@ function lobbyPeople() {
   return `<div class="card col"><div class="row"><h3>Presidentes</h3><span class="muted small">${S.managers.filter((m, i) => isOn(i)).length} online</span><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
       <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${avatarOf(m)}</span><span>${onDot(i)} ${esc(m.name)}${m.fav ? ` ${crest(m.fav)}` : ""}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
       ${S.managers.some((m, i) => isOn(i) === false) ? `<div class="small muted">Bolinha cinza = desconectado. Se não voltar, um bot joga no lugar dele.</div>` : S.managers.filter(m => !m.cpu).length > 1 ? `<div class="small ok">✓ Todo mundo online.</div>` : ""}
-      <div class="row">${NET.mode === "online" ? `<button class="btn sm" data-a="copywatch">👀 Link para o público assistir</button>` : ""}${notifBtn()}</div>
+      <div class="row">${notifBtn()}</div>
       ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div>`;
 }
 /* ---------- ranking entre amigos ---------- */
