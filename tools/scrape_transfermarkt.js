@@ -1,0 +1,17 @@
+// Cole no console do navegador com uma página do transfermarkt.com.br aberta.
+// Puxa elencos (posição, nascimento, nacionalidade, valor) e cores de todos os clubes das ligas abaixo
+// e baixa o arquivo tm_elencos.json. Leva uns 10 minutos.
+(async () => {
+  const LEAGUES = ["GB1","GB2","GB3","GB4","ES1","ES2","L1","L2","IT1","IT2","FR1","FR2","NL1","PO1","TR1","BE1","GR1","UKR1","TS1","DK1","SC1","A1","PL1","NO1","C1","SE1","SER1","RO1","KR1","BU1","ISR1","ZYP1","UNG1","SLO1","IR1","BRA1","BRA2","ARG1","MLS1","MEX1","COL1","EC1N","CLPD","URU1","PR1A","TDeA","BO1A","VZ1A","SA1","UAE1","QSL","JAP1","CSL","RSK1","AUS1","IND1"];
+  const TM = { leagues: {}, clubs: {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function get(url) { for (let i = 0; i < 5; i++) { try { const r = await fetch(url); if (r.status === 200) return { d: new DOMParser().parseFromString(await r.text(), "text/html") }; await sleep(3000 * (i + 1)); } catch (e) { await sleep(3000); } } return {}; }
+  const parseVal = s => { s = (s || "").replace("€", "").trim(); const m = s.match(/([\d.,]+)\s*(bi|mil|mi)/); if (!m) return 0; return Math.round(parseFloat(m[1].replace(",", ".")) * ({ bi: 1e9, mi: 1e6, mil: 1e3 }[m[2]])); };
+  for (const c of LEAGUES) { const { d } = await get("/-/startseite/wettbewerb/" + c); if (!d) continue; const seen = new Map(); d.querySelectorAll("table.items > tbody > tr").forEach(tr => { const a = tr.querySelector('td.hauptlink a[href*="/startseite/verein/"]'); if (!a) return; const id = a.getAttribute("href").match(/verein\/(\d+)/)[1]; if (!seen.has(id)) seen.set(id, a.innerText.trim()); }); TM.leagues[c] = { name: d.querySelector("h1")?.innerText.trim(), clubs: [...seen.keys()] }; for (const [id, n] of seen) TM.clubs[id] = { n, lg: c }; console.log(c, seen.size); }
+  const ids = Object.keys(TM.clubs); let k = 0;
+  async function worker() { while (k < ids.length) { const id = ids[k++]; const { d } = await get("/-/kader/verein/" + id + "/plus/1"); if (d) { const ps = []; d.querySelectorAll("table.items > tbody > tr").forEach(tr => { const a = tr.querySelector('td.hauptlink a[href*="/profil/spieler/"]'); if (!a) return; const it = tr.querySelectorAll("table.inline-table tr"); let dob = "", nat = [], h = "", foot = "", val = 0; for (const td of tr.children) { const t = td.innerText.trim(); if (!dob && /^\d\d\/\d\d\/\d{4}/.test(t)) dob = t.slice(0, 10); else if (/^\d,\d\dm$/.test(t)) h = t; else if (/^(direito|esquerdo|ambidestro)$/.test(t)) foot = t[0]; else if (td.matches(".rechts.hauptlink")) val = parseVal(t); else if (!nat.length && td.querySelector("img.flaggenrahmen") && !td.querySelector("a")) nat = [...td.querySelectorAll("img.flaggenrahmen")].map(i => i.title); } ps.push([+a.getAttribute("href").match(/spieler\/(\d+)/)[1], a.innerText.trim(), it[1]?.innerText.trim(), dob, nat.join("/"), h, foot, val, tr.querySelector("td.rueckennummer")?.innerText.trim() || ""]); }); TM.clubs[id].p = ps; TM.clubs[id].nm = d.querySelector("h1")?.innerText.trim(); }
+      const r = await get("/-/datenfakten/verein/" + id); if (r.d) { const h = r.d.documentElement.innerHTML, i = h.indexOf("vereinsfarbe"); TM.clubs[id].col = i > 0 ? [...h.slice(i, i + 400).matchAll(/background-color:\s*(#[0-9a-fA-F]{3,6})/g)].map(x => x[1]) : []; }
+      await sleep(150); } }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(TM)])); a.download = "tm_elencos.json"; document.body.appendChild(a); a.click();
+})();

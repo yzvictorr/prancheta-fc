@@ -1,0 +1,132 @@
+/* ===== Reconstrói FC: servidor da sala (Cloudflare Worker + Durable Object) =====
+   Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
+   e recebem o estado pelo WebSocket. Quem fecha o site vira bot até voltar.
+   Este arquivo é juntado com world.json + engine.js pelo build.py em server/worker.js. */
+
+const AWAY_GRACE = 12000, SILENT_MS = 45000;
+initWorld(WORLD);
+
+const ARR_KEYS = { managers: 1, log: 1, chat: 1 };
+// diferença entre o que já foi mandado e o estado novo: só vai o que mudou
+function mkDiff(prev, obj) {
+  const d = {}, next = {}; let n = 0;
+  for (const k of Object.keys(obj)) {
+    const v = obj[k];
+    if (k === "season" && v && typeof v === "object") { // a temporada é grande: compara por competição
+      const { comps: _c, ...rest } = v; const sub = mkDiff(prev && prev[k] && prev[k].__o, rest), cs = {}, cnext = {};
+      Object.entries(v.comps || {}).forEach(([id, c]) => { const j = JSON.stringify(c); cnext[id] = j; if (!prev || !prev[k] || !prev[k].__c || prev[k].__c[id] !== j) cs[id] = c; });
+      const cdel = prev && prev[k] && prev[k].__c ? Object.keys(prev[k].__c).filter(id => !(id in (v.comps || {}))) : [];
+      next[k] = { __o: sub.next, __c: cnext };
+      if (!prev || !prev[k] || !prev[k].__o) { d[k] = v; n++; } else if (sub.n || sub.del.length || Object.keys(cs).length || cdel.length) { d[k] = { __s: sub.d, __del: sub.del, __cs: cs, __cdel: cdel }; n++; }
+      continue;
+    }
+    const x = JSON.stringify(v === undefined ? null : v); next[k] = x; if (!prev || prev[k] !== x) { d[k] = v; n++; }
+  }
+  const del = prev ? Object.keys(prev).filter(k => !(k in obj)) : [];
+  return { d, del, next, n };
+}
+
+export class Room {
+  constructor(state, env) {
+    this.state = state; this.env = env; this.S = null;
+    this.socks = new Set(); this.last = {}; this.closedAt = {}; this.bye = {};
+    this.dirty = false; this.lastS = 0; this.lastSave = 0; this.saveDirty = false; this.loop = null; this.since = Date.now(); this.awayChk = 0;
+    // o estado passa de 128 KB: é guardado em pedaços
+    state.blockConcurrencyWhile(async () => { try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
+  }
+  async fetch(req) {
+    if (req.headers.get("Upgrade") !== "websocket") return new Response("Reconstrói FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
+    ws.accept(); ws.pid = null; this.socks.add(ws);
+    ws.addEventListener("message", ev => { try { this.onMsg(ws, JSON.parse(ev.data)); } catch (e) { } });
+    const gone = () => { if (!this.socks.has(ws)) return; this.socks.delete(ws); if (ws.pid) this.closedAt[ws.pid] = Date.now(); this.awayChk = 0; };
+    ws.addEventListener("close", gone); ws.addEventListener("error", gone);
+    this.startLoop();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async alarm() { if (this.socks.size) { this.startLoop(); await this.save(true); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
+  send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }
+  all(o) { const s = JSON.stringify(o); this.socks.forEach(ws => { if (ws.ok) this.send(ws, s); }); }
+  online(pid, t) {
+    if (!pid) return false;
+    for (const ws of this.socks) if (ws.pid === pid && t - (this.last[pid] || 0) < SILENT_MS) return true;
+    if (this.bye[pid]) return false;
+    const c = this.closedAt[pid]; return !!c && t - c < AWAY_GRACE;
+  }
+  onMsg(ws, m) {
+    const t = Date.now(); if (!m || typeof m !== "object") return;
+    if (m.t === "hello") {
+      const pid = String(m.pid || "").slice(0, 40); if (!pid) return;
+      ws.pid = pid; this.last[pid] = t; delete this.bye[pid]; delete this.closedAt[pid];
+      if (m.create) {
+        if (this.S && this.S.managers && this.S.managers.length) { if (this.S.owner === pid) return this.welcome(ws); return this.send(ws, { t: "taken" }); }
+        this.S = newGame(String(m.code || "XXXX").slice(0, 4), pid, String(m.create.name || "Presidente").slice(0, 16), "online");
+        this.prevS = null; this.prevRev = null; this.commit(); this.save(true);
+      }
+      if (!this.S) return this.send(ws, { t: "nf" });
+      this.welcome(ws); this.awayChk = 0; return;
+    }
+    const pid = ws.pid; if (!pid || !this.S) return;
+    this.last[pid] = t;
+    if (m.t === "hb") return;
+    if (m.t === "bye") { this.bye[pid] = true; this.awayChk = 0; return; }
+    if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: this.S }); return; }
+    if (m.t === "in") this.intents(pid, Array.isArray(m.q) ? m.q : [m]);
+  }
+  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: this.S }); ws.ok = true; }
+  sendS(t) {
+    const S = this.S; this.dirty = false; this.lastS = t; S.now = t;
+    const base = this.prevRev, df = mkDiff(this.prevS, S); this.prevS = df.next; this.prevRev = S.rev;
+    if (base == null) this.all({ t: "S", S }); else this.all({ t: "Sd", base, rev: S.rev, d: df.d, del: df.del });
+  }
+  intents(pid, q) {
+    const S = this.S; S.seqs = S.seqs || {}; let changed = false;
+    q.slice().sort((x, y) => x.s - y.s).forEach(it => {
+      if (!it || typeof it.s !== "number" || it.s <= (S.seqs[pid] || 0)) return;
+      S.seqs[pid] = it.s;
+      const a = Object.assign({}, it.a || {}), t = Date.now();
+      if (a.t === "join" || a.t === "takebot") a.pid = pid;
+      const mi = S.managers.findIndex(x => x.pid === pid), adm = pid === S.hostPid;
+      let ok = false; try { ok = applyAction(S, a, mi, adm, t); } catch (e) { ok = false; }
+      if (ok) changed = true;
+    });
+    if (changed) this.commit(); else this.saveDirty = true;
+  }
+  commit() { this.S.rev = (this.S.rev || 0) + 1; this.dirty = true; this.saveDirty = true; }
+  startLoop() { if (this.loop) return; this.loop = setInterval(() => this.tick(), 250); this.state.storage.setAlarm(Date.now() + 30000).catch(() => { }); }
+  tick() {
+    const S = this.S, t = Date.now();
+    if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.save(true); } return; }
+    if (!S) return;
+    try { if (gameTick(S, t)) this.commit(); if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
+    if (this.dirty && t - this.lastS >= 150) this.sendS(t);
+    if (this.saveDirty && t - this.lastSave > 3000) this.save();
+  }
+  async save(now) {
+    if (!this.S || (!this.saveDirty && !now)) return;
+    this.saveDirty = false; this.lastSave = Date.now();
+    try { const j = JSON.stringify(this.S), CH = 100000, o = {}; const n = Math.ceil(j.length / CH); for (let i = 0; i < n; i++) o["s" + i] = j.slice(i * CH, (i + 1) * CH); o.n = n; await this.state.storage.put(o); } catch (e) { this.saveDirty = true; }
+  }
+  // quem saiu vira bot até voltar; os controles de anfitrião passam pra outro se o criador sair
+  awayCheck(t) {
+    const S = this.S, A = S.away = S.away || {}; let ch = false;
+    S.managers.forEach((m, i) => {
+      if (m.cpu) { if (A[i]) { delete A[i]; ch = true; } return; }
+      const on = this.online(m.pid, t);
+      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = true; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
+      if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
+    });
+    const own = S.owner && S.managers.some(m => m.pid === S.owner) ? S.owner : null;
+    if (own && S.hostPid !== own && this.online(own, t)) { S.hostPid = own; ch = true; }
+    else if (!this.online(S.hostPid, t) && t - this.since > 12000) { const c = S.managers.find((m, i) => !m.cpu && !A[i] && this.online(m.pid, t)); if (c && c.pid !== S.hostPid) { S.hostPid = c.pid; ch = true; } }
+    if (ch) this.commit();
+  }
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
+    if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
+    return new Response("Reconstrói FC: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
+  }
+};
