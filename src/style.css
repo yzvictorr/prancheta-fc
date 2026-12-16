@@ -591,3 +591,9 @@ body{background:
 .reactbar .ri{display:none}
 .reactbar.open{flex-wrap:wrap}.reactbar.open .ri{display:inline-block}
 .reactbar .rtog{font-size:20px;background:transparent;padding:2px 6px}
+/* ---- modo streamer ---- */
+[data-streamer="1"] body{font-size:16.5px}
+[data-streamer="1"] .top{box-shadow:inset 0 -3px 0 #ff4d61}
+.secret{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:16px;border:1px dashed rgba(255,77,97,.55);background:repeating-linear-gradient(135deg,rgba(255,77,97,.08) 0 12px,transparent 12px 24px)}
+.secret b{font:900 18px var(--display);text-transform:uppercase}
+.recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center}

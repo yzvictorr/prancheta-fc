@@ -600,6 +600,12 @@ body{background:
 .reactbar .ri{display:none}
 .reactbar.open{flex-wrap:wrap}.reactbar.open .ri{display:inline-block}
 .reactbar .rtog{font-size:20px;background:transparent;padding:2px 6px}
+/* ---- modo streamer ---- */
+[data-streamer="1"] body{font-size:16.5px}
+[data-streamer="1"] .top{box-shadow:inset 0 -3px 0 #ff4d61}
+.secret{display:grid;gap:6px;justify-items:start;padding:16px;border-radius:16px;border:1px dashed rgba(255,77,97,.55);background:repeating-linear-gradient(135deg,rgba(255,77,97,.08) 0 12px,transparent 12px 24px)}
+.secret b{font:900 18px var(--display);text-transform:uppercase}
+.recent{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 </style></head><body>
 <div id="app"></div><div id="toast" class="toast" role="status"></div>
 <script>
@@ -1924,8 +1930,15 @@ function applyAction(S, a, mi, adm, now) {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
       if (S.phase !== "lobby") return false; return !!addManager(S, a.pid, a.name);
     }
+    case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
+      if (!m || S.phase !== "lobby") return false; if (S.managers.filter(x => !x.cpu).length <= 1) return false;
+      S.managers.splice(mi, 1); const nx = S.managers.find(x => !x.cpu);
+      if (S.hostPid === m.pid && nx) S.hostPid = nx.pid; if (S.owner === m.pid && nx) S.owner = nx.pid;
+      addLog(S, `${m.name} saiu da sala.`); return true;
+    }
     case "takebot": {
       const t = S.managers[a.mi]; if (!t || (!t.cpu && !(S.away && S.away[a.mi]))) return false; if (S.managers.some(x => x.pid === a.pid)) return false;
+      if (!t.cpu && typeof S.away[a.mi] === "number" && now - S.away[a.mi] < 120000) return false; // o dono tem 2 minutos para voltar
       t.pid = a.pid; t.cpu = false; if (a.name) t.name = String(a.name).slice(0, 16); if (S.away) delete S.away[a.mi]; addLog(S, `${t.name} assumiu o ${t.team || "time"}.`); return true;
     }
     case "chat": { if (!m) return false; const txt = String(a.txt || "").slice(0, 200).trim(); if (!txt) return false; S.chatN = (S.chatN || 0) + 1; S.chat = (S.chat || []).concat({ i: S.chatN, mi, n: m.name, c: m.color, txt }).slice(-60); return true; }
@@ -2178,9 +2191,12 @@ function afterState() {
   // entrou numa sala em andamento sem time: pega o lugar de um bot? (oferecido na tela)
   if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.joined) { NET.joined = true; act({ t: "join", name: UI.name }); }
   if (S && me() && UI.profSent !== S.uid) { UI.profSent = S.uid; setTimeout(sendProf, 300); }
+  if (S && NET.mode === "online" && me() && S.phase !== "lobby") rememberRoom();
   render();
 }
-function leaveRoom() { if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
+function rooms() { try { return JSON.parse(store("rfc_rooms") || "[]").filter(r => Date.now() - r.t < 3 * 864e5); } catch (e) { return []; } }
+function rememberRoom() { const m = me(); const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, team: m.team || "", club: m.club || null, t: Date.now(), ph: S.phase }); if (rememberRoom.k !== S.code + S.phase) { rememberRoom.k = S.code + S.phase; store("rfc_rooms", JSON.stringify(L.slice(0, 5))); } }
+function leaveRoom() { if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 // modo solo: o jogo roda aqui mesmo, com bots
 function startLocal(resume) {
@@ -2263,7 +2279,8 @@ function render() {
 function topBar() {
   const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1;
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>
-    ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${esc(S.code)}</b>`}</span>` : ""}
+    ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${UI.streamer ? "••••" : esc(S.code)}</b>${UI.streamer ? ` <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px">Copiar</button>` : ""}`}</span>` : ""}
+    <button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : ""}</button>
     ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
     <span class="spacer"></span>
     <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
@@ -2281,7 +2298,7 @@ function body() {
 function takeover() {
   if (!S || myIdx() >= 0 || S.phase === "lobby") return "";
   const free = S.managers.map((m, i) => ({ m, i })).filter(({ m, i }) => m.cpu || (S.away && S.away[i]));
-  return `<div class="flash" style="margin-top:14px"><b>Você está assistindo.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => `<button class="btn sm gold" data-a="takebot" data-i="${i}">${esc(m.team || m.name)}${m.cpu ? " (bot)" : ` (de ${esc(m.name)})`}</button>`).join(" ")}</div>`;
+  return `<div class="flash" style="margin-top:14px"><b>Você está assistindo.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => { const w = !m.cpu && typeof S.away[i] === "number" ? Math.ceil((120000 - (now() - S.away[i])) / 1000) : 0; return `<button class="btn sm ${w > 0 ? "" : "gold"}" data-a="takebot" data-i="${i}" ${w > 0 ? "disabled" : ""}>${esc(m.team || m.name)}${m.cpu ? " (bot)" : w > 0 ? ` (de ${esc(m.name)}: livre em ${w}s)` : ` (de ${esc(m.name)})`}</button>`; }).join(" ")}</div>`;
 }
 function readyBar(label) {
   const i = myIdx(), r = i >= 0 && S.ready[i];
@@ -2309,7 +2326,7 @@ function homeView() {
     <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
     <label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão"></label>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
-    ${last ? `<button class="btn sm ghost" data-a="rejoin">Voltar para a sala ${esc(last)}</button>` : ""}` : `<p class="muted small" style="margin:0">O servidor das salas não está configurado nesta versão. Dá pra jogar sozinho contra bots.</p>`}
+    ${rooms().length ? `<div class="recent"><div class="small muted">Voltar para uma sala</div>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">${r.club ? crest(r.club) : ""} ${UI.streamer ? "••••" : esc(r.code)}${r.team ? ` · ${esc(r.team)}` : ""}</button>`).join("")}</div>` : last ? `<button class="btn sm ghost" data-a="rejoin">Voltar para a sala ${UI.streamer ? "••••" : esc(last)}</button>` : ""}` : `<p class="muted small" style="margin:0">O servidor das salas não está configurado nesta versão. Dá pra jogar sozinho contra bots.</p>`}
     <div class="err">${esc(UI.err)}</div></div>
   <div class="card col play"><div class="row"><span class="pi">🤖</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
     <div class="row" style="margin-top:auto"><button class="btn big" data-a="solo">Novo jogo solo</button>${hasLocal ? `<button class="btn ghost" data-a="resume">Continuar o jogo salvo</button>` : ""}</div></div></div>
@@ -2318,7 +2335,7 @@ function homeView() {
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o código pros amigos: eles entram pelo site com o mesmo código." : "Você contra bots. Ajuste as regras e comece.", `<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o código pros amigos: eles entram pelo site com o mesmo código." : "Você contra bots. Ajuste as regras e comece.", `<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
   `<div class="card col lgcard"><div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>` +
   `<div class="flash row" style="margin-top:12px"><span>Primeira vez? Leia como funciona antes de começar.</span><span class="spacer"></span><button class="btn sm gold" data-a="rules" data-k="how">Como funciona</button><button class="btn sm ghost" data-a="rules" data-k="cards">Todas as cartas</button></div><div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
@@ -2381,7 +2398,7 @@ function myCards(i) {
     ${m.pres.length ? `<div class="grid2">${m.pres.map(c => presFace(m, c)).join("")}</div>` : ""}
     <div class="cards" style="margin-top:12px">
     ${m.fin.map(f => `<div class="face fin ${f.amt < 0 ? "neg" : ""}"><b>Financeira</b><div class="small">${esc(f.t)}</div><div class="amt num">${f.amt >= 0 ? "+" : "−"}${money(Math.abs(f.amt))}</div></div>`).join("")}
-    ${cs.map(c => `<div class="face cor"><b>${esc(COR[c.k].name)}</b><div class="small">${esc(COR[c.k].txt)}</div><div class="small muted">Quando: ${esc(COR[c.k].when)}</div></div>`).join("")}
+    ${cs.map(c => hideSecret() ? secretBox("Coringa escondida") : `<div class="face cor"><b>${esc(COR[c.k].name)}</b><div class="small">${esc(COR[c.k].txt)}</div><div class="small muted">Quando: ${esc(COR[c.k].when)}</div></div>`).join("")}
     ${!m.pres.length && !m.fin.length && !cs.length ? `<div class="muted">Nenhuma carta ainda.</div>` : ""}</div>`;
 }
 function cardsBoard() {
@@ -2457,10 +2474,10 @@ function catColumns(i) {
 // presidencial: missão da diretoria, com progresso
 function catStage(i) {
   const mk = S.mk;
-  const spy = i >= 0 && mk.spy[i] != null ? `<div class="flash">Espião: ${esc(S.managers[mk.spy[i]].name)} ${mk.cats[mk.spy[i]] === undefined ? "ainda não escolheu" : mk.cats[mk.spy[i]] ? `vai em ${CATS[mk.cats[mk.spy[i]]]}` : "não vai ao mercado"}.</div>` : "";
+  const spy = i >= 0 && mk.spy[i] != null ? hideSecret() ? secretBox("Resultado do espião") : `<div class="flash">Espião: ${esc(S.managers[mk.spy[i]].name)} ${mk.cats[mk.spy[i]] === undefined ? "ainda não escolheu" : mk.cats[mk.spy[i]] ? `vai em ${CATS[mk.cats[mk.spy[i]]]}` : "não vai ao mercado"}.</div>` : "";
   if (i >= 0 && mk.blocked[i] != null) return `<div class="warn">Você foi bloqueado e está fora desta rodada.</div>${catColumns(-1)}`;
   const done = i >= 0 && mk.cats[i] !== undefined;
-  return `${spy}${done ? `<div class="flash">Você escolheu: <b>${mk.cats[i] ? CATS[mk.cats[i]] : "não ir ao mercado"}</b>. Esperando os outros...</div>` : i >= 0 ? `<div class="row"><span class="muted">Feche os olhos: escolha a categoria. Depois cada um escolhe o jogador dentro dela.</span><span class="spacer"></span><button class="btn" data-a="cat" data-c="">Não vou ao mercado</button></div>` : ""}${catColumns(i)}`;
+  return `${spy}${done ? `<div class="flash">Você escolheu: <b>${hideSecret() ? "••••" : mk.cats[i] ? CATS[mk.cats[i]] : "não ir ao mercado"}</b>. Esperando os outros...</div>` : i >= 0 ? `<div class="row"><span class="muted">Feche os olhos: escolha a categoria. Depois cada um escolhe o jogador dentro dela.</span><span class="spacer"></span><button class="btn" data-a="cat" data-c="">Não vou ao mercado</button></div>` : ""}${catColumns(i)}`;
 }
 function pickStage(i) {
   const mk = S.mk;
@@ -2469,17 +2486,18 @@ function pickStage(i) {
   if (mk.blocked[i] != null) return `<div class="warn">Você foi bloqueado por ${esc(S.managers[mk.blocked[i]].name)} e está fora desta rodada.</div>${reveal}`;
   if (mk.style === "cat" && !mk.cats[i]) return `${reveal}<div class="flash">Você não foi ao mercado nesta posição. Esperando os outros...</div>`;
   const done = mk.picks[i] != null, fl = UI.flags, m = S.managers[i];
-  const spy = mk.spy[i] != null ? `<div class="flash">Espião: ${esc(S.managers[mk.spy[i]].name)} ${mk.picks[mk.spy[i]] == null ? "ainda não escolheu (atualiza sozinho)" : mk.picks[mk.spy[i]] === -1 ? "escolheu NINGUÉM" : `escolheu a opção ${mk.picks[mk.spy[i]] + 1}`}.</div>` : "";
+  const spy = mk.spy[i] != null ? hideSecret() ? secretBox("Resultado do espião") : `<div class="flash">Espião: ${esc(S.managers[mk.spy[i]].name)} ${mk.picks[mk.spy[i]] == null ? "ainda não escolheu (atualiza sozinho)" : mk.picks[mk.spy[i]] === -1 ? "escolheu NINGUÉM" : `escolheu a opção ${mk.picks[mk.spy[i]] + 1}`}.</div>` : "";
   const toggles = done ? "" : ["semd", "desc", "dobro"].filter(k => hasCor(S, i, k)).map(k => `<label class="chip"><input type="checkbox" data-flag="${k}" ${fl[k] ? "checked" : ""}> Usar ${esc(COR[k].name)}</label>`).join("");
   return `${reveal}${spy}${shelves(i)}<div class="row">${toggles}</div>
-    <div class="row">${done ? `<div class="flash">Escolha feita: ${mk.picks[i] === -1 ? "ninguém" : "opção " + (mk.picks[i] + 1)}. Esperando os outros...</div>` : `<button class="btn" data-a="pick" data-i="-1">Não contratar ninguém</button>`}<span class="muted small">Dinheiro: <b class="num" style="font-size:18px">${money(m.money)}</b></span></div>`;
+    <div class="row">${done ? `<div class="flash">Escolha feita: ${hideSecret() ? "••••" : mk.picks[i] === -1 ? "ninguém" : "opção " + (mk.picks[i] + 1)}. Esperando os outros...</div>` : `<button class="btn" data-a="pick" data-i="-1">Não contratar ninguém</button>`}<span class="muted small">Dinheiro: <b class="num" style="font-size:18px">${money(m.money)}</b></span></div>`;
 }
 function shelves(i) {
   const mk = S.mk, opts = i >= 0 ? optsFor(S, i) : mk.opts, done = i >= 0 && mk.picks[i] != null, m = i >= 0 ? S.managers[i] : null;
   return `<div class="cards three">${opts.map((o, k) => {
     let price = o.price; if (i >= 0 && UI.flags.desc) price = Math.round(price * 0.7 * 2) / 2;
     const can = m && price <= m.money && !done && mk.stage === "pick", fs = flipStyle(k);
-    return fut(P(o.pid), o, { price, style: fs, cls: (fs ? "flipin " : "") + (done && mk.picks[i] === k ? "sel" : done ? "dim" : ""), foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : "🔒 Sem dinheiro"}</button>` : "" });
+    if (o.tier === "olheiro" && hideSecret()) return secretBox("Opção secreta do olheiro");
+    return fut(P(o.pid), o, { price, style: fs, cls: (fs ? "flipin " : "") + (hideSecret() ? "" : done && mk.picks[i] === k ? "sel" : done ? "dim" : ""), foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : "🔒 Sem dinheiro"}</button>` : "" });
   }).join("")}</div>`;
 }
 function auctionStage(i) {
@@ -2512,8 +2530,11 @@ function resultStage(i) {
     <div class="row"><span class="muted small">Próxima rodada em</span>${dlEl(mk.deadline)}${isHost() ? `<button class="btn sm" data-a="skip">Pular</button>` : ""}</div></div>`;
 }
 // coringas: o que dá pra usar agora
+function hideSecret() { return UI.streamer && !(UI.peek && Date.now() - UI.peek < 3000); }
+function secretBox(t) { return `<div class="secret"><b>🎥 ${t}</b><span class="small muted">Escondido no modo streamer para o público não ver.</span><button class="btn sm" data-a="peek">👁 Mostrar só para mim por 3 s</button></div>`; }
 function corPanel(i) {
   const mk = S.mk, m = S.managers[i]; const cs = m.cor.filter(c => !c.used); if (!cs.length) return "";
+  if (hideSecret()) return secretBox("Sua coringa está escondida");
   const others = S.managers.map((x, k) => k).filter(k => k !== i);
   const btns = c => {
     const t = (k, label, cond) => others.filter(cond).map(o => `<button class="btn sm" data-a="card" data-k="${k}" data-t="${o}">${label} ${esc(S.managers[o].name)}</button>`).join("");
@@ -2681,7 +2702,7 @@ document.addEventListener("click", e => {
     case "home": if (!S) render(); break;
     case "create": if (!UI.name) { UI.err = "Coloque seu nome."; return render(); } UI.err = ""; NET.joined = true; srvConnect(newCode(), true); break;
     case "join": { const c = ($("#code").value || "").trim().toUpperCase(); if (!UI.name) { UI.err = "Coloque seu nome."; return render(); } if (!/^[A-Z]{4}$/.test(c)) { UI.err = "O código tem 4 letras."; return render(); } UI.err = ""; NET.joined = false; srvConnect(c, false); break; }
-    case "rejoin": NET.joined = false; srvConnect(store("rfc_last"), false); break;
+    case "rejoin": NET.joined = false; srvConnect(d.k || store("rfc_last"), false); break;
     case "solo": store("rfc_local", null); S = null; startLocal(false); break;
     case "resume": startLocal(true); break;
     case "leave": if (UI.leaveAsk) { UI.leaveAsk = false; leaveRoom(); } else { UI.leaveAsk = true; render(); clearTimeout(UI.lt); UI.lt = setTimeout(() => { UI.leaveAsk = false; render(); }, 4000); } break;
@@ -2726,6 +2747,9 @@ document.addEventListener("click", e => {
     case "renew": act({ t: "renew", pid: +d.k, v: d.v === "1" }); break;
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
+    case "streamer": UI.streamer = !UI.streamer; store("rfc_streamer", UI.streamer ? "1" : ""); document.documentElement.dataset.streamer = UI.streamer ? "1" : ""; toast(UI.streamer ? "Modo streamer ligado: código e segredos escondidos." : "Modo streamer desligado."); render(); break;
+    case "copycode": try { navigator.clipboard.writeText(S.code); toast("Código copiado! Mande no privado."); } catch (e) { toast("Não deu para copiar."); } break;
+    case "peek": UI.peek = Date.now(); render(); setTimeout(render, 3100); break;
     case "prof": UI.prof = true; render(); break;
     case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
     case "mnav": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
@@ -2931,7 +2955,7 @@ function revealList(key, items, label) {
 function tieHidden(t) { return `<div class="tie2 hid"><span class="t">${clubTag(t.a, { short: true, noMgr: true })}</span><span class="sc num">? - ?</span><span class="t r">${clubTag(t.b, { short: true, noMgr: true })}</span></div>`; }
 function cardsTab() {
   const i = myIdx();
-  const cor = (m, k) => { const mine = k === i; const used = m.cor.filter(c => c.used), hand = m.cor.filter(c => !c.used); return `${used.map(c => `<div class="mline"><span>🃏</span><span><b>${esc(COR[c.k].name)}</b> (já usada)</span></div>`).join("")}${hand.map(c => mine ? `<div class="mline cor"><span>🃏</span><span><b>${esc(COR[c.k].name)}</b> · ${esc(COR[c.k].txt)} <span class="muted">Quando: ${esc(COR[c.k].when)}</span></span></div>` : `<div class="mline"><span>🃏</span><span class="muted">Coringa secreta</span></div>`).join("")}`; };
+  const cor = (m, k) => { const mine = k === i; const used = m.cor.filter(c => c.used), hand = m.cor.filter(c => !c.used); return `${used.map(c => `<div class="mline"><span>🃏</span><span><b>${esc(COR[c.k].name)}</b> (já usada)</span></div>`).join("")}${hand.map(c => mine && !hideSecret() ? `<div class="mline cor"><span>🃏</span><span><b>${esc(COR[c.k].name)}</b> · ${esc(COR[c.k].txt)} <span class="muted">Quando: ${esc(COR[c.k].when)}</span></span></div>` : `<div class="mline"><span>🃏</span><span class="muted">Coringa secreta</span></div>`).join("")}`; };
   return `${S.uni ? `<div class="face uni" style="margin-bottom:12px"><b>Carta universal (vale para todos)</b><div>${esc(UNI[S.uni].txt)}</div></div>` : `<p class="muted small">Sem carta universal nesta temporada${S.phase === "budget" ? " (ela sai no draft)" : ""}.</p>`}
   <div class="grid3">${S.managers.map((m, k) => `<div class="card col" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.team || m.name)}</b><span class="muted small">${esc(m.name)}</span></div>
     <div class="small muted">Missões da diretoria</div>${m.pres.map(c => presFace(m, c)).join("") || `<div class="muted small">Nenhuma ainda.</div>`}
@@ -3248,6 +3272,8 @@ function pickPhoto(file) {
 }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
+// celular: ao voltar para o app depois de trocar de tela, reconecta na hora
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && NET.mode === "online" && NET.code && (!NET.ws || NET.ws.readyState > 1)) { NET.ws = null; srvConnect(NET.code, false); } });
 
 setInterval(() => {
   const livePend = S && S.phase === "sim" && S.season && (S.season.pend || []).some(p => ["h1", "h2"].includes(p.st));
@@ -3257,5 +3283,6 @@ setInterval(() => {
 /* ---------- temas ---------- */
 function setTheme(t) { UI.theme = t; store("rfc_theme", t); document.documentElement.dataset.theme = t; render(); }
 document.documentElement.dataset.theme = UI.theme = store("rfc_theme") || "neon";
+UI.streamer = !!store("rfc_streamer"); document.documentElement.dataset.streamer = UI.streamer ? "1" : "";
 
 </script></body></html>

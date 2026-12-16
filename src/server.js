@@ -113,7 +113,7 @@ export class Room {
     S.managers.forEach((m, i) => {
       if (m.cpu) { if (A[i]) { delete A[i]; ch = true; } return; }
       const on = this.online(m.pid, t);
-      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = true; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
+      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
       if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
     });
     const own = S.owner && S.managers.some(m => m.pid === S.owner) ? S.owner : null;

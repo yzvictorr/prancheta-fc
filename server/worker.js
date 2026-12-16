@@ -1321,8 +1321,15 @@ function applyAction(S, a, mi, adm, now) {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
       if (S.phase !== "lobby") return false; return !!addManager(S, a.pid, a.name);
     }
+    case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
+      if (!m || S.phase !== "lobby") return false; if (S.managers.filter(x => !x.cpu).length <= 1) return false;
+      S.managers.splice(mi, 1); const nx = S.managers.find(x => !x.cpu);
+      if (S.hostPid === m.pid && nx) S.hostPid = nx.pid; if (S.owner === m.pid && nx) S.owner = nx.pid;
+      addLog(S, `${m.name} saiu da sala.`); return true;
+    }
     case "takebot": {
       const t = S.managers[a.mi]; if (!t || (!t.cpu && !(S.away && S.away[a.mi]))) return false; if (S.managers.some(x => x.pid === a.pid)) return false;
+      if (!t.cpu && typeof S.away[a.mi] === "number" && now - S.away[a.mi] < 120000) return false; // o dono tem 2 minutos para voltar
       t.pid = a.pid; t.cpu = false; if (a.name) t.name = String(a.name).slice(0, 16); if (S.away) delete S.away[a.mi]; addLog(S, `${t.name} assumiu o ${t.team || "time"}.`); return true;
     }
     case "chat": { if (!m) return false; const txt = String(a.txt || "").slice(0, 200).trim(); if (!txt) return false; S.chatN = (S.chatN || 0) + 1; S.chat = (S.chat || []).concat({ i: S.chatN, mi, n: m.name, c: m.color, txt }).slice(-60); return true; }
@@ -1627,7 +1634,7 @@ export class Room {
     S.managers.forEach((m, i) => {
       if (m.cpu) { if (A[i]) { delete A[i]; ch = true; } return; }
       const on = this.online(m.pid, t);
-      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = true; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
+      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
       if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
     });
     const own = S.owner && S.managers.some(m => m.pid === S.owner) ? S.owner : null;
