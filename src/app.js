@@ -59,14 +59,14 @@ function afterState() {
   if (S && S.now) NET.off = S.now - Date.now();
   const sq = S && S.seqs && S.seqs[MYPID]; if (sq) NET.queue = NET.queue.filter(it => it.s > sq);
   // entrou numa sala em andamento sem time: pega o lugar de um bot? (oferecido na tela)
-  if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.joined) { NET.joined = true; act({ t: "join", name: UI.name }); }
+  if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.joined && !NET.spect) { NET.joined = true; act({ t: "join", name: UI.name }); }
   if (S && me() && UI.profSent !== S.uid) { UI.profSent = S.uid; setTimeout(sendProf, 300); }
   if (S && NET.mode === "online" && me() && S.phase !== "lobby") rememberRoom();
   render();
 }
 function rooms() { try { return JSON.parse(store("rfc_rooms") || "[]").filter(r => Date.now() - r.t < 3 * 864e5); } catch (e) { return []; } }
 function rememberRoom() { const m = me(); const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, team: m.team || "", club: m.club || null, t: Date.now(), ph: S.phase }); if (rememberRoom.k !== S.code + S.phase) { rememberRoom.k = S.code + S.phase; store("rfc_rooms", JSON.stringify(L.slice(0, 5))); } }
-function leaveRoom() { if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
+function leaveRoom() { NET.spect = false; if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 // modo solo: o jogo roda aqui mesmo, com bots
 function startLocal(resume) {
@@ -172,11 +172,12 @@ function body() {
   const view = UI.view || "jogo";
   const tabs = { prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, jogos: fixturesTab, art: scorersTab, chat: chatView };
   const title = (NAV.find(n => n[0] === view) || [])[2];
-  const content = view === "jogo" ? takeover() + (v ? v() : "") : `<div class="vhead"><h2>${title}</h2>${needsMe() ? `<button class="btn sm gold" data-a="view" data-k="jogo">⚡ É a sua vez: voltar ao jogo</button>` : ""}</div>` + (tabs[view] ? tabs[view]() : "");
+  const content = view === "jogo" ? takeover() + tipBox() + (v ? v() : "") : `<div class="vhead"><h2>${title}</h2>${needsMe() ? `<button class="btn sm gold" data-a="view" data-k="jogo">⚡ É a sua vez: voltar ao jogo</button>` : ""}</div>` + (tabs[view] ? tabs[view]() : "");
   return `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${content}</div></div>`;
 }
 function takeover() {
-  if (!S || myIdx() >= 0 || S.phase === "lobby") return "";
+  if (!S || myIdx() >= 0 || S.phase === "lobby") return NET.spect && S && S.phase === "lobby" ? `<div class="flash" style="margin-top:14px">👀 Você está assistindo esta sala. O jogo começa quando o anfitrião der início.</div>` : "";
+  if (NET.spect) return `<div class="flash" style="margin-top:14px">👀 <b>Modo público:</b> você está assistindo a partida ao vivo.</div>`;
   const free = S.managers.map((m, i) => ({ m, i })).filter(({ m, i }) => m.cpu || (S.away && S.away[i]));
   return `<div class="flash" style="margin-top:14px"><b>Você está assistindo.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => { const w = !m.cpu && typeof S.away[i] === "number" ? Math.ceil((120000 - (now() - S.away[i])) / 1000) : 0; return `<button class="btn sm ${w > 0 ? "" : "gold"}" data-a="takebot" data-i="${i}" ${w > 0 ? "disabled" : ""}>${esc(m.team || m.name)}${m.cpu ? " (bot)" : w > 0 ? ` (de ${esc(m.name)}: livre em ${w}s)` : ` (de ${esc(m.name)})`}</button>`; }).join(" ")}</div>`;
 }
@@ -230,9 +231,7 @@ function lobbyView() {
       <label class="f">Ritmo${seg("fast", st.fast ? 1 : 0, [[0, "Normal"], [1, "Rápido (~20 min)"]], dis)}</label></div>
       <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. No mercado tem uma opção por presidente em cada rodada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Missão não cumprida: ${st.mode === "career" ? "roleta do azar (multas, perder jogador, ficar sem janela...)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
     </div>
-    <div class="card col"><div class="row"><h3>Presidentes</h3><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
-      <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${avatarOf(m)}</span><span>${esc(m.name)}${m.fav ? ` ${crest(m.fav)}` : ""}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
-      ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div></div>
+    ${lobbyPeople()}</div>
     <div class="col">${chatBox()}</div></div>`;
 }
 function clubsView() {
@@ -312,7 +311,7 @@ function mgrPanel() {
       else if (mk.stage === "bench") st = `<span class="st ${mk.benchDone[i] ? "on" : ""}">${mk.benchDone[i] ? "decidiu" : "pensando..."}</span>`;
     }
     if (S.away && S.away[i]) st += ` <span class="st">(fora, bot no lugar)</span>`;
-    return `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="club">${crest(m.club)}<span>${esc(m.team)}</span></span><span class="money">${money(m.money)}</span></div><div class="row" style="justify-content:space-between"><span class="small muted row" style="gap:6px">${avHTML(m, "sm")}${esc(m.name)}${m.cpu ? " · bot" : ""}</span>${st}</div></div>`;
+    return `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="club">${crest(m.club)}<span>${esc(m.team)}</span></span><span class="money">${money(m.money)}</span></div><div class="row" style="justify-content:space-between"><span class="small muted row" style="gap:6px">${onDot(i)}${avHTML(m, "sm")}${esc(m.name)}${m.cpu ? " · bot" : ""}</span>${st}</div></div>`;
   }).join("")}</div>`;
 }
 function benchStage(i) {
@@ -515,7 +514,8 @@ function summaryView() {
   <div class="sec"><h2>Temporada a temporada</h2></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Temporada</th>${S.managers.map(m => `<th style="color:${m.color}">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>${S.hist.map(h => `<tr><td>${h.year}/${String(h.year + 1).slice(2)}</td>${h.mg.map(x => `<td class="small">${x.pos ? `${x.pos}º ${esc(W.L[x.lg] ? W.L[x.lg].name : "")}` : ""}${x.titles.length ? `<br>🏆 ${x.titles.map(esc).join(", ")}` : ""}<br><span class="muted">${x.p} pts</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
   <div class="row" style="margin-top:14px"><button class="btn ${fin ? "gold big" : ""}" data-a="share">📲 Compartilhar o resultado (imagem para o WhatsApp)</button></div>
-  ${fin ? (isHost() ? `<div class="row" style="margin-top:14px"><button class="btn gold big" data-a="relobby">Jogar de novo (mesma sala)</button></div>` : "") : readyBar("Próxima temporada")}`;
+  ${fin ? `<div class="card col rematch" style="margin-top:14px"><h3>Revanche?</h3><div class="row">${S.managers.filter(m => !m.cpu).map(m => `<span class="tagw" style="--c:${m.color}">${S.rm && S.rm[m.pid] ? "✓" : "…"} ${esc(m.name)}</span>`).join("")}</div>
+    <div class="row">${myIdx() >= 0 && !(S.rm && S.rm[MYPID]) ? `<button class="btn big" data-a="rematch">🔁 Quero revanche</button>` : ""}${isHost() ? `<button class="btn gold big" data-a="relobby">🔁 Começar a revanche (mesma sala e regras)</button>` : `<span class="muted small">O anfitrião começa a revanche.</span>`}</div></div>` : readyBar("Próxima temporada")}`;
 }
 /* ---------- escolha da liga ---------- */
 const REG = [["UEFA", "Europa"], ["CONMEBOL", "América do Sul"], ["CONCACAF", "América do Norte"], ["AFC", "Ásia e Oceania"], ["", "Outras"]];
@@ -623,6 +623,13 @@ document.addEventListener("click", e => {
     case "renew": act({ t: "renew", pid: +d.k, v: d.v === "1" }); break;
     case "react": act({ t: "react", k: d.k }); break;
     case "theme": setTheme(d.k); break;
+    case "logout": logout(); break;
+    case "copywatch": copyWatch(); break;
+    case "notif": askNotif(); break;
+    case "rematch": act({ t: "rematch" }); break;
+    case "tipok": { let sn = {}; try { sn = JSON.parse(store("rfc_tips") || "{}"); } catch (e) { } sn[d.k] = 1; store("rfc_tips", JSON.stringify(sn)); render(); break; }
+    case "tipsoff": store("rfc_tips_off", "1"); render(); break;
+    case "tipson": store("rfc_tips_off", null); store("rfc_tips", null); toast("Dicas ligadas de novo."); render(); break;
     case "view": UI.view = d.k; UI.more = false; render(); window.scrollTo(0, 0); break;
     case "more": UI.more = !UI.more; render(); break;
     case "moreclose": if (e.target.closest("[data-stop]") && !e.target.closest("button")) return; UI.more = false; render(); break;
@@ -855,13 +862,17 @@ function cardsTab() {
 }
 function rulesBody() {
   const st = S ? S.settings : { mode: "career" };
+  const R = (c, n, t, p) => `<div class="rstep" style="--c:${c}"><i>${n}</i><div><b>${t}</b>${p}</div></div>`;
   return `<div class="rules">
-  <div class="rstep" style="--c:var(--gold)"><i>1</i><div><b>Sala e clube</b><p>Quem cria a sala escolhe a liga, o modo e as regras. Todo mundo pega um clube da mesma liga (cada um escolhe ou sai no sorteio; os bots escolhem por último). O orçamento depende do tamanho do clube, com um sorteio em cima.</p></div></div>
-  <div class="rstep" style="--c:var(--blue)"><i>2</i><div><b>Draft de cartas</b><p>A ordem é sorteada. Cada um vira cartas viradas para baixo, escolhendo um número: <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (dinheiro que entra ou sai; metade das cartas da mesa é boa e metade ruim) e <b>1 coringa</b> por temporada (secreta, só você vê). A <b>universal</b> vale para todos. Metade do draft é no começo e o resto no meio do mercado, com a ordem invertida.</p></div></div>
-  <div class="rstep" style="--c:var(--silver)"><i>3</i><div><b>Mercado, uma posição por vez</b><p>Quem está na vez escolhe a posição. Depois, em sentido horário, cada um decide se <b>vende ou mantém</b> o titular (dá para ir ao mercado sem vender). Em seguida todos escolhem em segredo um jogador das opções. <b>Uma temporada:</b> prateleiras ouro, prata e bronze, com uma opção por presidente. <b>Carreira:</b> veteranos, auge ou promessas. Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p></div></div>
-  <div class="rstep" style="--c:var(--pitch)"><i>4</i><div><b>Temporada no calendário</b><p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos sorteios e em cada fase do mata-mata para vocês revelarem os resultados. Em dezembro tem a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p></div></div>
-  <div class="rstep" style="--c:var(--violet)"><i>5</i><div><b>Pontos e castigos</b><p>Liga 10, Champions 15, Libertadores 12, Intercontinental 10, outras continentais 6 a 8, copa nacional 5, supercopa 2 ou 3, posição na liga até 7, prêmio individual +1, missão cumprida +2 e não cumprida −2. Missão não cumprida também pune: ${st.mode === "career" ? "na carreira, gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p></div></div>
-  <div class="rstep" style="--c:var(--red)"><i>!</i><div><b>Dicas</b><p>Jogador com selo verde no mercado ajuda a cumprir a sua missão; vermelho quebra. Guarde a coringa para a hora certa. Olhe o dinheiro dos rivais antes de entrar num leilão.</p></div></div></div>`;
+  ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). Também dá para mandar um <b>link para o público</b>, que só assiste. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
+  ${R("var(--blue)", "2", "Draft de cartas", `<p>A ordem é sorteada e cada um vira cartas escolhendo um número. A carta embaixo do número só é sorteada na hora. <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (metade boas, metade ruins) e <b>1 coringa</b> por temporada (secreta). A <b>universal</b> vale para todos. Metade no começo e o resto no meio do mercado, com a ordem invertida. Ninguém repete carta da temporada anterior.</p>`)}
+  ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
+  ${R("var(--pitch)", "4", "Temporada no calendário", `<p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
+  ${R("var(--violet)", "5", "Prancheta e elenco", `<p>Na aba <b>Prancheta</b>: formação (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2), estilo (pressão alta, contra-ataque, posse, retranca: um vence o outro como pedra-papel-tesoura), titulares (o time começa com os melhores; toque em dois jogadores para trocar), <b>capitão</b> (+1 de força) e <b>treino do mês</b> (finalização, defesa, físico ou jovens). Aparece o valor de cada jogador.</p><p>O <b>over muda durante a temporada</b> e o <b>potencial</b> sobe com minutos e gols. Lesões são raras; expulsão tira o jogador do próximo jogo. Clubes de fora mandam <b>propostas</b> pelos seus jogadores. Sobem <b>2 garotos da base</b> por temporada. Na carreira, veteranos de 33+ podem pedir para se aposentar: você renova pagando ou deixa ir.</p>`)}
+  ${R("var(--bronze)", "6", "Pontos e castigos", `<p>Liga 10, Champions 15, Libertadores 12, Intercontinental 10, outras continentais 6 a 8, copa nacional 5, supercopa 2 ou 3, posição na liga até 7, <b>prêmio individual +1</b>, mais jogadores na <b>seleção do campeonato +1</b>, missão cumprida +2 e não cumprida −2. Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
+  ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord ou Google</b> para usar a mesma conta em qualquer aparelho. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
+  ${R("var(--gold)", "💡", "Dicas", `<p>Jogador com selo verde ajuda na missão. Guarde a coringa para a hora certa. Olhe o dinheiro dos rivais antes do leilão. No celular, use a barra de baixo; no computador, a barra do lado.</p>`)}
+  </div>`;
 }
 function catalogBody() {
   const pres = Object.entries(PRES), L = S && S.lg ? W.L[S.lg] : null;
@@ -981,7 +992,7 @@ function tacView() {
   const t = m.tac || { f: "433", st: "eq", xi: null, cap: null }, { xi, bench, slots } = teamXI(S, m.club), XY = FXY[t.f] || FXY["433"];
   const se = season(), sus = (se && se.sus) || {}, sel = UI.tsel || {};
   const auto = bestXI(S, m.club), autoStr = (() => { let s = 0; auto.xi.forEach((id, k) => s += id ? fitOvr(P(id), POS11[k]) : 40); return s / 11; })();
-  const pitchHTML = `<div class="pitchbox tac">${'<div class="lines"></div><div class="half"></div><div class="circ"></div><div class="box"></div><div class="box t"></div>'}${xi.map((id, k) => { const p = id && P(id), [x, y] = XY[k], fit = p ? fitOvr(p, slots[k]) : 0, off = p && p.pos !== slots[k]; return `<button class="pp slot ${sel.s === k ? "sel" : ""} ${off ? "off" : ""}" data-a="tslot" data-k="${k}" style="left:${x}%;top:${y}%">${p ? photo(p, "") : `<span class="silh">${SILH}</span>`}<span class="o">${p ? fit : "–"}</span><span class="n">${p ? esc(p.n.split(" ").slice(-1)[0]) : slots[k]}${t.cap === id && id ? " ©" : ""}</span><span class="sp">${slots[k]}</span></button>`; }).join("")}</div>`;
+  const pitchHTML = `<div class="pitchbox tac">${'<div class="lines"></div><div class="half"></div><div class="circ"></div><div class="box"></div><div class="box t"></div>'}${xi.map((id, k) => { const p = id && P(id), [x, y] = XY[k], fit = p ? fitOvr(p, slots[k]) : 0, off = p && p.pos !== slots[k]; return `<button class="pp slot ${sel.s === k ? "sel" : ""} ${off ? "off" : ""}" data-a="tslot" data-k="${k}" style="left:${x}%;top:${y}%">${p ? photo(p, "") : `<span class="silh">${SILH}</span>`}<span class="o">${p ? fit : "–"}</span><span class="n">${p ? esc(p.n.split(" ").slice(-1)[0]) : slots[k]}${t.cap === id && id ? " ©" : ""}</span>${p ? `<span class="vl">${money(p.v)}</span>` : ""}<span class="sp">${slots[k]}</span></button>`; }).join("")}</div>`;
   return `<div class="side tacwrap"><div class="col">
     <div class="card col"><div class="row"><h3>Prancheta</h3><span class="spacer"></span><span class="pill">Força ${teamStr(S, m.club).toFixed(1)}</span><span class="pill">melhor time automático ${autoStr.toFixed(1)}</span></div>
       <div class="small muted">Clique num jogador do campo e depois em outro (ou num reserva) para trocar. Vale a partir do próximo jogo simulado. Número laranja = fora da posição de origem (rende menos).</div>
@@ -992,7 +1003,7 @@ function tacView() {
       <h3>Estilo de jogo</h3><div class="stys">${Object.entries(STY).map(([k, v]) => `<button class="sty ${t.st === k ? "on" : ""}" data-a="tsty" data-k="${k}"><b>${v[0]}</b><span>${STY_TIP[k]}</span></button>`).join("")}</div>
       <label class="f">Capitão (+1 de força com ele em campo)<select data-a="tcap"><option value="">Sem capitão</option>${xi.filter(Boolean).map(id => `<option value="${id}" ${t.cap === id ? "selected" : ""}>${esc(P(id).n)} (${P(id).o})</option>`).join("")}</select></label></div>
     ${trainBox()}
-    <div class="card col"><h3>Reservas</h3><div class="benchl">${bench.map(id => { const p = P(id); return `<button class="bp ${sel.b === id ? "sel" : ""}" data-a="tbench" data-p="${id}">${photo(p, "bph")}<span><b>${esc(p.n)}</b><small>${p.pos} · ${p.age} anos${sus[id] ? " · 🟥 suspenso" : ""}</small></span><i class="num">${p.o}</i></button>`; }).join("")}</div></div></div></div>`;
+    <div class="card col"><h3>Reservas</h3><div class="benchl">${bench.map(id => { const p = P(id); return `<button class="bp ${sel.b === id ? "sel" : ""}" data-a="tbench" data-p="${id}">${photo(p, "bph")}<span><b>${esc(p.n)}</b><small>${p.pos} · ${p.age} anos · ${money(p.v)}${sus[id] ? " · 🟥 suspenso" : ""}</small></span><i class="num">${p.o}</i></button>`; }).join("")}</div></div></div></div>`;
 }
 function tacClick(a, d) {
   const m = me(); if (!m) return; const t = m.tac || { f: "433" }; const { xi } = teamXI(S, m.club); const cur = xi.slice(); const sel = UI.tsel || {};
@@ -1107,6 +1118,7 @@ function profileBody() {
     <div class="f">Escudo do presidente<div class="avs">${AVATARS.map(a => `<button class="${p.av === a ? "on" : ""}" data-a="pav" data-k="${a}">${a}</button>`).join("")}</div></div>
     <label class="f">Time do coração<select data-a="pfav"><option value="">Nenhum</option>${clubs.map(c => `<option value="${c.id}" ${fav === c.id ? "selected" : ""}>${esc(c.name)} (${esc(W.L[c.lg].country)})</option>`).join("")}</select></label>
     ${acctBox()}
+    <div class="row">${notifBtn()}${store("rfc_tips_off") ? `<button class="btn sm" data-a="tipson">💡 Ligar as dicas de novo</button>` : ""}</div>
     <h3>Histórico</h3>${H.length ? `<div class="phist">${H.map(h => `<div class="ph ${h.pos === 1 ? "win" : ""}"><b class="num">${h.pos}º</b>${crest(h.club)}<div><div>${esc(W.C[h.club] ? W.C[h.club].name : "?")} <span class="muted small">· ${esc(W.L[h.lg] ? W.L[h.lg].name : "")} · ${h.mode === "career" ? `carreira (${h.seasons} temp.)` : "uma temporada"} · ${h.n} presidentes</span></div>${h.titles.length ? `<div class="small" style="color:var(--gold)">🏆 ${h.titles.map(esc).join(", ")}</div>` : ""}</div><span class="small muted">${new Date(h.d).toLocaleDateString("pt-BR")}</span><b class="num">${h.pts} pts</b></div>`).join("")}</div>` : `<p class="muted small">Termine uma partida para ela aparecer aqui.</p>`}
     <p class="muted small">O perfil fica salvo neste aparelho e aparece para os amigos nas salas.</p></div>`;
 }
@@ -1195,8 +1207,11 @@ function fmtKey(k) { return k ? k.match(/.{1,4}/g).join("-") : ""; }
 function newKey() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = new Uint8Array(16); crypto.getRandomValues(r); return Array.from(r, x => A[x % A.length]).join(""); }
 function acctData() { return { v: 1, pid: MYPID, name: UI.name, prof: prof(), hist: hist(), rooms: rooms(), theme: UI.theme }; }
 async function acctSave(silent) {
-  const k = acctKey(); if (!k || !window.CG_SERVER) return;
-  try { const r = await fetch(String(window.CG_SERVER).replace(/\/+$/, "") + "/acct/" + k, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(acctData()) }); const j = await r.json(); if (j.ok) { store("rfc_acct_t", String(j.t)); if (!silent) toast("Perfil salvo na nuvem!"); if (UI.prof) render(); } else if (!silent) toast("Não deu para salvar agora."); } catch (e) { if (!silent) toast("Sem conexão: tente de novo."); }
+  if (!window.CG_SERVER) return; const t = tok(), k = acctKey(); if (!t && !k) return;
+  try {
+    const r = t ? await fetch(srvBase() + "/user", { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ t, d: acctData() }) }) : await fetch(srvBase() + "/acct/" + k, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify(acctData()) });
+    const j = await r.json(); if (j.ok) { store("rfc_acct_t", String(j.t)); if (!silent) toast("Perfil salvo na nuvem!"); if (UI.prof) render(); } else if (j.err === "login") { store("rfc_tok", null); if (!silent) toast("Sua sessão expirou: entre de novo."); } else if (!silent) toast("Não deu para salvar agora.");
+  } catch (e) { if (!silent) toast("Sem conexão: tente de novo."); }
 }
 function acctSaveSoon() { clearTimeout(UI.accT); UI.accT = setTimeout(() => acctSave(true), 1500); }
 async function acctLoad(code) {
@@ -1212,19 +1227,99 @@ async function acctLoad(code) {
 }
 async function acctCreate() { store("rfc_acct", newKey()); await acctSave(false); render(); }
 function acctBox() {
-  const k = acctKey(), t = +store("rfc_acct_t") || 0;
   if (!window.CG_SERVER) return "";
-  if (!k) return `<div class="acct"><h3>Salvar o perfil na nuvem</h3><p class="small muted">Cria um código secreto da sua conta. Com ele você abre o mesmo perfil, histórico e salas em qualquer celular ou computador.</p>
-    <div class="row"><button class="btn gold" data-a="acctnew">☁️ Criar código e salvar</button></div>
-    <div class="row"><input type="text" id="acctin" maxlength="19" placeholder="Já tenho um código: XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase"><button class="btn" data-a="acctload">Entrar</button></div></div>`;
-  const show = !UI.streamer || UI.showKey;
-  return `<div class="acct on"><h3>☁️ Perfil salvo na nuvem</h3><p class="small muted">Para jogar com a mesma conta em outro aparelho, abra o perfil lá e entre com este código. Guarde ele (print ou bloco de notas) e não mostre para ninguém.</p>
-    <div class="keyrow"><code>${show ? fmtKey(k) : "••••-••••-••••-••••"}</code><button class="btn sm" data-a="acctcopy">Copiar</button>${UI.streamer ? `<button class="btn sm ghost" data-a="acctshow">${UI.showKey ? "Esconder" : "Mostrar"}</button>` : ""}</div>
-    <div class="row small muted">${t ? `Última vez salvo: ${new Date(t).toLocaleString("pt-BR")}` : ""}<span class="spacer"></span><button class="btn sm" data-a="acctsave">Salvar agora</button></div>
-    <details class="small"><summary class="muted">Usar outro código</summary><div class="row" style="margin-top:6px"><input type="text" id="acctin" maxlength="19" placeholder="XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase"><button class="btn sm" data-a="acctload">Entrar</button></div></details></div>`;
+  const t = tok(), via = store("rfc_via"), cfg = UI.authCfg; if (cfg === undefined) authCfg();
+  const ts = +store("rfc_acct_t") || 0, VIA = { discord: "Discord", google: "Google" };
+  if (t) return `<div class="acct on"><h3>☁️ Conectado ${via ? `com ${VIA[via] || via}` : ""}${store("rfc_login_name") ? ` · ${esc(store("rfc_login_name"))}` : ""}</h3><p class="small muted">Seu perfil, histórico e salas ficam salvos na sua conta. Em outro aparelho, é só entrar com a mesma conta.</p>
+    <div class="row small muted">${ts ? `Salvo: ${new Date(ts).toLocaleString("pt-BR")}` : ""}<span class="spacer"></span><button class="btn sm" data-a="acctsave">Salvar agora</button><button class="btn sm ghost" data-a="logout">Sair da conta</button></div></div>`;
+  const btns = cfg ? `${cfg.discord ? `<a class="btn login dc" href="${srvBase()}/auth/discord">Entrar com Discord</a>` : ""}${cfg.google ? `<a class="btn login gg" href="${srvBase()}/auth/google">Entrar com Google</a>` : ""}` : `<span class="muted small">Carregando...</span>`;
+  const k = acctKey();
+  return `<div class="acct"><h3>Entrar para salvar o perfil</h3><p class="small muted">Com a conta, seu perfil, histórico e salas vão junto para qualquer celular ou computador.</p>
+    <div class="row">${btns}${cfg && !cfg.discord && !cfg.google ? `<span class="muted small">Login ainda sendo configurado. Use o código abaixo por enquanto.</span>` : ""}</div>
+    <details class="small"${k ? " open" : ""}><summary class="muted">Ou usar um código secreto (sem login)</summary><div class="col" style="margin-top:8px;gap:8px">
+    ${k ? `<div class="keyrow"><code>${!UI.streamer || UI.showKey ? fmtKey(k) : "••••-••••-••••-••••"}</code><button class="btn sm" data-a="acctcopy">Copiar</button>${UI.streamer ? `<button class="btn sm ghost" data-a="acctshow">${UI.showKey ? "Esconder" : "Mostrar"}</button>` : ""}<button class="btn sm" data-a="acctsave">Salvar agora</button></div>` : `<button class="btn sm" data-a="acctnew">Criar código e salvar</button>`}
+    <div class="row"><input type="text" id="acctin" maxlength="19" placeholder="Já tenho um código: XXXX-XXXX-XXXX-XXXX" style="flex:1;text-transform:uppercase"><button class="btn sm" data-a="acctload">Entrar</button></div></div></details></div>`;
+}
+/* ---------- link para o público (só assistir) ---------- */
+function srvBase() { return String(window.CG_SERVER || "").replace(/\/+$/, ""); }
+function tok() { return store("rfc_tok") || ""; }
+async function authCfg() { if (UI.authCfg !== undefined) return UI.authCfg; UI.authCfg = null; try { UI.authCfg = await (await fetch(srvBase() + "/auth/config")).json(); } catch (e) { UI.authCfg = { discord: false, google: false }; } render(); return UI.authCfg; }
+function applyAcct(d) {
+  if (d.name) store("rfc_name", d.name); store("rfc_prof", JSON.stringify(d.prof || {})); store("rfc_hist", JSON.stringify(d.hist || [])); store("rfc_rooms", JSON.stringify(d.rooms || [])); if (d.theme) store("rfc_theme", d.theme);
+  const changed = d.pid && d.pid !== MYPID; if (d.pid) store("rfc_pid", d.pid); return changed;
+}
+async function loginDone(t, via, name, pic) {
+  store("rfc_tok", t); store("rfc_via", via || ""); if (name) store("rfc_login_name", name);
+  try {
+    const j = await (await fetch(srvBase() + "/user?t=" + encodeURIComponent(t))).json();
+    if (j.ok && j.d && j.d.pid) { toast("Bem-vindo de volta!"); if (applyAcct(j.d)) { setTimeout(() => location.reload(), 600); return; } UI.name = store("rfc_name") || UI.name; render(); }
+    else { // primeira vez: esta conta passa a guardar o perfil deste aparelho
+      if (!UI.name && name) { UI.name = name.slice(0, 16); store("rfc_name", UI.name); }
+      await acctSave(true); toast("Conta criada! Seu perfil agora fica salvo."); render();
+    }
+  } catch (e) { toast("Entrou, mas não deu para baixar o perfil agora."); }
+}
+function logout() { store("rfc_tok", null); store("rfc_via", null); store("rfc_login_name", null); toast("Você saiu da conta. O perfil continua neste aparelho."); render(); }
+function watchLink(code) { return "https://pranchetafc-jogo.vercel.app/?assistir=" + code; }
+async function copyWatch() { try { await navigator.clipboard.writeText(watchLink(S.code)); toast("Link para o público copiado! Quem abrir só assiste."); } catch (e) { toast(watchLink(S.code)); } }
+function isOn(i) { const m = S.managers[i]; if (!m || m.cpu) return null; if (NET.mode === "local") return true; return S.on ? S.on[i] === "1" : null; }
+function onDot(i) { const o = isOn(i); return o == null ? "" : `<span class="ondot ${o ? "on" : ""}" title="${o ? "Online" : "Desconectado"}"></span>`; }
+/* ---------- avisos quando for a sua vez ---------- */
+function turnText() { const mk = S.mk; if (S.phase === "market" && mk) return { pos: "Escolha a posição da rodada", sell: "Vende ou mantém o titular?", cat: "Escolha a categoria", pick: "Escolha o seu jogador", auction: "Leilão! Dê o seu lance", bench: "Decida os reservas", repick: "Segunda chance no mercado" }[mk.stage] || "É a sua vez"; return { clubs: "Escolha o seu clube", draw: "Sua vez de tirar a carta", window: "Janela aberta: contrate reforços", sim: "A temporada espera por você" }[S.phase] || "Todos esperando você ficar pronto"; }
+function beep() { try { if (UI.mute) return; const A = UI.ac || (UI.ac = new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(), t = A.currentTime; o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1320, t + 0.12); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35); o.connect(g); g.connect(A.destination); o.start(); o.stop(t + 0.4); } catch (e) { } }
+function turnWatch() {
+  if (!S || NET.mode !== "online") { document.title = "Prancheta FC"; return; }
+  const nm = needsMe(); if (nm && !UI.lastNm) {
+    const txt = turnText();
+    if (document.hidden && store("rfc_notif") && window.Notification && Notification.permission === "granted") { try { new Notification("Prancheta FC: sua vez!", { body: txt, tag: "vez", renotify: true }); } catch (e) { } }
+    if (document.hidden || UI.view !== "jogo") beep(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { }
+  }
+  UI.lastNm = nm; document.title = nm && document.hidden ? (Date.now() % 2000 < 1000 ? "⚡ Sua vez!" : "Prancheta FC") : "Prancheta FC";
+}
+async function askNotif() {
+  if (!window.Notification) { toast("Este navegador não mostra avisos. O jogo vai vibrar e apitar quando for a sua vez."); store("rfc_notif", "1"); render(); return; }
+  try { const p = await Notification.requestPermission(); if (p === "granted") { store("rfc_notif", "1"); toast("Pronto! Você recebe um aviso quando for a sua vez."); } else toast("Avisos bloqueados no navegador. Dá para liberar nas configurações do site."); } catch (e) { toast("Não deu para ativar os avisos aqui."); }
+  render();
+}
+function notifBtn() { const on = store("rfc_notif") && (!window.Notification || Notification.permission === "granted"); return `<button class="btn sm ${on ? "" : "gold"}" data-a="notif">${on ? "🔔 Avisos ligados" : "🔔 Avisar quando for a minha vez"}</button>`; }
+/* ---------- dicas da primeira partida ---------- */
+const TIPS = {
+  clubs: "Escolha o seu clube. Clube maior = orçamento maior, mas o time já é forte e tem menos para melhorar.",
+  budget: "Este é o dinheiro de cada um para o mercado. Quando todos estiverem prontos, começa o draft das cartas.",
+  draw: "Na sua vez, escolha um número: embaixo dele tem uma carta. Presidenciais são missões; financeiras mexem no dinheiro; a coringa é secreta e você usa na hora certa.",
+  "market:pos": "Quem está na vez escolhe a posição da rodada. Todo mundo disputa jogadores dessa posição.",
+  "market:sell": "Na sua vez, decida: vender o titular (o dinheiro entra na hora) ou manter. Dá para comprar mesmo sem vender.",
+  "market:cat": "Carreira: escolha em segredo se vai atrás de veteranos, jogadores no auge ou promessas.",
+  "market:pick": "Escolha um jogador em segredo. Se outro presidente escolher o mesmo, vira leilão. Selo verde = ajuda na sua missão.",
+  "market:auction": "Leilão! Dê lances até alguém desistir. Quem perde pode ter uma segunda chance com as sobras.",
+  mktend: "Mercado fechado: veja como ficou cada time e quais missões foram cumpridas.",
+  sim: "A temporada anda mês a mês. Revele os resultados das copas e assista aos clássicos ao vivo. Na Prancheta você muda formação, estilo, titulares e treino.",
+  half: "Metade da temporada: a tabela é revelada de baixo pra cima. Depois abre a janela de transferências.",
+  window: "Janela: até 2 reforços, sem leilão. Quem clicar primeiro leva.",
+  end: "Fim da temporada: campeões, prêmios individuais, seleção do campeonato e pontos de cada presidente.",
+  summary: "Resumo da temporada. Missão não cumprida gira a roleta do azar."
+};
+function tipBox() {
+  if (!S || myIdx() < 0 || store("rfc_tips_off")) return ""; const k = S.phase === "market" && S.mk ? "market:" + (S.mk.stage === "pick" && S.mk.style === "cat" ? "pick" : S.mk.stage) : S.phase;
+  const t = TIPS[k]; if (!t) return ""; let seen = {}; try { seen = JSON.parse(store("rfc_tips") || "{}"); } catch (e) { } if (seen[k]) return "";
+  return `<div class="tip"><span>💡</span><div><b>Dica</b><div class="small">${esc(t)}</div></div><div class="col" style="gap:4px"><button class="btn sm gold" data-a="tipok" data-k="${k}">Entendi</button><button class="btn sm ghost" data-a="tipsoff">Não mostrar mais</button></div></div>`;
+}
+/* ---------- vestiário com quem está online, link e link do público ---------- */
+function lobbyPeople() {
+  const h = isHost();
+  return `<div class="card col"><div class="row"><h3>Presidentes</h3><span class="muted small">${S.managers.filter((m, i) => isOn(i)).length} online</span><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
+      <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${avatarOf(m)}</span><span>${onDot(i)} ${esc(m.name)}${m.fav ? ` ${crest(m.fav)}` : ""}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
+      ${S.managers.some((m, i) => isOn(i) === false) ? `<div class="small muted">Bolinha cinza = desconectado. Se não voltar, um bot joga no lugar dele.</div>` : S.managers.filter(m => !m.cpu).length > 1 ? `<div class="small ok">✓ Todo mundo online.</div>` : ""}
+      <div class="row">${NET.mode === "online" ? `<button class="btn sm" data-a="copywatch">👀 Link para o público assistir</button>` : ""}${notifBtn()}</div>
+      ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div>`;
 }
 render();
+(() => { // volta do login (Discord/Google) e link do público
+  try { const h = new URLSearchParams(location.hash.slice(1)); if (h.get("login")) { history.replaceState(null, "", location.pathname + location.search); loginDone(h.get("login"), h.get("via"), h.get("n"), h.get("pic")); } else if (h.get("loginerro")) { history.replaceState(null, "", location.pathname + location.search); setTimeout(() => toast("Não deu para entrar (" + h.get("loginerro") + "). Tente de novo."), 400); } } catch (e) { }
+  try { const w = new URLSearchParams(location.search).get("assistir"); if (w && /^[A-Za-z]{4}$/.test(w) && window.CG_SERVER) { history.replaceState(null, "", location.pathname); NET.spect = true; NET.joined = true; srvConnect(w.toUpperCase(), false); } } catch (e) { }
+})();
 (() => { // convite: ?sala=ABCD
+  if (NET.spect) return;
   let q = null; try { q = new URLSearchParams(location.search).get("sala"); } catch (e) { }
   if (q && /^[A-Za-z]{4}$/.test(q) && window.CG_SERVER) {
     q = q.toUpperCase(); try { history.replaceState(null, "", location.pathname); } catch (e) { }
@@ -1239,6 +1334,7 @@ setInterval(() => {
   const livePend = S && S.phase === "sim" && S.season && (S.season.pend || []).some(p => ["h1", "h2"].includes(p.st));
   if ((UI.liveOn && Date.now() - UI.liveOn < 45000 && S && S.phase === "sim") || livePend) render();
   if (S) drawReacts();
+  turnWatch();
 }, 500);
 /* ---------- temas ---------- */
 function setTheme(t) { UI.theme = t; store("rfc_theme", t); document.documentElement.dataset.theme = t; render(); }

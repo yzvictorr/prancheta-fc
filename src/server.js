@@ -26,6 +26,53 @@ function mkDiff(prev, obj) {
   return { d, del, next, n };
 }
 
+
+/* ---------- login com Discord e Google ----------
+   Segredos (Cloudflare > Worker > Configurações > Variáveis e segredos):
+   DISCORD_ID, DISCORD_SECRET, GOOGLE_ID, GOOGLE_SECRET, AUTH_KEY */
+const SITE = "https://pranchetafc-jogo.vercel.app/";
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" };
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function hmac(key, msg) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return b64u(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(msg))); }
+const akey = env => env.AUTH_KEY || env.DISCORD_SECRET || env.GOOGLE_SECRET;
+async function mkToken(env, uid) { const exp = Date.now() + 400 * 864e5, body = uid + "." + exp; return body + "." + await hmac(akey(env), body); }
+async function readToken(env, t) { if (!akey(env) || !t) return null; const p = String(t).split("."); if (p.length !== 3) return null; const body = p[0] + "." + p[1]; if (await hmac(akey(env), body) !== p[2] || +p[1] < Date.now()) return null; return p[0]; }
+const PROV = {
+  discord: { auth: "https://discord.com/oauth2/authorize", token: "https://discord.com/api/oauth2/token", me: "https://discord.com/api/users/@me", scope: "identify", id: "DISCORD_ID", sec: "DISCORD_SECRET", pre: "dc_",
+    user: u => ({ id: u.id, name: u.global_name || u.username, pic: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : "" }) },
+  google: { auth: "https://accounts.google.com/o/oauth2/v2/auth", token: "https://oauth2.googleapis.com/token", me: "https://openidconnect.googleapis.com/v1/userinfo", scope: "openid profile", id: "GOOGLE_ID", sec: "GOOGLE_SECRET", pre: "gg_",
+    user: u => ({ id: u.sub, name: u.given_name || u.name, pic: u.picture || "" }) }
+};
+async function authRoute(req, env, u) {
+  const m = u.pathname.match(/^\/auth\/(discord|google)(\/cb)?$/);
+  if (u.pathname === "/auth/config") return new Response(JSON.stringify({ discord: !!(env.DISCORD_ID && env.DISCORD_SECRET && akey(env)), google: !!(env.GOOGLE_ID && env.GOOGLE_SECRET && akey(env)) }), { headers: Object.assign({ "content-type": "application/json" }, CORS) });
+  if (!m) return null;
+  const P = PROV[m[1]], redirect = u.origin + "/auth/" + m[1] + "/cb";
+  if (!env[P.id] || !env[P.sec] || !akey(env)) return Response.redirect(SITE + "#loginerro=config", 302);
+  if (!m[2]) { // começa o login
+    const st = Date.now() + "." + await hmac(akey(env), "st" + Math.floor(Date.now() / 6e5));
+    const q = new URLSearchParams({ client_id: env[P.id], redirect_uri: redirect, response_type: "code", scope: P.scope, state: st, prompt: m[1] === "google" ? "select_account" : "none" });
+    return Response.redirect(P.auth + "?" + q, 302);
+  }
+  try {
+    const code = u.searchParams.get("code"); if (!code) return Response.redirect(SITE + "#loginerro=cancelado", 302);
+    const tr = await fetch(P.token, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env[P.id], client_secret: env[P.sec], grant_type: "authorization_code", code, redirect_uri: redirect }) });
+    const tj = await tr.json(); if (!tj.access_token) return Response.redirect(SITE + "#loginerro=token", 302);
+    const me = await (await fetch(P.me, { headers: { authorization: "Bearer " + tj.access_token } })).json();
+    const usr = P.user(me); if (!usr.id) return Response.redirect(SITE + "#loginerro=usuario", 302);
+    const tok = await mkToken(env, P.pre + usr.id);
+    return Response.redirect(SITE + "#" + new URLSearchParams({ login: tok, via: m[1], n: usr.name || "", pic: usr.pic || "" }), 302);
+  } catch (e) { return Response.redirect(SITE + "#loginerro=falha", 302); }
+}
+async function userRoute(req, env, u) {
+  if (u.pathname !== "/user") return null;
+  if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
+  let t = u.searchParams.get("t"), body = null;
+  if (req.method === "POST") { const txt = await req.text(); try { const j = JSON.parse(txt); t = j.t; body = JSON.stringify(j.d || {}); } catch (e) { return new Response('{"ok":false}', { status: 400, headers: CORS }); } }
+  const uid = await readToken(env, t); if (!uid) return new Response('{"ok":false,"err":"login"}', { status: 401, headers: Object.assign({ "content-type": "application/json" }, CORS) });
+  const stub = env.ROOMS.get(env.ROOMS.idFromName("user:" + uid));
+  return stub.fetch(new Request("https://x/acct/u", { method: req.method === "POST" ? "POST" : "GET", body: req.method === "POST" ? body : undefined }));
+}
 export class Room {
   constructor(state, env) {
     this.state = state; this.env = env; this.S = null;
@@ -129,6 +176,8 @@ export class Room {
       if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
       if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
     });
+    const on = S.managers.map((m, i) => !m.cpu && this.online(m.pid, t) ? 1 : 0).join("");
+    if (S.on !== on) { S.on = on; ch = true; }
     const own = S.owner && S.managers.some(m => m.pid === S.owner) ? S.owner : null;
     if (own && S.hostPid !== own && this.online(own, t)) { S.hostPid = own; ch = true; }
     else if (!this.online(S.hostPid, t) && t - this.since > 12000) { const c = S.managers.find((m, i) => !m.cpu && !A[i] && this.online(m.pid, t)); if (c && c.pid !== S.hostPid) { S.hostPid = c.pid; ch = true; } }
@@ -139,6 +188,8 @@ export class Room {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
+    if (u.pathname.startsWith("/auth/")) { const r = await authRoute(req, env, u); if (r) return r; }
+    if (u.pathname === "/user") return userRoute(req, env, u);
     const ac = u.pathname.match(/^\/acct\/([A-Z0-9]{16})$/);
     if (ac) return env.ROOMS.get(env.ROOMS.idFromName("acct:" + ac[1])).fetch(req);
     if (u.pathname.startsWith("/acct/")) return new Response('{"ok":false}', { status: req.method === "OPTIONS" ? 200 : 400, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" } });

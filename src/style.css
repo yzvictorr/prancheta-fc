@@ -669,3 +669,22 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .keyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .keyrow code{font:800 20px ui-monospace,Consolas,monospace;letter-spacing:.06em;padding:8px 12px;border-radius:10px;background:#000a;border:1px solid var(--line)}
 .flash.invite{font-size:16px;border-color:var(--gold)}
+.rstep p{margin:6px 0 0}
+.ondot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5d6b84;box-shadow:0 0 0 2px rgba(0,0,0,.3);flex:none}
+.ondot.on{background:#19e68c;box-shadow:0 0 8px #19e68c}
+.tip{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:10px 0;padding:12px 14px;border-radius:16px;border:1px solid rgba(247,201,72,.5);background:linear-gradient(90deg,rgba(247,201,72,.12),transparent)}
+.tip>span{font-size:26px}
+@media (max-width:760px){.tip{grid-template-columns:auto 1fr}.tip>.col{grid-column:1/-1;flex-direction:row}}
+.pitchbox.tac .pp .vl{font:800 9.5px var(--body);color:#ffe9a3;background:rgba(0,0,0,.55);padding:0 5px;border-radius:6px}
+.btn.login{text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-weight:800}
+.btn.login.dc{background:#5865F2;border-color:#5865F2;color:#fff}.btn.login.gg{background:#fff;color:#1f1f1f;border-color:#ddd}
+.btn.login.dc::before{content:"🎮"}.btn.login.gg::before{content:"G";font:900 16px Arial;color:#4285F4}
+.rematch{border-color:var(--gold)}
+/* ---- tela de carregamento ---- */
+.boot{min-height:80vh;display:grid;place-items:center;text-align:center;gap:14px;padding:40px 20px}
+.boot svg{width:96px;height:96px;animation:float 2.4s ease-in-out infinite}
+.boot b{display:block;font:900 34px var(--display);letter-spacing:.04em}.boot b i{font-style:normal;color:var(--gold)}
+.boot .bar{width:min(320px,80vw);height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:14px auto 8px}
+.boot .bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#00e5ff,#ff2bd6);animation:bootbar 1.2s ease-in-out infinite}
+@keyframes bootbar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+.boot small{color:#8d9bb4}

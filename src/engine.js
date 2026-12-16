@@ -1384,7 +1384,12 @@ function applyAction(S, a, mi, adm, now) {
     case "wbuy": { if (S.phase !== "window") return false; return winBuy(S, mi, +a.pid, !!a.sell, now); }
     case "wdone": { if (S.phase !== "window") return false; return winDone(S, mi, now); }
     case "skip": { if (!adm) return false; S.deadline = now; if (S.mk) { if (S.mk.auc) S.mk.auc.deadline = now; S.mk.deadline = now; } if (S.draft) S.draft.deadline = now; if (S.win) S.win.deadline = now; return gameTick(S, now + 1) || true; }
-    case "relobby": { if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu })); const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [] }); keep.forEach(k => addManager(S, k.pid, k.name, k.cpu)); return true; }
+    case "rematch": { if (!m || S.phase !== "final") return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
+    case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
+      if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph })), st = Object.assign({}, S.settings), owner = S.owner;
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on });
+      keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
+    }
   }
   return false;
 }

@@ -11,20 +11,23 @@ world = open(os.path.join(D, 'data', 'world.json'), encoding='utf-8').read()
 json.loads(world)
 eng = src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)')
 head = src('head.html')
-body = f'''<style>{src('style.css')}</style></head><body>
-<div id="app"></div><div id="toast" class="toast" role="status"></div>
-<script>
+LOGO_SVG = open(os.path.join(D, 'src', 'logo.svg'), encoding='utf-8').read().strip()
+BOOT = '<div class="boot"><div>' + LOGO_SVG + '<b>PRANCHETA <i>FC</i></b><div class="bar"><i></i></div><small>Carregando 941 clubes e 27 mil jogadores...</small></div></div>'
+top = f'''<style>{src('style.css')}</style></head><body data-theme="neon">
+<div id="app">{BOOT}</div><div id="toast" class="toast" role="status"></div>
+'''
+body = f'''<script>
 {eng}
 {src('app.js')}
 </script></body></html>'''
 for d in ('docs', 'dist', 'server'):
     os.makedirs(os.path.join(D, d), exist_ok=True)
 open(os.path.join(D, 'docs', 'world.js'), 'w', encoding='utf-8').write('window.WORLD=' + world + ';\n')
-site = head + '<script src="config.js"></script>\n<script src="world.js"></script>\n' + body
+site = head + top + '<script>try{document.documentElement.dataset.theme=localStorage.getItem("rfc_theme")||"neon"}catch(e){}</script><script src="config.js"></script>\n<script src="world.js"></script>\n' + body
 open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(site)
 if not os.path.exists(os.path.join(D, 'docs', 'config.js')):
     open(os.path.join(D, 'docs', 'config.js'), 'w', encoding='utf-8').write('// endereço do servidor das salas (Cloudflare). Vazio = só o modo solo.\nwindow.CG_SERVER = "";\n')
-open(os.path.join(D, 'dist', 'reconstroi-fc.html'), 'w', encoding='utf-8').write(head + '<script>window.WORLD=' + world + ';</script>\n' + body)
+open(os.path.join(D, 'dist', 'reconstroi-fc.html'), 'w', encoding='utf-8').write(head + top + '<script>window.WORLD=' + world + ';</script>\n' + body)
 open(os.path.join(D, 'server', 'worker.js'), 'w', encoding='utf-8').write(
     '// GERADO pelo build.py a partir de src/ e data/. Não edite aqui.\n'
     'const WORLD = ' + world + ';\n' + eng + '\n' + src('server.js'))
