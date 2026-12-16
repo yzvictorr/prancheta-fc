@@ -44,7 +44,7 @@ export class Room {
     this.startLoop();
     return new Response(null, { status: 101, webSocket: client });
   }
-  async alarm() { if (this.socks.size) { this.startLoop(); await this.save(true); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
+  async alarm() { if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
   send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }
   all(o) { const s = JSON.stringify(o); this.socks.forEach(ws => { if (ws.ok) this.send(ws, s); }); }
   online(pid, t) {
@@ -100,7 +100,7 @@ export class Room {
     if (!S) return;
     try { if (gameTick(S, t)) this.commit(); if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
     if (this.dirty && t - this.lastS >= 150) this.sendS(t);
-    if (this.saveDirty && t - this.lastSave > 3000) this.save();
+    if (this.saveDirty && t - this.lastSave > 10000) this.save();
   }
   async save(now) {
     if (!this.S || (!this.saveDirty && !now)) return;

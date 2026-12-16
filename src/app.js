@@ -83,16 +83,22 @@ setInterval(() => {
 /* ================= PEÇAS VISUAIS ================= */
 const FLAG = { "Brasil": "br", "Argentina": "ar", "Inglaterra": "gb-eng", "Espanha": "es", "França": "fr", "Alemanha": "de", "Japão": "jp", "Colômbia": "co", "Itália": "it", "Uruguai": "uy", "Estados Unidos": "us", "Holanda": "nl", "Suécia": "se", "Sérvia": "rs", "Coreia do Sul": "kr", "Equador": "ec", "Portugal": "pt", "Paraguai": "py", "Noruega": "no", "Venezuela": "ve", "Irlanda": "ie", "Bolívia": "bo", "China": "cn", "Ucrânia": "ua", "Dinamarca": "dk", "Perú": "pe", "Polónia": "pl", "Chile": "cl", "República Checa": "cz", "Bélgica": "be", "Croácia": "hr", "México": "mx", "Austrália": "au", "Roménia": "ro", "Índia": "in", "Turquia": "tr", "Arábia Saudita": "sa", "Áustria": "at", "Israel": "il", "Hungria": "hu", "Suiça": "ch", "Grécia": "gr", "Eslováquia": "sk", "Escócia": "gb-sct", "Nigéria": "ng", "Bulgária": "bg", "Senegal": "sn", "Marrocos": "ma", "Costa do Marfim": "ci", "Gana": "gh", "Chipre": "cy", "Qatar": "qa", "Emirados Árabes Unidos": "ae", "País de Gales": "gb-wls", "Bósnia-Herzegovina": "ba", "Camarões": "cm", "Mali": "ml", "Canadá": "ca", "Argélia": "dz", "Eslovénia": "si", "Irlanda do Norte": "gb-nir", "RD do Congo": "cd", "Kosovo": "xk", "Gâmbia": "gm", "Albânia": "al", "Nova Zelândia": "nz", "Finlândia": "fi", "Islândia": "is", "Jamaica": "jm", "Montenegro": "me", "Guiné": "gn", "Geórgia": "ge", "Tunísia": "tn", "Cabo Verde": "cv", "Panamá": "pa", "Burkina Faso": "bf", "Guiné Bissau": "gw", "Angola": "ao", "Suriname": "sr", "Macedónia do Norte": "mk", "Egito": "eg", "Síria": "sy", "Moldávia": "md", "Congo": "cg", "Irão": "ir", "Costa Rica": "cr", "Curacao": "cw", "Togo": "tg", "África do Sul": "za", "Haiti": "ht", "Serra Leoa": "sl", "Palestina": "ps", "Estónia": "ee", "Gabão": "ga", "Rússia": "ru", "Iraque": "iq", "Arménia": "am", "Quénia": "ke", "Martinica": "mq", "Comores": "km", "Bielorrússia": "by", "Guadalupe": "gp", "Indonésia": "id", "Mauritânia": "mr", "República Central Africana": "cf", "Trinidad e Tobago": "tt", "Jordânia": "jo", "Zimbabué": "zw", "Uganda": "ug", "Luxemburgo": "lu", "Zâmbia": "zm", "Benim": "bj", "Madagascar": "mg", "Lituânia": "lt", "Honduras": "hn", "República Dominicana": "do", "Letónia": "lv", "Hong Kong": "hk", "Granada": "gd", "Guiana": "gy", "Libéria": "lr", "Malta": "mt", "Azerbaijão": "az", "Guiné Equatorial": "gq", "Ilhas Faroe": "fo", "Uzbequistão": "uz", "Sudão": "sd", "Líbano": "lb", "Filipinas": "ph", "Burundi": "bi", "Santa Lúcia": "lc", "Tanzânia": "tz", "Ruanda": "rw", "Níger": "ne", "El Salvador": "sv", "Malawi": "mw", "Iémen": "ye", "Eritreia": "er", "Líbia": "ly", "Malásia": "my", "Somália": "so", "Liechtenstein": "li", "Moçambique": "mz", "Chade": "td", "Guatemala": "gt", "Sudão do Sul": "ss", "Afeganistão": "af", "Porto Rico": "pr", "Paquistão": "pk", "Guiana Francesa": "gf", "Antígua e Barbuda": "ag", "Bahrain": "bh", "Taipé Chinesa": "tw", "Namíbia": "na", "Gibraltar": "gi", "Tailândia": "th", "Bangladeche": "bd", "Barbados": "bb", "Singapura": "sg", "Andorra": "ad", "Bermuda": "bm", "Cazaquistão": "kz", "Cuba": "cu", "Tajiquistão": "tj", "Botsuana": "bw", "Dominica": "dm", "Quirguistão": "kg", "Coreia do Norte": "kp", "Mongólia": "mn", "Maurícias": "mu" };
 const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" aria-hidden="true">
-  <defs>
-    <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset=".55" stop-color="#f7c948"/><stop offset="1" stop-color="#d9961c"/></linearGradient>
-    <linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16233b"/><stop offset="1" stop-color="#070c16"/></linearGradient>
-  </defs>
-  <path d="M60 4l50 17v43c0 35-21 58-50 72C31 122 10 99 10 64V21z" fill="url(#rb)" stroke="url(#rg)" stroke-width="6" stroke-linejoin="round"/>
-  <path d="M22 30l38-13 38 13" fill="none" stroke="#19c37d" stroke-width="3" stroke-linecap="round" opacity=".9"/>
-  <path d="M36 38h32c14 0 23 8 23 20 0 9-5 16-13 19l17 24H80L65 79H50v22H36zm14 12v17h17c6 0 10-3 10-8.5S73 50 67 50z" fill="url(#rg)"/>
-  <circle cx="93" cy="104" r="12" fill="#eef3fb" stroke="#070c16" stroke-width="2.5"/>
-  <path d="M93 98.5l4.5 3.3-1.7 5.3h-5.6l-1.7-5.3z" fill="#070c16"/>
-  <path d="M93 92v6.5M97.5 101.8l6-2M95.8 107.1l3.6 5.4M90.2 107.1l-3.6 5.4M88.5 101.8l-6-2" stroke="#070c16" stroke-width="1.8"/>
+<defs>
+<linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".55" stop-color="#f2b92e"/><stop offset="1" stop-color="#b9821b"/></linearGradient>
+<linearGradient id="rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b3361"/><stop offset="1" stop-color="#0a1326"/></linearGradient>
+<clipPath id="rc"><circle cx="60" cy="72" r="19"/></clipPath>
+</defs>
+<path d="M60 4 L111 19 V68 C111 103 89 123 60 136 C31 123 9 103 9 68 V19 Z" fill="url(#rb)" stroke="url(#rg)" stroke-width="5" stroke-linejoin="round"/>
+<path d="M60 12 L103 25 V68 C103 98 84 115 60 127 C36 115 17 98 17 68 V25 Z" fill="none" stroke="#f2b92e" stroke-opacity=".35" stroke-width="1.2"/>
+<path d="M17 25 L60 12 L103 25 V36 H17 Z" fill="#19c37d" opacity=".9"/>
+<text x="60" y="33" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="10" letter-spacing="2.4" fill="#06140d">RFC</text>
+<path d="M30.87 61.40 A31 31 0 0 1 86.85 56.50" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round"/>
+<path d="M89.13 82.60 A31 31 0 0 1 33.15 87.50" fill="none" stroke="url(#rg)" stroke-width="6" stroke-linecap="round"/>
+<path d="M92.91 53.00 L91.35 64.29 L80.78 60.00 Z" fill="#f7c948"/><path d="M27.09 91.00 L28.65 79.71 L39.22 84.00 Z" fill="#f7c948"/>
+<circle cx="60" cy="72" r="19" fill="#f6f8fc"/>
+<g clip-path="url(#rc)"><polygon points="60.00,64.80 66.85,69.78 64.23,77.82 55.77,77.82 53.15,69.78" fill="#0b1324"/><polygon points="60.00,59.90 53.91,55.48 56.24,48.32 63.76,48.32 66.09,55.48" fill="#0b1324"/><line x1="60.00" y1="64.80" x2="60.00" y2="59.00" stroke="#0b1324" stroke-width="1.6"/><polygon points="71.51,68.26 73.83,61.11 81.36,61.11 83.68,68.26 77.59,72.68" fill="#0b1324"/><line x1="66.85" y1="69.78" x2="72.36" y2="67.98" stroke="#0b1324" stroke-width="1.6"/><polygon points="67.11,81.79 74.64,81.79 76.96,88.94 70.87,93.37 64.79,88.94" fill="#0b1324"/><line x1="64.23" y1="77.82" x2="67.64" y2="82.52" stroke="#0b1324" stroke-width="1.6"/><polygon points="52.89,81.79 55.21,88.94 49.13,93.37 43.04,88.94 45.36,81.79" fill="#0b1324"/><line x1="55.77" y1="77.82" x2="52.36" y2="82.52" stroke="#0b1324" stroke-width="1.6"/><polygon points="48.49,68.26 42.41,72.68 36.32,68.26 38.64,61.11 46.17,61.11" fill="#0b1324"/><line x1="53.15" y1="69.78" x2="47.64" y2="67.98" stroke="#0b1324" stroke-width="1.6"/></g>
+<circle cx="60" cy="72" r="19" fill="none" stroke="#0b1324" stroke-width="1.4"/>
+<path d="M44 116 L60 108 L76 116" fill="none" stroke="#f2b92e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
 </svg>`;
 const SILH = `<svg viewBox="0 0 40 44"><circle cx="20" cy="14" r="9" fill="#fff"/><path d="M2 44c1-11 8-17 18-17s17 6 18 17z" fill="#fff"/></svg>`;
 function fallbackCrest(cid, size) { const c = W.C[cid]; const col = c && c.col ? c.col : ["#334", "#ccd"]; const ini = c ? c.short.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "FC" : "FC"; return `<span class="crestf ${size || ""}" style="--a:${col[0]};--b:${col[1] || col[0]}">${esc(ini)}</span>`; }
@@ -108,12 +114,13 @@ function fut(p, o, x) {
   x = x || {}; if (!p) return "";
   const cls = o ? (o.cat || o.tier) : "atual";
   const label = x.label || (o ? (o.tier === "olheiro" ? "Olheiro · só você" : o.tier === "adicional" ? "Adicional" : o.cat ? `${CAT_NAME[o.cat]} · ${o.shelf}` : o.tier) : "Seu titular");
-  return `<div class="pc ${cls} ${x.cls || ""}">
+  const marks = o && o.pid ? marksHTML(o) : "";
+  return `<div class="pc ${cls} ${x.cls || ""} ${marks.includes("good") ? "helps" : ""}">
     <div class="head"><span class="shelf">${esc(label)}</span>${o && o.shelf ? `<span class="shnum">${o.shelf}</span>` : ""}</div>
     <div class="mid"><div class="stat"><span class="ovr">${p.o}</span><span class="pos">${p.pos}</span>${flag(p.nat)}${crest(p.c)}</div>${photo(p, "photo")}</div>
     <div class="nm">${esc(p.n)}</div>
     <div class="meta"><span>${p.age} anos</span><span>· ${esc(W.C[p.c] ? W.C[p.c].short : "")}</span></div>
-    ${titBadges(p, 3)}
+    ${titBadges(p, 3)}${marks}
     <div class="bars"><span>Potencial<b>${p.pot}</b></span><span>Valor<b>${money(p.v)}</b></span></div>
     ${x.price != null ? `<div class="price num">${money(x.price)}${x.priceNote ? `<small>${x.priceNote}</small>` : ""}</div>` : o ? `<div class="price num">${money(o.price)}</div>` : ""}
     ${x.foot || ""}</div>`;
@@ -126,8 +133,8 @@ function pitch(cid, newIds) {
 }
 
 /* ================= TELAS ================= */
-const PH_NAME = { lobby: "Vestiário", clubs: "Clubes", budget: "Orçamentos", draw: "Cartas", market: "Mercado", mktend: "Fim do mercado", half: "Meio da temporada", window: "Janela", end: "Fim da temporada", summary: "Resumo", final: "Resultado final" };
-const STEPS = [["Clubes", ["lobby", "clubs", "budget"]], ["Cartas", ["draw"]], ["Mercado", ["market", "mktend"]], ["Temporada", ["half", "window", "end"]], ["Resumo", ["summary", "final"]]];
+const PH_NAME = { lobby: "Vestiário", clubs: "Clubes", budget: "Orçamentos", draw: "Cartas", market: "Mercado", mktend: "Fim do mercado", half: "Meio da temporada", sim: "Calendário", window: "Janela", end: "Fim da temporada", summary: "Resumo", final: "Resultado final" };
+const STEPS = [["Clubes", ["lobby", "clubs", "budget"]], ["Cartas", ["draw"]], ["Mercado", ["market", "mktend"]], ["Temporada", ["sim", "half", "window", "end"]], ["Resumo", ["summary", "final"]]];
 function render() {
   const ae = document.activeElement, keep = ae && ae.id ? { id: ae.id, s: ae.selectionStart } : null;
   const key = S ? S.phase + (S.mk && S.phase === "market" ? S.mk.stage + S.mk.round : "") + (S.season ? S.season.n : "") : "home";
@@ -149,7 +156,7 @@ function topBar() {
 }
 function body() {
   if (!S) return homeView();
-  const v = { lobby: lobbyView, clubs: clubsView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, window: windowView, end: endView, summary: summaryView, final: summaryView }[S.phase];
+  const v = { lobby: lobbyView, clubs: clubsView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, sim: simView, window: windowView, end: endView, summary: summaryView, final: summaryView }[S.phase];
   return takeover() + (v ? v() : "") + (S.phase !== "lobby" ? bottomPanels() : "");
 }
 function takeover() {
@@ -185,20 +192,19 @@ function homeView() {
 /* ---------- vestiário ---------- */
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
-  const st = S.settings, h = isHost(), dis = !h;
-  const lgs = Object.values(W.L).sort((a, b) => (a.conf + a.country).localeCompare(b.conf + b.country) || a.tier - b.tier);
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o código pros amigos: eles entram pelo site com o mesmo código." : "Você contra bots. Ajuste as regras e comece.", `<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${st.league ? esc(W.L[st.league].name) : "Liga sorteada"}</span>`) +
+  const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o código pros amigos: eles entram pelo site com o mesmo código." : "Você contra bots. Ajuste as regras e comece.", `<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  `<div class="card col lgcard"><div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>` +
   `<div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
       <label class="f">Modo${seg("mode", st.mode, [["one", "Uma temporada (ouro, prata e bronze)"], ["career", "Carreira (veteranos, auge e promessas)"]], dis)}</label>
       ${st.mode === "career" ? `<label class="f">Temporadas${seg("seasons", st.seasons, [[2, "2"], [3, "3"], [5, "5"], [10, "10"], [0, "Sem fim"]], dis)}</label>` : ""}
-      <label class="f">Liga<select data-set="league" ${dis ? "disabled" : ""}><option value="">Aleatória (sorteio)</option>${lgs.map(L => `<option value="${L.id}" ${st.league === L.id ? "selected" : ""}>${esc(L.country)}: ${esc(L.name)}${L.tier > 1 ? ` (${L.tier}ª div.)` : ""} · ${W.byLeague[L.id].length} clubes</option>`).join("")}</select></label>
       <div class="grid2"><label class="f">Clubes${seg("pick", st.pick, [["choose", "Cada um escolhe"], ["random", "Aleatório"]], dis)}</label>
       <label class="f">Orçamento${seg("budget", st.budget, [["club", "Depende do clube"], ["equal", "Igual para todos"]], dis)}</label>
       <label class="f">Tempo para decidir${seg("timer", st.timer, [[0, "Rápido"], [1, "Normal"], [2, "Com calma"]], dis)}</label>
       <label class="f">Janela no meio da temporada${seg("window", st.window ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
       <label class="f">Carta universal${seg("universal", st.universal ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label></div>
-      <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Presidencial não cumprida: ${st.mode === "career" ? "roleta do azar (multa de 5% a 20% do orçamento na temporada seguinte)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
+      <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. No mercado tem uma opção por presidente em cada rodada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Missão não cumprida: ${st.mode === "career" ? "roleta do azar (multas, perder jogador, ficar sem janela...)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
     </div>
     <div class="card col"><div class="row"><h3>Presidentes</h3><span class="spacer"></span>${h ? `<button class="btn sm" data-a="addbot">+ Bot</button>` : ""}</div>
       <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${esc((m.name[0] || "?").toUpperCase())}</span><span>${esc(m.name)}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
@@ -208,9 +214,10 @@ function lobbyView() {
 function clubsView() {
   const m = me(), L = W.L[S.lg];
   const clubs = W.byLeague[S.lg].map(c => ({ c, v: squadValue(S, c), s: teamStr(S, c) })).sort((a, b) => b.v - a.v);
-  return `<div class="sec"><h2>${esc(L.name)}</h2><span class="pill">${esc(L.country)}</span><span class="muted small">Escolha o seu clube</span>${dlEl(S.deadline)}</div>
-  <div class="row" style="margin-bottom:12px">${S.managers.map(x => `<span class="tagw" style="--c:${x.color}"><span class="dot"></span>${esc(x.name)}: ${x.club ? esc(W.C[x.club].short) : "escolhendo..."}</span>`).join("")}</div>
-  <div class="clubgrid">${clubs.map(({ c, v, s }) => { const t = S.managers.find(x => x.club === c); return `<div class="clubtile ${t ? "taken" : ""}" ${t ? `style="--c:${t.color}"` : ""}>${crest(c, "lg")}<b>${esc(W.C[c].name)}</b><div class="small muted">Força <b class="num" style="color:var(--gold);font-size:18px">${s.toFixed(1)}</b> · elenco ${money(v)}</div><div class="small muted">Orçamento ≈ ${money(Math.round(v * 0.32 / 5) * 5)} a ${money(Math.round(v * 0.58 / 5) * 5)}</div>${t ? mgrDot(S.managers.indexOf(t)) : m && !m.club ? `<button class="btn sm gold" data-a="club" data-c="${c}">Escolher</button>` : ""}</div>`; }).join("")}</div>`;
+  const humansLeft = S.managers.filter((x, i) => !x.club && !isBot(S, i)).length;
+  return banner(`${esc(L.country)} · escolha do clube`, esc(L.name), `Cada presidente escolhe um clube. ${humansLeft ? "Os bots escolhem depois que todos os jogadores escolherem." : "Agora é a vez dos bots."}`, dlEl(S.deadline), "var(--gold)") +
+  `<div class="row" style="margin-bottom:12px">${S.managers.map(x => `<span class="tagw" style="--c:${x.color}"><span class="dot"></span>${esc(x.name)}: ${x.club ? esc(W.C[x.club].short) : "escolhendo..."}</span>`).join("")}</div>
+  <div class="clubgrid">${clubs.map(({ c, v, s }) => { const t = S.managers.find(x => x.club === c); const col = (W.C[c].col || ["#334", "#ccd"]); return `<div class="clubtile ${t ? "taken" : ""}" style="--k1:${col[0]};--k2:${col[1] || col[0]};${t ? `--c:${t.color}` : ""}">${crest(c, "lg")}<b>${esc(W.C[c].name)}</b><div class="small muted">Força <b class="num" style="color:var(--gold);font-size:18px">${s.toFixed(1)}</b> · elenco ${money(v)}</div><div class="small muted">Orçamento ≈ ${money(Math.round(v * 0.32 / 5) * 5)} a ${money(Math.round(v * 0.58 / 5) * 5)}</div>${t ? mgrDot(S.managers.indexOf(t)) : m && !m.club ? `<button class="btn sm gold" data-a="club" data-c="${c}">Escolher</button>` : ""}</div>`; }).join("")}</div>`;
 }
 function budgetView() {
   const se = season(); const maxS = Math.max(...S.managers.map(m => teamStr(S, m.club)));
@@ -226,7 +233,10 @@ function budgetView() {
 }
 const KIND = { uni: ["Carta universal", "Vale para todo mundo nesta temporada.", "uni"], pres: ["Cartas presidenciais", "Metas da diretoria. Todo mundo vê.", "pres"], fin: ["Cartas financeiras", "Metade boas, metade ruins. Todo mundo vê.", "fin"], cor: ["Cartas coringa", "Secretas: só você vê a sua.", "cor"] };
 function presTxt(m, c) { if (c.uni) { const u = UNI[c.k.slice(4)]; return u ? u.txt : c.k; } const d = PRES[c.k]; return d ? d.txt(W.L[mLg(m)], S, m) : c.k; }
-function presFace(m, c) { return `<div class="face pres ${c.st || ""}"><b>${c.uni ? "Meta universal" : "Presidencial"}${c.st === "ok" ? ` <span class="ok">✓</span>` : c.st === "fail" ? ` <span class="bad">✗</span>` : ""}</b><div class="small">${esc(presTxt(m, c))}</div>${c.st === "fail" ? `<div class="small bad">Não cumprida</div>` : c.st === "ok" ? `<div class="small ok">Cumprida</div>` : PRES[c.k] && PRES[c.k].t === "fim" ? `<div class="small muted">Confere no fim da temporada</div>` : ""}</div>`; }
+function presFace(m, c) {
+  const [k, t] = presStatus(m, c);
+  return `<div class="face pres mission ${c.st || ""} ${k}"><div class="row" style="justify-content:space-between"><b>${c.uni ? "Meta universal" : "Missão da diretoria"}</b><span class="mst ${k}">${c.st === "ok" ? "✓ " : c.st === "fail" ? "✗ " : ""}${esc(t)}</span></div><div class="mtx">${esc(presTxt(m, c))}</div></div>`;
+}
 function drawView() {
   const d = S.draft, i = myIdx(), info = KIND[d.kind], my = d.turn === i, turnM = S.managers[d.turn];
   let deck = "";
@@ -240,8 +250,9 @@ function drawView() {
 }
 function myCards(i) {
   const m = S.managers[i], cs = m.cor.filter(c => !c.used);
-  return `<div class="sec"><h2>Suas cartas</h2></div><div class="cards">
-    ${m.pres.map(c => presFace(m, c)).join("")}
+  return `<div class="sec"><h2>Suas cartas</h2></div>
+    ${m.pres.length ? `<div class="grid2">${m.pres.map(c => presFace(m, c)).join("")}</div>` : ""}
+    <div class="cards" style="margin-top:12px">
     ${m.fin.map(f => `<div class="face fin ${f.amt < 0 ? "neg" : ""}"><b>Financeira</b><div class="small">${esc(f.t)}</div><div class="amt num">${f.amt >= 0 ? "+" : "−"}${money(Math.abs(f.amt))}</div></div>`).join("")}
     ${cs.map(c => `<div class="face cor"><b>${esc(COR[c.k].name)}</b><div class="small">${esc(COR[c.k].txt)}</div><div class="small muted">Quando: ${esc(COR[c.k].when)}</div></div>`).join("")}
     ${!m.pres.length && !m.fin.length && !cs.length ? `<div class="muted">Nenhuma carta ainda.</div>` : ""}</div>`;
@@ -250,12 +261,10 @@ function cardsBoard() {
   return `<div class="sec"><h2>Cartas na mesa</h2></div>
   ${S.uni ? `<div class="face uni" style="margin-bottom:12px"><b>Universal</b><div>${esc(UNI[S.uni].txt)}</div></div>` : ""}
   <div class="grid3">${S.managers.map((m, i) => `<div class="card col" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.team)}</b><span class="muted small">${esc(m.name)}</span><span class="spacer"></span><span class="num" style="font-size:22px;color:var(--gold)">${money(m.money)}</span></div>
-    ${m.pres.map(c => presFace(m, c)).join("") || `<div class="muted small">Sem presidencial ainda.</div>`}
+    ${m.pres.map(c => `<div class="mline ${c.st || ""}"><span>📋</span><span>${esc(presTxt(m, c))}</span>${c.st ? `<b class="${c.st === "ok" ? "ok" : "bad"}">${c.st === "ok" ? "✓" : "✗"}</b>` : ""}</div>`).join("") || `<div class="muted small">Sem missão ainda.</div>`}
     ${m.fin.map(f => `<div class="small">💰 ${esc(f.t)}: <b class="${f.amt >= 0 ? "ok" : "bad"}">${f.amt >= 0 ? "+" : "−"}${money(Math.abs(f.amt))}</b></div>`).join("")}
-    <div class="small muted">Coringas na mão: ${m.cor.filter(c => !c.used).length}${m.cor.some(c => c.used) ? ` · já usou: ${m.cor.filter(c => c.used).map(c => COR[c.k].name).join(", ")}` : ""}</div></div>`).join("")}</div>`;
+    <div class="small muted">Coringa na mão: ${m.cor.filter(c => !c.used).length}${m.cor.some(c => c.used) ? ` · já usou: ${m.cor.filter(c => c.used).map(c => COR[c.k].name).join(", ")}` : ""}</div></div>`).join("")}</div>`;
 }
-
-/* ---------- mercado ---------- */
 function marketView() {
   const mk = S.mk, i = myIdx(), m = me();
   const stTxt = { bench: "Reservas: vende ou fica?", pos: "Escolha da posição", sell: "Vender ou manter o titular", cat: "Veteranos, auge ou promessas? (secreto)", pick: "Escolha secreta", auction: "Leilão!", repick: "Segunda chance", result: "Resultado da rodada" }[mk.stage] || "";
@@ -263,7 +272,7 @@ function marketView() {
   const bar = `<div class="roundbar">${MARKET_POS.map(p => `<span class="${p === mk.pos && mk.stage !== "pos" ? "now" : done.includes(p) ? "done" : ""}">${p === "ZAG2" ? "ZAG 2" : p}</span>`).join("")}</div>`;
   const head = `<div class="sec"><h2>${mk.stage === "bench" ? "Pré-mercado" : `Rodada ${Math.max(1, mk.round)}/${MARKET_POS.length}`}</h2>${mk.pos && mk.stage !== "pos" ? `<span class="pill you">${esc(POS_NAME[realPos(mk.pos)])}${mk.pos === "ZAG2" ? " (2º)" : ""}</span>` : ""}<span class="muted small">${stTxt}</span>${mk.stage !== "auction" ? dlEl(mk.deadline) : ""}</div>${bar}`;
   const v = { bench: benchStage, pos: posStage, sell: sellStage, cat: catStage, pick: pickStage, auction: auctionStage, repick: repickStage, result: resultStage }[mk.stage];
-  return head + `<div class="side" style="margin-top:14px"><div class="col">${v ? v(i) : ""}${i >= 0 ? corPanel(i) : ""}</div><div class="col">${mgrPanel()}${i >= 0 ? `<div class="card col"><div class="row"><h3>Seu time</h3><span class="spacer"></span><span class="pill">média ${xiStats(S, m.club).avg.toFixed(1)}</span></div>${pitch(m.club, mk.buys[i].map(b => b.pid))}</div>` : ""}</div></div>`;
+  return head + `<div class="side" style="margin-top:14px"><div class="col">${v ? v(i) : ""}${i >= 0 ? corPanel(i) : ""}</div><div class="col">${i >= 0 ? missionsPanel(i) : ""}${mgrPanel()}${i >= 0 ? `<div class="card col"><div class="row"><h3>Seu time</h3><span class="spacer"></span><span class="pill">média ${xiStats(S, m.club).avg.toFixed(1)}</span></div>${pitch(m.club, mk.buys[i].map(b => b.pid))}</div>` : ""}</div></div>`;
 }
 function mgrPanel() {
   const mk = S.mk;
@@ -311,12 +320,14 @@ function sellStage(i) {
      ${forced && p ? "" : `<button class="btn green big" data-a="sell" data-v="0">${p ? "Manter" : "Seguir"}</button>`}
      <div class="col" style="gap:4px"><div class="muted small">Titulares dos outros:</div>${othersAt(i)}</div></div></div>${optionsPreview()}`;
 }
-function optionsPreview() { const mk = S.mk; return `<div class="sec" style="margin-top:8px"><h3>Opções desta rodada</h3><span class="muted small">A escolha abre depois que todos decidirem.</span></div>${mk.style === "cat" ? catColumns(-1) : `<div class="cards three">${mk.opts.map(o => fut(P(o.pid), o)).join("")}</div>`}`; }
+function optionsPreview() { const mk = S.mk; return `<div class="sec" style="margin-top:8px"><h3>Opções desta rodada</h3><span class="muted small">${mk.opts.length} opções. A escolha abre depois que todos decidirem.</span></div>${mk.style === "cat" ? catColumns(-1) : `<div class="cards three">${mk.opts.map(o => fut(P(o.pid), o)).join("")}</div>`}`; }
+/* ---------- calendário da temporada ---------- */
 function catColumns(i) {
   const mk = S.mk, m = i >= 0 ? S.managers[i] : null;
-  return `<div class="grid3">${Object.keys(CATS).map(c => { const os = mk.opts.filter(o => o.cat === c); const can = m && os.some(o => o.price <= m.money); return `<div class="catcol ${c}"><h3>${CATS[c]}</h3>${os.length ? os.map(o => miniP(P(o.pid), `<div class="small num" style="font-size:15px">${money(o.price)}</div>`)).join("") : `<div class="muted small">Sem opção que melhore os times nesta posição.</div>`}
-    ${i >= 0 && mk.stage === "cat" && mk.cats[i] === undefined && mk.blocked[i] == null ? `<button class="btn ${can ? "gold" : ""}" data-a="cat" data-c="${c}" ${os.length && can ? "" : "disabled"}>${!os.length ? "Sem opções" : can ? `Ir em ${CATS[c]}` : "Sem dinheiro"}</button>` : ""}</div>`; }).join("")}</div>`;
+  return `<div class="grid3">${Object.keys(CATS).map(c => { const os = mk.opts.filter(o => o.cat === c); const can = m && os.some(o => o.price <= m.money); return `<div class="catcol ${c}"><h3>${CATS[c]} <span class="muted small">${os.length} opções</span></h3>${os.map(o => miniP(P(o.pid), `<div class="small num" style="font-size:15px">${money(o.price)}</div>`) + marksHTML(o, true)).join("")}
+    ${i >= 0 && mk.stage === "cat" && mk.cats[i] === undefined && mk.blocked[i] == null ? `<button class="btn ${can ? "gold" : ""}" data-a="cat" data-c="${c}" ${os.length && can ? "" : "disabled"}>${can ? `Ir em ${CATS[c]}` : "Sem dinheiro"}</button>` : ""}</div>`; }).join("")}</div>`;
 }
+// presidencial: missão da diretoria, com progresso
 function catStage(i) {
   const mk = S.mk;
   const spy = i >= 0 && mk.spy[i] != null ? `<div class="flash">Espião: ${esc(S.managers[mk.spy[i]].name)} ${mk.cats[mk.spy[i]] === undefined ? "ainda não escolheu" : mk.cats[mk.spy[i]] ? `vai em ${CATS[mk.cats[mk.spy[i]]]}` : "não vai ao mercado"}.</div>` : "";
@@ -402,8 +413,8 @@ function mktEndView() {
     <div class="row"><span class="pill">Média ${x.avg.toFixed(1)}</span><span class="pill">${mk.buys[i].length} ${plural(mk.buys[i].length, "contratação", "contratações")}</span><span class="pill">gastou ${money(mk.buys[i].reduce((s, b) => s + b.price, 0))}</span><span class="pill">sobrou ${money(m.money)}</span></div>
     ${pitch(m.club, mk.buys[i].map(b => b.pid))}
     ${m.pres.map(c => presFace(m, c)).join("")}
-    ${f && !career(S) ? `<div class="warn small">Crise com a diretoria: −${m.pen} de força nesta temporada.</div>` : f ? `<div class="warn small">${f} ${plural(f, "carta não cumprida", "cartas não cumpridas")}: roleta do azar no fim da temporada.</div>` : ""}`); }).join("")}</div>
-  ${readyBar("Simular a 1ª metade da temporada")}`;
+    ${f && !career(S) ? `<div class="warn small">Crise com a diretoria: −${m.pen} de força nesta temporada.</div>` : f ? `<div class="warn small">${f} ${plural(f, "missão não cumprida", "missões não cumpridas")}: roleta do azar no fim da temporada.</div>` : ""}`); }).join("")}</div>
+  ${readyBar("Abrir o calendário da temporada")}`;
 }
 function myLeagues() { return [...new Set(S.managers.map(m => mLg(m)))]; }
 function tableHTML(c, opt) {
@@ -441,18 +452,20 @@ function windowView() {
 }
 function endView() {
   const se = season(), lgs = myLeagues();
-  return banner(`${seasonLabel()} · apito final`, "Fim da temporada", "Classificação final, títulos, cartas presidenciais e os campeões do mundo todo.", dlEl(S.deadline), "var(--gold)") +
+  return banner(`${seasonLabel()} · apito final`, "Fim da temporada", "Quem ganhou cada competição, os prêmios individuais e como ficou cada presidente.", dlEl(S.deadline), "var(--gold)") +
+  `<div class="sec"><h2>Campeões da temporada</h2></div>${champsGrid(false)}` + awardsBox() +
   lgs.map(lg => { const c = se.comps[lg], key = "e" + se.n + lg, n = c.table.length, done = (UI.reveal[key] || 0) >= n; return `${done ? headlines(lg, false) : ""}<div class="card col" style="margin-top:12px"><h3 style="font-size:28px">${esc(c.name)} · classificação final</h3>${revealCtl(key, n)}${tableHTML(c, { reveal: UI.reveal[key] || 0 })}</div>${done ? scorersBox(lg) : ""}`; }).join("") +
-  `<div class="sec"><h2>Títulos e cartas</h2></div>
+  `<div class="sec"><h2>Títulos e missões</h2></div>
   <div class="grid3">${S.managers.map((m, i) => { const sp = m.sp || { det: [], p: 0 }; return clubCard(m, i, `
     <div class="row">${se.titles.filter(t => t.cid === m.club).map(t => `<span class="trophy">🏆 ${esc(t.name)}</span>`).join("") || `<span class="muted small">Sem títulos.</span>`}</div>
     ${Object.entries(se.reach[m.club] || {}).filter(([k]) => !W.L[k]).map(([k, v]) => `<div class="small">${esc(compName(k))}: <b>${esc(v[0])}</b></div>`).join("")}
     ${m.pres.map(c => presFace(m, c)).join("")}
     <div class="small">${sp.det.map(([t, v]) => `${esc(t)} <b class="${v >= 0 ? "ok" : "bad"}">${v >= 0 ? "+" : ""}${v}</b>`).join(" · ")}</div>
     <div class="row"><span class="muted small">Pontos da temporada</span><span class="big-n num" style="font-size:40px">${sp.p}</span></div>`); }).join("")}</div>
-  <div class="sec"><h2>Campeões pelo mundo</h2></div>${worldChamps()}
-  ${readyBar(career(S) && !(S.settings.seasons && se.n >= S.settings.seasons) ? "Ver o resumo" : "Ver o resultado final")}`;
+  <div class="sec"><h2>Todos os campeões pelo mundo</h2></div>${worldChamps()}
+  ${readyBar(career(S) && !(S.settings.seasons && se.n >= S.settings.seasons) ? "Ver o resumo e a roleta" : "Ver o resultado final")}`;
 }
+const ROL_SHORT = { m5: "−5%", livre: "UFA!", m10: "−10%", craque: "CRAQUE", m15: "−15%", forca: "−2 FORÇA", m20: "−20%", semjan: "S/ JANELA", torcida: "TORCIDA", m30: "−30%", base: "JOIA", dupla: "2× −5%" };
 function worldChamps() {
   const se = season(); const list = Object.values(se.comps).filter(c => c.champ && !c.hide && (c.kind !== "league" || W.L[c.id].tier === 1));
   const order = { inter: 0, cont: 1, league: 2, super: 3, cup: 4 }; list.sort((a, b) => order[a.id === "inter" ? "inter" : a.kind] - order[b.id === "inter" ? "inter" : b.kind]);
@@ -462,18 +475,18 @@ function summaryView() {
   const fin = S.phase === "final", rk = S.managers.slice().sort((a, b) => b.pts - a.pts);
   const pod = [rk[1], rk[0], rk[2]].map((m, k) => m ? `<div class="p${[2, 1, 3][k]}" style="--c:${m.color}"><span class="big-n num">${[2, 1, 3][k]}º</span>${crest(m.club, "xl")}<b style="font:900 24px var(--display);color:${m.color}">${esc(m.name)}</b><span class="small muted">${esc(m.team)}</span><span class="num" style="font-size:30px">${m.pts} pts</span>${m.titles.length ? `<span class="trophy">🏆 ${m.titles.length}</span>` : ""}</div>` : "<div></div>").join("");
   const roleta = !fin && S.managers.some(m => m.roleta && m.roleta.length);
-  return banner(fin ? "Acabou!" : "Resumo", fin ? "Resultado final" : `Depois de ${S.hist.length} ${plural(S.hist.length, "temporada", "temporadas")}`, "Ranking da resenha: títulos, posição na liga e cartas presidenciais.", "", "var(--gold)") + `
+  return banner(fin ? "Acabou!" : "Resumo", fin ? "Resultado final" : `Depois de ${S.hist.length} ${plural(S.hist.length, "temporada", "temporadas")}`, "Ranking da resenha: títulos, posição na liga, prêmios e missões da diretoria.", "", "var(--gold)") + `
+  ${roleta ? `<div class="sec"><h2>Roleta do azar</h2><span class="muted small">Cada missão não cumprida gira a roleta. O castigo vale para a próxima temporada.</span></div><div class="grid3">${S.managers.filter(m => m.roleta && m.roleta.length).map(m => `<div class="card col roleta" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.name)}</b><span class="muted small">${m.roleta.length} ${plural(m.roleta.length, "giro", "giros")}</span></div>${m.roleta.map((x, k) => roletaWheel(x, S.season.n + ":" + S.managers.indexOf(m) + ":" + k)).join("")}</div>`).join("")}</div>` : ""}
   <div class="podium">${pod}</div>
-  ${roleta ? `<div class="sec"><h2>Roleta do azar</h2><span class="muted small">Carta presidencial não cumprida vira multa na próxima temporada.</span></div><div class="grid3">${S.managers.filter(m => m.roleta && m.roleta.length).map(m => `<div class="card col" style="border-top:4px solid ${m.color}"><b>${esc(m.name)}</b>${m.roleta.map(x => `<span class="wheel num">−${money(x)}</span>`).join("")}</div>`).join("")}</div>` : ""}
   ${rk.length > 3 ? `<div class="card col" style="margin-top:12px">${rk.slice(3).map((m, k) => `<div class="row" style="justify-content:space-between"><span class="row"><b class="num" style="font-size:22px">${k + 4}º</b>${crest(m.club)}<b style="color:${m.color}">${esc(m.name)}</b></span><b class="num" style="font-size:22px">${m.pts}</b></div>`).join("")}</div>` : ""}
-  <p class="muted small">Pontos: liga 10, Champions 15, Libertadores 12, Intercontinental 10, outras continentais 6 a 8, copa nacional 5, supercopa 2 ou 3, posição na liga até 7, presidencial cumprida +2 e não cumprida −2.</p>
+  <p class="muted small">Pontos: liga 10, Champions 15, Libertadores 12, Intercontinental 10, outras continentais 6 a 8, copa nacional 5, supercopa 2 ou 3, posição na liga até 7, prêmio individual +1, missão cumprida +2 e não cumprida −2.</p>
   <div class="sec"><h2>Títulos</h2></div><div class="grid3">${S.managers.map(m => `<div class="card col" style="border-top:4px solid ${m.color}"><b>${esc(m.name)}</b>${m.titles.map(t => `<span class="trophy">🏆 ${esc(t.name)} ${t.y}/${String(t.y + 1).slice(2)}</span>`).join("") || `<span class="muted small">Nenhum ainda.</span>`}</div>`).join("")}</div>
   <div class="sec"><h2>Temporada a temporada</h2></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Temporada</th>${S.managers.map(m => `<th style="color:${m.color}">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>${S.hist.map(h => `<tr><td>${h.year}/${String(h.year + 1).slice(2)}</td>${h.mg.map(x => `<td class="small">${x.pos ? `${x.pos}º ${esc(W.L[x.lg] ? W.L[x.lg].name : "")}` : ""}${x.titles.length ? `<br>🏆 ${x.titles.map(esc).join(", ")}` : ""}<br><span class="muted">${x.p} pts</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
   ${fin ? (isHost() ? `<div class="row" style="margin-top:14px"><button class="btn gold big" data-a="relobby">Jogar de novo (mesma sala)</button></div>` : "") : readyBar("Próxima temporada")}`;
 }
-
-/* ---------- abas de baixo ---------- */
+/* ---------- escolha da liga ---------- */
+const REG = [["UEFA", "Europa"], ["CONMEBOL", "América do Sul"], ["CONCACAF", "América do Norte"], ["AFC", "Ásia e Oceania"], ["", "Outras"]];
 function bottomPanels() {
   const se = season(); if (!se) return `<div class="grid2" style="margin-top:18px">${logBox()}${chatBox()}</div>`;
   const tabs = [["time", "Elencos"], ["tab", "Tabelas"], ["comp", "Copas e continentais"], ["jogos", "Jogos"], ["art", "Artilharia"], ["log", "Narração e chat"]];
@@ -511,7 +524,11 @@ function compsTab() {
   if (c.ko && c.ko.length) v += `<h3 style="margin:12px 0 8px">Mata-mata</h3><div class="ko">${c.ko.map(rd => `<div class="rd"><b>${esc(rd.n)}</b>${rd.ties.map(tieHTML).join("")}</div>`).join("")}</div>`;
   return `<div class="tabs">${list.map(k => `<button class="${k === cur ? "on" : ""}" data-a="comp" data-k="${k}">${esc(se.comps[k].name)}</button>`).join("")}</div>${v}`;
 }
-function tieHTML(t) { const sc = t.r.map(r => `${r.h === t.a ? r.gh + "-" + r.ga : r.ga + "-" + r.gh}${r.p ? ` (pên. ${r.h === t.a ? r.p[0] + "-" + r.p[1] : r.p[1] + "-" + r.p[0]})` : r.et ? " (prorr.)" : ""}`).join(" / "); return `<div class="tie"><span class="${t.w === t.a ? "w" : "l"}">${clubTag(t.a, { short: true, noMgr: true })}</span><span class="${t.w === t.b ? "w" : "l"}">${clubTag(t.b, { short: true, noMgr: true })}</span><span class="muted small num">${sc}</span></div>`; }
+function tieHTML(t) {
+  const sc = t.r.map(r => `${r.h === t.a ? r.gh + "-" + r.ga : r.ga + "-" + r.gh}`).join(" / "), last = t.r[t.r.length - 1];
+  const ex = last.p ? `pên. ${last.h === t.a ? last.p[0] + "-" + last.p[1] : last.p[1] + "-" + last.p[0]}` : last.et ? "prorr." : "";
+  return `<div class="tie2"><span class="t ${t.w === t.a ? "w" : "l"}">${clubTag(t.a, { short: true, noMgr: true })}</span><span class="sc num">${sc}${ex ? `<small>${ex}</small>` : ""}</span><span class="t r ${t.w === t.b ? "w" : "l"}">${clubTag(t.b, { short: true, noMgr: true })}</span></div>`;
+}
 function fixturesTab() {
   const se = season(); const cid = UI.fichaClub || (me() ? me().club : S.managers[0].club); const fx = (se.fx && se.fx[cid]) || [];
   return clubBtns(cid) + (fx.length ? `<div class="scroll"><table class="tbl"><tbody>${fx.map(r => { const home = r.h === cid, gf = home ? r.gh : r.ga, ga = home ? r.ga : r.gh, res = r.p ? ((home ? r.p[0] > r.p[1] : r.p[1] > r.p[0]) ? "V" : "D") : gf > ga ? "V" : gf < ga ? "D" : "E"; const sc = (home ? r.sh : r.sa) || []; return `<tr><td class="small muted">${esc(compName(r.c))}<br>${esc(r.r)}</td><td class="small">${home ? "casa" : "fora"}</td><td>${clubTag(home ? r.a : r.h, { short: true })}</td><td class="num" style="font-size:22px;color:${res === "V" ? "var(--pitch)" : res === "D" ? "var(--red)" : "var(--ink)"}">${gf}-${ga}${r.p ? `<span class="small"> (${home ? r.p[0] : r.p[1]}-${home ? r.p[1] : r.p[0]} pên.)</span>` : ""}</td><td class="small muted">${sc.map(id => P(id) ? esc(P(id).n.split(" ").slice(-1)[0]) : "").join(", ")}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="muted">Sem jogos ainda.</p>`);
@@ -568,6 +585,10 @@ document.addEventListener("click", e => {
     case "revall": UI.reveal[d.k] = +d.n; render(); break;
     case "chat": { const inp = $("#chatin"); const t = inp.value.trim(); if (t) { act({ t: "chat", txt: t }); inp.value = ""; } break; }
     case "relobby": act({ t: "relobby" }); break;
+    case "simto": act({ t: "simto", to: +d.k }); break;
+    case "lgopen": UI.lgOpen = !UI.lgOpen; render(); break;
+    case "lgreg": UI.lgReg = d.k; render(); break;
+    case "setlg": act({ t: "settings", v: { league: d.k } }); UI.lgOpen = false; break;
   }
 });
 document.addEventListener("change", e => {
@@ -576,6 +597,7 @@ document.addEventListener("change", e => {
   if (el.dataset.a === "lgsel") { UI.lg = el.value; render(); }
   if (el.dataset.flag) { UI.flags[el.dataset.flag] = el.checked; render(); }
 });
+document.addEventListener("input", e => { if (e.target.id === "lgq") { UI.lgQ = e.target.value; render(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "chatin") { const t = e.target.value.trim(); if (t) { act({ t: "chat", txt: t }); e.target.value = ""; } } });
 window.addEventListener("pagehide", () => srvSend({ t: "bye" }));
 
@@ -608,6 +630,120 @@ function headlines(lg, half) {
 function scorersBox(lg) {
   const top = ((season().top || {})[lg] || []).slice(0, 8); if (!top.length) return "";
   return `<div class="sec"><h3>Artilheiros</h3></div><div class="scorers">${top.map(([pid, g, c]) => { const p = P(pid); return p ? `<div class="scorer">${photo(p, "")}<div><div class="small" style="font-weight:700">${esc(p.n)}</div><div class="row" style="gap:6px">${crest(c)}<b>${g}</b></div></div></div>` : ""; }).join("")}</div>`;
+}
+function marksHTML(o, compact) {
+  const i = myIdx(); if (i < 0 || !S.mk || !o || !["market", "window"].includes(S.phase)) return "";
+  const mk = cardMarks(S, i, o); if (!mk.length) return "";
+  return `<div class="cmarks">${mk.map(x => `<span class="cmark ${x.good ? "good" : "bad"}" title="${x.good ? "Ajuda a cumprir" : "Quebra"} sua carta presidencial">${x.good ? "✓" : "✗"} ${compact ? "" : x.good ? "Sua carta: " : "Quebra carta: "}${esc(x.t)}</span>`).join("")}</div>`;
+}
+function presStatus(m, c) {
+  const i = S.managers.indexOf(m);
+  if (c.st === "ok") return ["ok", "Cumprida"]; if (c.st === "fail") return ["fail", "Não cumprida"];
+  if (c.uni) return ["", "Confere no fim do mercado"];
+  const d = PRES[c.k]; if (!d) return ["", ""];
+  if (d.t === "fim") return ["wait", "Confere no fim da temporada"];
+  let ctx; try { ctx = cardCtx(S, i, c); } catch (e) { return ["wait", "Em andamento"]; }
+  if (PF[c.k] && PNEED[c.k] > 1) { const n = ctx.buys.filter(b => { try { return PF[c.k](P(b.pid), Object.assign({}, ctx, { pos: b.slot }), b); } catch (e) { return false; } }).length; return [n >= PNEED[c.k] ? "good" : "wait", `${Math.min(n, PNEED[c.k])}/${PNEED[c.k]} no mercado`]; }
+  let ok = false; try { ok = !!d.ok(ctx); } catch (e) { }
+  if (d.live) return [ok ? "good" : "fail", ok ? "Valendo: não pode quebrar até o fim do mercado" : "Quebrada"];
+  return [ok ? "good" : "wait", ok ? "Já está cumprindo" : "Ainda falta"];
+}
+function missionsPanel(i) {
+  const m = S.managers[i]; if (!m || !m.pres.length) return "";
+  return `<div class="card col missions"><div class="row"><h3>Suas missões</h3><span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div>${m.pres.map(c => presFace(m, c)).join("")}</div>`;
+}
+function calStrip() {
+  const se = season(), st = se.step || 0, h = isHost() && S.phase === "sim";
+  return `<div class="calstrip">${CAL.map((mo, k) => `<button class="cal ${k < st ? "done" : k === st ? "next" : ""} ${CAL_STOP[k] ? "stop" : ""}" ${h && k >= st ? `data-a="simto" data-k="${k}"` : "disabled"}><b>${mo}</b><span>${esc(CAL_WHAT[k])}</span><i>${k < st ? "✓ jogado" : k === st ? "próximo" : CAL_STOP[k] ? "⏸ para aqui" : ""}</i></button>`).join("")}</div>`;
+}
+function lastRes(cid, n) {
+  const fx = (season().fx || {})[cid] || []; return fx.slice(-n).map(r => { const home = r.h === cid, gf = home ? r.gh : r.ga, ga = home ? r.ga : r.gh; const res = r.p ? ((home ? r.p[0] > r.p[1] : r.p[1] > r.p[0]) ? "V" : "D") : gf > ga ? "V" : gf < ga ? "D" : "E"; return `<span class="res ${res}" title="${esc(compName(r.c))} · ${esc(r.r)}: ${esc(W.C[home ? r.a : r.h].short)}">${gf}-${ga}</span>`; }).join("");
+}
+function clubSeasonCard(m, i) {
+  const se = season(), lg = mLg(m), c = se.comps[lg], t = c ? sortTable(c.table) : [], pos = t.findIndex(r => r[0] === m.club) + 1;
+  const rows = compsOf(S, m.club).filter(x => x.kind !== "league").map(x => {
+    const R = (se.reach[m.club] || {})[x.id]; const alive = contAlive(x, m.club);
+    const nx = x.next && x.next.pairs.find(p => p.includes(m.club)); const opp = nx && (nx[0] === m.club ? nx[1] : nx[0]);
+    let st = x.champ === m.club ? `<b class="ok">🏆 Campeão!</b>` : !alive ? `<span class="bad">Eliminado${R ? " · " + esc(R[0]) : ""}</span>` : opp ? `Próximo (${esc(x.next.n)}): ${clubTag(opp, { short: true, noMgr: true })}` : x.wait && x.wait.includes(m.club) ? "Top 8: direto nas oitavas" : (x.kind === "cont" && !x.drawn) ? "Espera o sorteio (setembro)" : R ? esc(R[0]) : "Na disputa";
+    if (x.kind === "cont" && alive && !x.next && !x.champ && (x.table || x.groups || x.zones)) { const tb = x.table || (x.groups && x.groups.find(g => g.some(r => r[0] === m.club))) || (x.zones && (x.zones.find(z => z.teams.includes(m.club)) || {}).table); if (tb) { const k = tb.findIndex(r => r[0] === m.club) + 1; if (k) st = `${k}º na ${x.groups ? "chave" : "fase de liga"} · ${pts(tb[k - 1])} pts`; } }
+    return `<div class="crow"><span class="small muted">${esc(x.name)}</span><span class="small">${st}</span></div>`;
+  }).join("");
+  return clubCard(m, i, `<div class="row" style="justify-content:space-between"><span><b class="num" style="font-size:34px">${pos || "–"}º</b> <span class="muted small">na ${esc(c ? c.name : "")}${c ? ` · ${pts(t[pos - 1] || [0, 0, 0, 0])} pts · ${c.rd}/${c.nr} rodadas` : ""}</span></span></div><div class="row" style="gap:4px">${lastRes(m.club, 6)}</div>${rows}`);
+}
+function compPanel(c) {
+  const se = season(), st = se.step || 0, hum = t => S.managers.some(m => m.club === t);
+  let v = "";
+  if (c.champ) v += `<div class="champline">🏆 Campeão: ${clubTag(c.champ)}</div>`;
+  const last = (c.ko || []).filter(rd => rd.m === st - 1 || (rd.m == null && st >= 9));
+  if (last.length) v += last.map(rd => `<div class="small muted" style="margin-top:6px">${esc(rd.n)} · resultados</div><div class="ko1">${rd.ties.filter(t => c.kind !== "cup" || hum(t.a) || hum(t.b) || rd.ties.length <= 8).map(tieHTML).join("")}</div>`).join("");
+  if (c.next) { const ps = c.next.pairs.filter(p => c.kind !== "cup" || c.next.pairs.length <= 8 || hum(p[0]) || hum(p[1])); v += `<div class="drawbox"><div class="kick">🎲 Sorteio · ${esc(c.next.n)}${c.wait ? " (os 8 primeiros esperam nas oitavas)" : ""}</div><div class="pairs">${ps.map(p => `<div class="pair ${hum(p[0]) || hum(p[1]) ? "hum" : ""}">${clubTag(p[0], { short: true, noMgr: true })}<span>x</span>${clubTag(p[1], { short: true, noMgr: true })}</div>`).join("")}</div></div>`; }
+  if (!c.next && !c.champ && st === 2 && c.kind === "cont") v += `<div class="small muted">Fase de liga/grupos sorteada. Veja na aba Copas.</div>`;
+  if (c.kind === "cont" && !c.next && !c.champ && (c.groups || c.zones || c.table) && st >= 2 && st <= 4) {
+    if (c.groups) v += `<div class="grid2">${c.groups.map((g, k) => g.some(r => hum(r[0])) || c.id === "lib" && k < 2 ? `<div><div class="small muted">Grupo ${"ABCDEFGH"[k]}</div>${tableHTML({ table: g }, { rows: g, h: 220 })}</div>` : "").join("")}</div>`;
+    else if (c.zones) v += c.zones.filter(z => z.teams.some(hum)).map(z => tableHTML({ table: z.table }, { rows: z.table, h: 260 })).join("");
+    else v += tableHTML(c, { rows: c.table.filter((r, k) => k < 8 || hum(r[0])), h: 300 });
+  }
+  if (st === 2 && c.kind === "cont" && c.groups && !v.includes("Grupo")) v += `<div class="grid2">${c.groups.map((g, k) => `<div class="small"><b>Grupo ${"ABCDEFGH"[k]}:</b> ${g.map(r => esc(W.C[r[0]].short)).join(", ")}</div>`).join("")}</div>`;
+  if (!v) return "";
+  return `<div class="card col comp-${c.kind}"><div class="row"><h3>${esc(c.name)}</h3>${c.country ? `<span class="pill">${esc(c.country)}</span>` : ""}</div>${v}</div>`;
+}
+function champsGrid(full) {
+  const se = season(), lgs = myLeagues(), countries = new Set(lgs.map(l => W.L[l].country)), BIG = ["GB1", "ES1", "IT1", "L1", "FR1", "BRA1", "ARG1", "PO1"];
+  const list = Object.values(se.comps).filter(c => c.champ && !c.hide && (full ? (c.kind !== "league" || W.L[c.id].tier === 1) : (c.kind === "cont" || c.id === "inter" || ["usc", "rec"].includes(c.id) || lgs.includes(c.id) || ((c.kind === "cup" || c.kind === "super") && countries.has(c.country || (c.teams && W.C[c.teams[0]] && W.L[W.C[c.teams[0]].lg].country))) || BIG.includes(c.id))));
+  const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : lgs.includes(c.id) || (c.kind === "cup" && countries.has(c.country)) ? 2 : c.kind === "super" ? 3 : c.kind === "league" ? 4 : 5;
+  list.sort((a, b) => ord(a) - ord(b));
+  if (!list.length) return `<p class="muted">Nenhum campeão ainda. Os primeiros saem em agosto (supercopas).</p>`;
+  return `<div class="champs">${list.map(c => { const m = S.managers.find(x => x.club === c.champ); return `<div class="champ ${m ? "hum" : ""}" ${m ? `style="--c:${m.color}"` : ""}><span class="cupi">🏆</span><small>${esc(c.name)}${c.kind === "league" || c.kind === "cup" ? ` · ${esc(c.country || W.L[c.lg].country)}` : ""}</small>${crest(c.champ, "lg")}<b>${esc(W.C[c.champ].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}</div>`; }).join("")}</div>`;
+}
+function awardsBox() {
+  const A = season().awards || []; if (!A.length) return "";
+  return `<div class="sec"><h2>Prêmios individuais</h2><span class="muted small">Jogador premiado no seu time vale +1 ponto.</span></div><div class="awards">${A.map(a => { const p = P(a.pid); if (!p) return ""; const m = S.managers.find(x => x.club === a.c); return `<div class="award ${m ? "hum" : ""}" ${m ? `style="--c:${m.color}"` : ""}>${photo(p, "aph")}<div><small>${esc(a.n)}</small><b>${esc(p.n)}</b><div class="row small" style="gap:6px">${crest(a.c)} ${esc(W.C[a.c] ? W.C[a.c].short : "")}</div><div class="small muted">${esc(a.v)}</div>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)} +1</span>` : ""}</div></div>`; }).join("")}</div>`;
+}
+function simView() {
+  const se = season(), st = se.step || 0, lgs = myLeagues();
+  const comps = []; const seen = new Set();
+  S.managers.forEach(m => compsOf(S, m.club).forEach(c => { if (c.kind !== "league" && !seen.has(c.id)) { seen.add(c.id); comps.push(c); } }));
+  ["ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
+  Object.values(se.comps).filter(c => c.kind === "super" && !c.hide && !seen.has(c.id) && st === 1).forEach(c => comps.push(c));
+  const panels = comps.map(compPanel).filter(Boolean).join("");
+  return banner(`${seasonLabel()} · calendário`, st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`, st < CAL.length ? `Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${isHost() ? " Clique num mês do calendário para simular até ele: o jogo para sozinho nos sorteios e em cada fase do mata-mata." : ""}` : "", dlEl(S.deadline), "var(--pitch)") +
+  calStrip() + readyBar(st < CAL.length ? `Simular ${CAL[st]}` : "Continuar") +
+  `<div class="sec"><h2>Seus clubes</h2></div><div class="grid3">${S.managers.map((m, i) => clubSeasonCard(m, i)).join("")}</div>` +
+  (panels ? `<div class="sec"><h2>Copas: sorteios e confrontos</h2></div><div class="grid2">${panels}</div>` : "") +
+  lgs.map(lg => { const c = se.comps[lg]; return c && c.rd ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd} de ${c.nr} rodadas</span></div>${tableHTML(c, { h: 460 })}` : ""; }).join("") +
+  `<div class="sec"><h2>Campeões da temporada até agora</h2></div>${champsGrid(false)}`;
+}
+function roletaWheel(x, key) {
+  const n = ROLETA.length, seg = 360 / n, R = 100, C = 110;
+  UI.spun = UI.spun || {}; if (!UI.spun[key]) UI.spun[key] = Date.now();
+  const el = Date.now() - UI.spun[key], rot = 360 * 6 - (x.i * seg + seg / 2);
+  const pt = (a, r) => { const t = (a - 90) * Math.PI / 180; return [C + r * Math.cos(t), C + r * Math.sin(t)]; };
+  const segs = ROLETA.map((r, k) => { const [x0, y0] = pt(k * seg, R), [x1, y1] = pt((k + 1) * seg, R); const mid = k * seg + seg / 2, [tx, ty] = pt(mid, R * 0.62); const col = r.k === "livre" ? "#19c37d" : r.f ? (k % 2 ? "#b3263a" : "#d8344b") : (k % 2 ? "#3b2a6b" : "#5a3fa0"); return `<path d="M${C} ${C} L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${col}" stroke="#0b1220" stroke-width="1.5"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" transform="rotate(${mid} ${tx.toFixed(1)} ${ty.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="800" fill="#fff">${esc(ROL_SHORT[r.k] || r.k)}</text>`; }).join("");
+  return `<div class="wheelbox"><svg viewBox="0 0 220 220" class="wheel" style="--rot:${rot}deg;animation-delay:-${Math.min(el, 5000)}ms">${segs}<circle cx="${C}" cy="${C}" r="16" fill="#0b1220" stroke="#f7c948" stroke-width="3"/></svg><span class="pointer"></span>
+    <div class="wres" style="animation-delay:${Math.max(0, 4300 - el)}ms"><b>${esc(x.t)}</b>${x.amt ? `<span class="num bad">−${money(x.amt)}</span>` : ""}</div></div>`;
+}
+function lgInfo(id) {
+  lgInfo.c = lgInfo.c || {}; if (lgInfo.c[id]) return lgInfo.c[id];
+  const cl = W.byLeague[id].map(c => [c, clubLevel(S, c)]).sort((a, b) => b[1] - a[1]);
+  return (lgInfo.c[id] = { avg: cl.reduce((s, x) => s + x[1], 0) / Math.max(1, cl.length), top: cl.slice(0, 3).map(x => x[0]), n: cl.length });
+}
+function lgTile(L, on, dis) {
+  const inf = lgInfo(L.id), stars = Math.max(1, Math.min(5, Math.round((inf.avg - 62) / 3.6)));
+  return `<button class="lgtile ${on ? "on" : ""}" ${dis ? "disabled" : `data-a="setlg" data-k="${L.id}"`}><div class="row" style="gap:8px">${flag(L.country)}<span class="small muted">${esc(L.country)}${L.tier > 1 ? ` · ${L.tier}ª divisão` : ""}</span></div><b>${esc(L.name)}</b><div class="crests">${inf.top.map(c => crest(c)).join("")}</div><div class="row small" style="justify-content:space-between"><span>${inf.n} clubes</span><span class="lgstars">${"★".repeat(stars)}<i>${"★".repeat(5 - stars)}</i></span></div></button>`;
+}
+function leaguePicker(dis) {
+  const reg = UI.lgReg != null ? UI.lgReg : "UEFA", q = (UI.lgQ || "").toLowerCase();
+  const L = Object.values(W.L).filter(L => (reg === "*" || (reg === "" ? !REG.some(r => r[0] && r[0] === L.conf) : L.conf === reg)) && (!q || (L.name + " " + L.country).toLowerCase().includes(q))).sort((a, b) => a.tier - b.tier || lgInfo(b.id).avg - lgInfo(a.id).avg);
+  const st = S.settings;
+  return `<div class="lgpick"><div class="row"><div class="tabs" style="margin:0">${REG.map(([k, t]) => `<button class="${reg === k ? "on" : ""}" data-a="lgreg" data-k="${k}">${t}</button>`).join("")}<button class="${reg === "*" ? "on" : ""}" data-a="lgreg" data-k="*">Todas</button></div><input type="text" id="lgq" placeholder="Buscar liga ou país" value="${esc(UI.lgQ || "")}" style="max-width:220px"></div>
+    <div class="lggrid"><button class="lgtile rnd ${!st.league ? "on" : ""}" ${dis ? "disabled" : `data-a="setlg" data-k=""`}><b>🎲 Sorteio</b><span class="small muted">Uma das grandes ligas, sorteada na hora de começar.</span></button>${L.map(x => lgTile(x, st.league === x.id, dis)).join("")}</div></div>`;
+}
+function contAlive(x, cid) {
+  if (x.champ) return x.champ === cid;
+  if (x.kind === "cup") return (x.alive || []).includes(cid);
+  if (x.next) return x.next.pairs.some(p => p.includes(cid)) || (x.wait || []).includes(cid);
+  if ((x.ko || []).length) return false;
+  return true;
 }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }

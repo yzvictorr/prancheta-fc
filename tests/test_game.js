@@ -11,7 +11,7 @@ let guard = 0, lastPh = '';
 const t0 = Date.now();
 while (!['final'].includes(S.phase) && guard++ < 200000) {
   t += 500;
-  if (['budget', 'mktend', 'half', 'end', 'summary'].includes(S.phase)) E.applyAction(S, { t: 'next' }, 0, true, t);
+  if (['budget', 'mktend', 'half', 'end', 'summary', 'sim'].includes(S.phase)) E.applyAction(S, { t: 'next' }, 0, true, t);
   else E.gameTick(S, t);
   if (S.phase !== lastPh) { lastPh = S.phase; }
   if (S.phase === 'summary') { /* career */ }
@@ -22,3 +22,5 @@ S.managers.forEach(m => console.log(m.name, m.team, 'dinheiro', m.money, 'pts', 
 console.log('tamanho do estado', JSON.stringify(S).length);
 const se = S.season; console.log('comps', Object.keys(se.comps).length, 'campeão UCL', se.comps.ucl && E.W.C[se.comps.ucl.champ].name, 'LIB', se.comps.lib && E.W.C[se.comps.lib.champ].name, 'Inter', se.comps.inter && E.W.C[se.comps.inter.champ].name);
 console.log(S.log.slice(-15).map(l => l.t).join('\n'));
+console.log('prêmios', (se.awards || []).map(a => a.n + ': ' + E.pl(S, a.pid).n).join(' | '));
+console.log('cartas', S.managers.map(m => m.pres.map(c => c.k + '(' + (c.seen || 0) + ')').join(',')).join(' / '));
