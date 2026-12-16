@@ -558,3 +558,36 @@ body{background:
 [data-theme=estadio] .vin .vstripe{background:linear-gradient(90deg,#0f7a4c,#19c37d 40%,#f7c948)}
 [data-theme=tv] .vin .vstripe{background:linear-gradient(90deg,#2f7bff,#2f7bff 60%,#e8173b 60.2%)}
 [data-theme=neon] .vin .vstripe{background:linear-gradient(90deg,#00e5ff,#ff2bd6)}
+/* ---- foto/escudo do presidente ---- */
+.avph{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--c);display:inline-grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,#0b1220);font-size:14px;line-height:1;font-style:normal}
+.avph.sm{width:22px;height:22px;font-size:12px;border-width:1.5px}
+.avph.lg{width:54px;height:54px;font-size:28px;border-width:3px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.avph.xl{width:92px;height:92px;font-size:46px;border-width:4px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.podav{position:relative;display:grid;justify-items:center}.podav .crest{position:absolute;right:-14px;bottom:-6px}
+.pav img,.pbtn span img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pbtn span{overflow:hidden}.pav{overflow:hidden}
+/* ---- cartas virando no mercado ---- */
+.cards.three{perspective:1200px}
+.pc.flipin{animation:flipin .7s cubic-bezier(.2,.7,.2,1) both;backface-visibility:hidden}
+@keyframes flipin{0%{transform:rotateY(180deg) scale(.9);filter:brightness(.2);opacity:.2}55%{filter:brightness(.6)}100%{transform:none;filter:none;opacity:1}}
+/* ---- revelação: linha desliza, confete ---- */
+.tbl tr.reveal-row td{animation:rowin .55s cubic-bezier(.2,.8,.2,1) both;background:rgba(247,201,72,.14)}
+@keyframes rowin{from{transform:translateX(-40px);opacity:0}to{transform:none;opacity:1}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear both}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+/* ---- barra de baixo no celular ---- */
+.mnav{display:none}
+@media (max-width:760px){
+  .mnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:46;background:rgba(8,10,20,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .mnav button{display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);padding:4px 0;border-radius:10px}
+  .mnav button span{font-size:20px}.mnav button small{font-size:10.5px;font-weight:700}
+  .mnav button.on{color:var(--ink);background:rgba(255,255,255,.07)}
+  .reactbar{bottom:76px}
+  .wrap{padding-bottom:150px}
+}
+/* reações recolhidas num botão */
+.reactbar{flex-wrap:nowrap;align-items:center}
+.reactbar .ri{display:none}
+.reactbar.open{flex-wrap:wrap}.reactbar.open .ri{display:inline-block}
+.reactbar .rtog{font-size:20px;background:transparent;padding:2px 6px}

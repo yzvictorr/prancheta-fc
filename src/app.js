@@ -111,7 +111,7 @@ function fut(p, o, x) {
   const cls = o ? (o.cat || o.tier) : "atual";
   const label = x.label || (o ? (o.tier === "olheiro" ? "Olheiro · só você" : o.tier === "adicional" ? "Adicional" : o.cat ? `${CAT_NAME[o.cat]} · ${o.shelf}` : o.tier) : "Seu titular");
   const marks = o && o.pid ? marksHTML(o) : "";
-  return `<div class="pc ${cls} ${x.cls || ""} ${marks.includes("good") ? "helps" : ""}">
+  return `<div class="pc ${cls} ${x.cls || ""} ${marks.includes("good") ? "helps" : ""}" ${x.style ? `style="${x.style}"` : ""}>
     <div class="head"><span class="shelf">${esc(label)}</span>${o && o.shelf ? `<span class="shnum">${o.shelf}</span>` : ""}</div>
     <div class="mid"><div class="stat"><span class="ovr">${p.o}</span><span class="pos">${p.pos}</span>${flag(p.nat)}${crest(p.c)}</div>${photo(p, "photo")}</div>
     <div class="nm">${esc(p.n)}</div>
@@ -136,7 +136,7 @@ function render() {
   const key = S ? S.phase + (S.mk && S.phase === "market" ? S.mk.stage + S.mk.round : "") + (S.season ? S.season.n : "") : "home";
   const sy = key === render.key ? window.scrollY : 0; render.key = key;
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
-  $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + reactBar();
+  $("#app").innerHTML = topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + reactBar() + mobileNav();
   vinheta(); recordGame();
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
@@ -149,7 +149,7 @@ function topBar() {
     ${S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `Sala <b>${esc(S.code)}</b>`}</span>` : ""}
     ${S && S.phase !== "lobby" ? `<div class="steps">${STEPS.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
     <span class="spacer"></span>
-    <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
+    <button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : prof().av || esc((UI.name || "?")[0].toUpperCase())}</span>${S ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>
     <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S ? "?" : "Como funciona"}</button>
     ${S && season() && S.phase !== "lobby" ? `<span class="chip">${seasonLabel()}</span>` : ""}
@@ -297,7 +297,7 @@ function mgrPanel() {
       else if (mk.stage === "bench") st = `<span class="st ${mk.benchDone[i] ? "on" : ""}">${mk.benchDone[i] ? "decidiu" : "pensando..."}</span>`;
     }
     if (S.away && S.away[i]) st += ` <span class="st">(fora, bot no lugar)</span>`;
-    return `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="club">${crest(m.club)}<span>${esc(m.team)}</span></span><span class="money">${money(m.money)}</span></div><div class="row" style="justify-content:space-between"><span class="small muted">${esc(m.name)}${m.cpu ? " · bot" : ""}</span>${st}</div></div>`;
+    return `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="club">${crest(m.club)}<span>${esc(m.team)}</span></span><span class="money">${money(m.money)}</span></div><div class="row" style="justify-content:space-between"><span class="small muted row" style="gap:6px">${avHTML(m, "sm")}${esc(m.name)}${m.cpu ? " · bot" : ""}</span>${st}</div></div>`;
   }).join("")}</div>`;
 }
 function benchStage(i) {
@@ -330,8 +330,8 @@ function sellStage(i) {
      ${forced && p ? "" : `<button class="btn green big" data-a="sell" data-v="0">${p ? "Manter" : "Seguir"}</button>`}
      <div class="col" style="gap:4px"><div class="muted small">Titulares dos outros:</div>${othersAt(i)}</div></div></div>${optionsPreview()}`;
 }
-function optionsPreview() { const mk = S.mk; return `<div class="sec" style="margin-top:8px"><h3>Opções desta rodada</h3><span class="muted small">${mk.opts.length} opções. A escolha abre depois que todos decidirem.</span></div>${mk.style === "cat" ? catColumns(-1) : `<div class="cards three">${mk.opts.map(o => fut(P(o.pid), o)).join("")}</div>`}`; }
-/* ---------- calendário da temporada ---------- */
+function optionsPreview() { const mk = S.mk; return `<div class="sec" style="margin-top:8px"><h3>Opções desta rodada</h3><span class="muted small">${mk.opts.length} opções. A escolha abre depois que todos decidirem.</span></div>${mk.style === "cat" ? catColumns(-1) : `<div class="cards three">${mk.opts.map((o, k) => { const fs = flipStyle(k); return fut(P(o.pid), o, { style: fs, cls: fs ? "flipin" : "" }); }).join("")}</div>`}`; }
+/* ---------- revelação da tabela: som e confete ---------- */
 function catColumns(i) {
   const mk = S.mk, m = i >= 0 ? S.managers[i] : null;
   return `<div class="grid3">${Object.keys(CATS).map(c => { const os = mk.opts.filter(o => o.cat === c); const can = m && os.some(o => o.price <= m.money); return `<div class="catcol ${c}"><h3>${CATS[c]} <span class="muted small">${os.length} opções</span></h3>${os.map(o => miniP(P(o.pid), `<div class="small num" style="font-size:15px">${money(o.price)}</div>`) + marksHTML(o, true)).join("")}
@@ -361,8 +361,8 @@ function shelves(i) {
   const mk = S.mk, opts = i >= 0 ? optsFor(S, i) : mk.opts, done = i >= 0 && mk.picks[i] != null, m = i >= 0 ? S.managers[i] : null;
   return `<div class="cards three">${opts.map((o, k) => {
     let price = o.price; if (i >= 0 && UI.flags.desc) price = Math.round(price * 0.7 * 2) / 2;
-    const can = m && price <= m.money && !done && mk.stage === "pick";
-    return fut(P(o.pid), o, { price, cls: done && mk.picks[i] === k ? "sel" : done ? "dim" : "", foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : "🔒 Sem dinheiro"}</button>` : "" });
+    const can = m && price <= m.money && !done && mk.stage === "pick", fs = flipStyle(k);
+    return fut(P(o.pid), o, { price, style: fs, cls: (fs ? "flipin " : "") + (done && mk.picks[i] === k ? "sel" : done ? "dim" : ""), foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : "🔒 Sem dinheiro"}</button>` : "" });
   }).join("")}</div>`;
 }
 function auctionStage(i) {
@@ -484,7 +484,7 @@ function worldChamps() {
 }
 function summaryView() {
   const fin = S.phase === "final", rk = S.managers.slice().sort((a, b) => b.pts - a.pts);
-  const pod = [rk[1], rk[0], rk[2]].map((m, k) => m ? `<div class="p${[2, 1, 3][k]}" style="--c:${m.color}"><span class="big-n num">${[2, 1, 3][k]}º</span>${crest(m.club, "xl")}<b style="font:900 24px var(--display);color:${m.color}">${esc(m.name)}</b><span class="small muted">${esc(m.team)}</span><span class="num" style="font-size:30px">${m.pts} pts</span>${m.titles.length ? `<span class="trophy">🏆 ${m.titles.length}</span>` : ""}</div>` : "<div></div>").join("");
+  const pod = [rk[1], rk[0], rk[2]].map((m, k) => m ? `<div class="p${[2, 1, 3][k]}" style="--c:${m.color}"><span class="big-n num">${[2, 1, 3][k]}º</span><div class="podav">${avHTML(m, "xl")}${crest(m.club, "lg")}</div><b style="font:900 24px var(--display);color:${m.color}">${esc(m.name)}</b><span class="small muted">${esc(m.team)}</span><span class="num" style="font-size:30px">${m.pts} pts</span>${m.titles.length ? `<span class="trophy">🏆 ${m.titles.length}</span>` : ""}</div>` : "<div></div>").join("");
   const roleta = !fin && S.managers.some(m => m.roleta && m.roleta.length);
   return banner(fin ? "Acabou!" : "Resumo", fin ? "Resultado final" : `Depois de ${S.hist.length} ${plural(S.hist.length, "temporada", "temporadas")}`, "Ranking da resenha: títulos, posição na liga, prêmios e missões da diretoria.", "", "var(--gold)") + `
   ${roleta ? `<div class="sec"><h2>Roleta do azar</h2><span class="muted small">Cada missão não cumprida gira a roleta. O castigo vale para a próxima temporada.</span></div><div class="grid3">${S.managers.filter(m => m.roleta && m.roleta.length).map(m => `<div class="card col roleta" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.name)}</b><span class="muted small">${m.roleta.length} ${plural(m.roleta.length, "giro", "giros")}</span></div>${m.roleta.map((x, k) => roletaWheel(x, S.season.n + ":" + S.managers.indexOf(m) + ":" + k)).join("")}</div>`).join("")}</div>` : ""}
@@ -595,7 +595,7 @@ document.addEventListener("click", e => {
     case "tab": UI.tab = d.k; render(); break;
     case "comp": UI.comp = d.k; render(); break;
     case "ficha": UI.fichaClub = +d.c; render(); break;
-    case "rev1": UI.reveal[d.k] = Math.min(+d.n, (UI.reveal[d.k] || 0) + 1); render(); break;
+    case "rev1": UI.reveal[d.k] = Math.min(+d.n, (UI.reveal[d.k] || 0) + 1); whoosh(); render(); if (UI.reveal[d.k] >= +d.n && /^[he]/.test(d.k)) confetti(); break;
     case "revall": UI.reveal[d.k] = +d.n; render(); break;
     case "chat": { const inp = $("#chatin"); const t = inp.value.trim(); if (t) { act({ t: "chat", txt: t }); inp.value = ""; } break; }
     case "relobby": act({ t: "relobby" }); break;
@@ -611,6 +611,10 @@ document.addEventListener("click", e => {
     case "theme": setTheme(d.k); break;
     case "prof": UI.prof = true; render(); break;
     case "profclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=profclose]")) return; UI.prof = false; render(); break;
+    case "mnav": if (d.k === "topo") { UI.mtab = false; window.scrollTo({ top: 0, behavior: "smooth" }); render(); } else { UI.mtab = true; UI.tab = d.k; render(); setTimeout(() => { const el = document.getElementById("abas"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 30); } break;
+    case "rtog": UI.reactOpen = !UI.reactOpen; render(); break;
+    case "pphoto": { const inp = document.getElementById("pfile"); if (inp) inp.click(); break; }
+    case "pphotodel": { const p = prof(); delete p.photo; saveProf(p); sendProf(); render(); break; }
     case "pav": { const p = prof(); p.av = d.k; saveProf(p); sendProf(); render(); break; }
     case "tclear": UI.tsel = null; render(); break;
     case "tauto": act({ t: "tac", v: { xi: null } }); UI.tsel = null; break;
@@ -636,6 +640,7 @@ document.addEventListener("change", e => {
   if (el.dataset.a === "tcap") act({ t: "tac", v: { cap: el.value ? +el.value : null } });
   if (el.dataset.flag) { UI.flags[el.dataset.flag] = el.checked; render(); }
 });
+document.addEventListener("change", e => { if (e.target.id === "pfile") pickPhoto(e.target.files && e.target.files[0]); });
 document.addEventListener("input", e => { if (e.target.id === "lgq") { UI.lgQ = e.target.value; render(); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "chatin") { const t = e.target.value.trim(); if (t) { act({ t: "chat", txt: t }); e.target.value = ""; } } });
 window.addEventListener("pagehide", () => srvSend({ t: "bye" }));
@@ -651,7 +656,7 @@ function banner(kick, title, text, extra, bc) {
 function clubCard(m, i, inner) {
   const [k1, k2] = (W.C[m.club] && W.C[m.club].col) || ["#334", "#ccd"];
   return `<div class="club-card" style="--k1:${k1};--k2:${k2 || k1}">${m.club ? `<img class="wmc" src="https://tmssl.akamaized.net/images/wappen/big/${m.club}.png" alt="" onerror="this.remove()">` : ""}
-    <div class="row">${m.club ? crest(m.club, "lg") : `<span class="avatar" style="--c:${m.color}">${esc(m.name[0] || "?")}</span>`}<div><h3>${esc(m.team || m.name)}</h3><div class="small"><span class="dot" style="--c:${m.color}"></span> ${esc(m.name)}${m.cpu ? " · bot" : ""}</div></div></div>${inner}</div>`;
+    <div class="row">${m.club ? crest(m.club, "lg") : ""}<div style="flex:1"><h3>${esc(m.team || m.name)}</h3><div class="small row" style="gap:6px">${avHTML(m, "sm")}<b style="color:${m.color}">${esc(m.name)}</b>${m.cpu ? `<span class="muted">· bot</span>` : ""}${m.fav ? crest(m.fav) : ""}</div></div>${avHTML(m, "lg")}</div>${inner}</div>`;
 }
 function sellQueue() {
   const mk = S.mk, n = S.managers.length, start = S.order.indexOf(mk.chooser);
@@ -1035,7 +1040,11 @@ function totyBox() {
 }
 /* ---------- reações rápidas ---------- */
 const REACTS = ["🔥", "😂", "😱", "👏", "🤡", "😭", "Chora não!", "Golaço!", "Roubado!", "É campeão!"];
-function reactBar() { if (!S || myIdx() < 0 || S.phase === "lobby") return ""; return `<div class="reactbar">${REACTS.map(r => `<button data-a="react" data-k="${esc(r)}">${esc(r)}</button>`).join("")}</div>`; }
+function reactBar() {
+  if (!S || myIdx() < 0 || S.phase === "lobby") return "";
+  return `<div class="reactbar ${UI.reactOpen ? "open" : ""}"><button class="rtog" data-a="rtog">${UI.reactOpen ? "✕" : "😀"}</button>${REACTS.map(r => `<button class="ri" data-a="react" data-k="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
+}
+/* ---------- foto do perfil ---------- */
 function drawReacts() {
   let box = document.getElementById("reacts"); if (!box) { box = document.createElement("div"); box.id = "reacts"; document.body.appendChild(box); }
   const T = now(), L = S && S.reacts ? S.reacts.filter(r => T - r.t < 4200) : [];
@@ -1046,7 +1055,7 @@ const AVATARS = ["⚽", "🦁", "🦅", "🐺", "🐯", "👑", "🔥", "⭐", "
 function prof() { try { return JSON.parse(store("rfc_prof") || "{}"); } catch (e) { return {}; } }
 function saveProf(p) { store("rfc_prof", JSON.stringify(p)); }
 function hist() { try { return JSON.parse(store("rfc_hist") || "[]"); } catch (e) { return []; } }
-function avatarOf(m) { return m && m.av ? m.av : (m && m.name ? esc(m.name[0].toUpperCase()) : "?"); }
+function avatarOf(m) { return m && m.ph ? `<img src="${m.ph}" alt="" style="width:100%;height:100%;border-radius:inherit;object-fit:cover">` : m && m.av ? m.av : (m && m.name ? esc(m.name[0].toUpperCase()) : "?"); }
 function recordGame() {
   if (!S || S.phase !== "final" || myIdx() < 0) return; const H = hist(); if (H.some(h => h.uid === S.uid)) return;
   const m = me(), rk = S.managers.slice().sort((a, b) => b.pts - a.pts), pos = rk.indexOf(m) + 1;
@@ -1059,10 +1068,11 @@ function profileBody() {
   const clubs = Object.values(W.C).filter(c => W.L[c.lg] && W.L[c.lg].tier === 1).sort((a, b) => a.name.localeCompare(b.name));
   const best = {}; H.forEach(h => { best[h.club] = (best[h.club] || 0) + h.titles.length; }); const topClub = Object.entries(best).sort((a, b) => b[1] - a[1])[0];
   return `<div class="profile">
-    <div class="phead"><div class="pav">${p.av || esc((UI.name || "?")[0].toUpperCase())}</div><div><div class="small muted">Presidente</div><b class="pname">${esc(UI.name || "Sem nome")}</b>${fav ? `<div class="row small" style="gap:6px">${crest(fav)} Torce para o ${esc(W.C[fav].name)}</div>` : ""}</div></div>
+    <div class="phead"><div class="pav">${p.photo ? `<img src="${p.photo}" alt="">` : p.av || esc((UI.name || "?")[0].toUpperCase())}</div><div><div class="small muted">Presidente</div><b class="pname">${esc(UI.name || "Sem nome")}</b>${fav ? `<div class="row small" style="gap:6px">${crest(fav)} Torce para o ${esc(W.C[fav].name)}</div>` : ""}</div></div>
     <div class="pstats"><div><b class="num">${H.length}</b><span>partidas</span></div><div><b class="num">${wins}</b><span>vitórias</span></div><div><b class="num">${tit}</b><span>títulos</span></div><div><b class="num">${pts}</b><span>pontos</span></div><div><b class="num">${H.length ? Math.round(wins / H.length * 100) : 0}%</b><span>aproveitamento</span></div></div>
     ${topClub ? `<div class="small muted">Clube em que você mais ganhou: <b>${esc(W.C[topClub[0]] ? W.C[topClub[0]].name : "")}</b> (${topClub[1]} títulos)</div>` : ""}
     <label class="f">Nome<input type="text" id="pnm" maxlength="16" value="${esc(UI.name)}" placeholder="Seu nome"></label>
+    <div class="f">Foto<div class="row" style="margin-top:6px"><button class="btn sm gold" data-a="pphoto">📷 ${p.photo ? "Trocar foto" : "Colocar uma foto"}</button>${p.photo ? `<button class="btn sm ghost" data-a="pphotodel">Tirar a foto</button>` : ""}<input type="file" id="pfile" accept="image/*" style="display:none"><span class="muted small">A foto aparece para os amigos nas salas. Sem foto, vale o escudo abaixo.</span></div></div>
     <div class="f">Escudo do presidente<div class="avs">${AVATARS.map(a => `<button class="${p.av === a ? "on" : ""}" data-a="pav" data-k="${a}">${a}</button>`).join("")}</div></div>
     <label class="f">Time do coração<select data-a="pfav"><option value="">Nenhum</option>${clubs.map(c => `<option value="${c.id}" ${fav === c.id ? "selected" : ""}>${esc(c.name)} (${esc(W.L[c.lg].country)})</option>`).join("")}</select></label>
     <h3>Histórico</h3>${H.length ? `<div class="phist">${H.map(h => `<div class="ph ${h.pos === 1 ? "win" : ""}"><b class="num">${h.pos}º</b>${crest(h.club)}<div><div>${esc(W.C[h.club] ? W.C[h.club].name : "?")} <span class="muted small">· ${esc(W.L[h.lg] ? W.L[h.lg].name : "")} · ${h.mode === "career" ? `carreira (${h.seasons} temp.)` : "uma temporada"} · ${h.n} presidentes</span></div>${h.titles.length ? `<div class="small" style="color:var(--gold)">🏆 ${h.titles.map(esc).join(", ")}</div>` : ""}</div><span class="small muted">${new Date(h.d).toLocaleDateString("pt-BR")}</span><b class="num">${h.pts} pts</b></div>`).join("")}</div>` : `<p class="muted small">Termine uma partida para ela aparecer aqui.</p>`}
@@ -1072,8 +1082,7 @@ function profModal() {
   if (!UI.prof) return "";
   return `<div class="modal" data-a="profclose"><div class="mbox" data-stop="1"><div class="row"><h2 style="margin:0">Perfil</h2><span class="spacer"></span><button class="btn sm" data-a="profclose">Fechar</button></div>${profileBody()}</div></div>`;
 }
-function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "") || (me().fav || null) !== (p.fav || null))) act({ t: "profile", av: p.av || "", fav: p.fav || null }); }
-/* ---------- vinheta de abertura de cada fase ---------- */
+function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "") || (me().fav || null) !== (p.fav || null) || (me().ph || null) !== (p.photo || null))) act({ t: "profile", av: p.av || "", fav: p.fav || null, ph: p.photo || null }); }
 function phaseKey() { if (!S) return "home"; const se = S.season; return S.phase + (S.phase === "sim" && se ? ":" + se.n + ":" + (se.step || 0) : "") + (S.phase === "market" && S.mk && S.mk.stage === "auction" && S.mk.auc ? ":auc" + S.mk.auc.pid : "") + (S.phase === "draw" && S.draft ? ":" + S.draft.stage : ""); }
 function vinheta() {
   const k = phaseKey(); if (UI.vk === undefined) { UI.vk = k; return; } if (k === UI.vk) return; const prev = UI.vk; UI.vk = k; if (!S || S.phase === "lobby") return;
@@ -1086,6 +1095,39 @@ function vinheta() {
   if (!t) return;
   const el = document.createElement("div"); el.className = "vin"; el.innerHTML = `<div class="vstripe"></div><div class="vtxt"><small>${esc(t[1] || "")}</small><b>${esc(t[0])}</b></div>`;
   document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
+}
+function avHTML(m, size) {
+  if (!m) return ""; const c = m.color || "#888";
+  if (m.ph) return `<img class="avph ${size || ""}" style="--c:${c}" src="${m.ph}" alt="">`;
+  return `<span class="avph ${size || ""} emo" style="--c:${c}">${m.av || esc((m.name || "?")[0].toUpperCase())}</span>`;
+}
+function flipStyle(k) {
+  if (!S.mk) return ""; UI.flip = UI.flip || {}; const key = "fl" + (S.season ? S.season.n : 0) + ":" + S.mk.round + ":" + S.mk.pos + (S.mk.rerolled ? "r" : "");
+  if (!UI.flip[key]) UI.flip[key] = Date.now(); const el = Date.now() - UI.flip[key]; if (el > 4000) return null;
+  return `animation-delay:${k * 280 - el}ms`;
+}
+function whoosh() {
+  try { if (UI.mute) return; const A = UI.ac || (UI.ac = new (window.AudioContext || window.webkitAudioContext)()); const len = 0.35, buf = A.createBuffer(1, A.sampleRate * len, A.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = A.createBufferSource(); src.buffer = buf; const f = A.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 2; const t = A.currentTime; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3000, t + len);
+    const g = A.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + len); src.connect(f); f.connect(g); g.connect(A.destination); src.start(); } catch (e) { }
+}
+function confetti() {
+  const box = document.createElement("div"); box.className = "confetti"; const cols = ["#f7c948", "#19c37d", "#3fa9f5", "#ff2bd6", "#00e5ff", "#ffffff"];
+  box.innerHTML = Array.from({ length: 90 }, (_, k) => `<i style="left:${Math.random() * 100}%;background:${cols[k % cols.length]};animation-delay:${Math.random() * 0.6}s;animation-duration:${2.2 + Math.random() * 1.6}s;transform:rotate(${Math.random() * 360}deg)"></i>`).join("");
+  document.body.appendChild(box); setTimeout(() => box.remove(), 4500); roar(true);
+}
+/* ---------- barra de baixo no celular ---------- */
+function mobileNav() {
+  if (!S || S.phase === "lobby" || !season()) return "";
+  const go = [["topo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["time", "👥", "Elenco"], ["tab", "📊", "Tabela"], ["log", "💬", "Chat"]];
+  return `<nav class="mnav">${go.map(([k, i, t]) => `<button class="${(k === "topo" ? !UI.mtab : UI.mtab && UI.tab === k) ? "on" : ""}" data-a="mnav" data-k="${k}"><span>${i}</span><small>${t}</small></button>`).join("")}</nav>`;
+}
+function pickPhoto(file) {
+  if (!file) return; const rd = new FileReader();
+  rd.onload = () => { const img = new Image(); img.onload = () => { const cv = document.createElement("canvas"), N = 112; cv.width = cv.height = N; const g = cv.getContext("2d"); const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, N, N);
+    let q = 0.8, url = cv.toDataURL("image/jpeg", q); while (url.length > 13000 && q > 0.3) { q -= 0.1; url = cv.toDataURL("image/jpeg", q); }
+    const p = prof(); p.photo = url; saveProf(p); sendProf(); render(); toast("Foto atualizada!"); }; img.src = rd.result; };
+  rd.readAsDataURL(file);
 }
 render();
 if (store("rfc_last") && window.CG_SERVER && UI.name) { NET.joined = false; srvConnect(store("rfc_last"), false); }
