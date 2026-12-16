@@ -1,4 +1,4 @@
-# Reconstrói FC ⚽🛠️
+# Prancheta FC ⚽🛠️
 
 Modo carreira online com os amigos, no formato dos quadros de reconstrução do YouTube: cada um pega um clube da mesma liga, faz o draft das cartas e reconstrói o time no mercado, posição por posição. Depois a temporada é simulada junto com o futebol do mundo todo.
 

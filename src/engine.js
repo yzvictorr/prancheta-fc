@@ -1,4 +1,4 @@
-/* ================= Reconstrói FC: regras e simulação =================
+/* ================= Prancheta FC: regras e simulação =================
    Roda igual no servidor da sala (Cloudflare) e no aparelho (modo solo).
    Precisa de WORLD (data/world.json) carregado antes. Dinheiro em milhões de euros. */
 
@@ -744,7 +744,7 @@ function marketOptions(S, pos, avoid) {
     out.forEach(o => o.price = priceOf(S, pl(S, o.pid))); out.sort((a, b) => b.price - a.price || pl(S, b.pid).o - pl(S, a.pid).o);
     out.forEach((o, i) => { o.tier = i < nO ? "ouro" : i < nO + nP ? "prata" : "bronze"; o.shelf = i + 1; o.price = priceOf(S, pl(S, o.pid), o.tier); });
   } else {
-    const ages = { vet: [30, 35], auge: [24, 29], prom: [16, 23] }, K = N; // cada categoria tem opção para todo mundo
+    const ages = { vet: [30, 35], auge: [24, 29], prom: [16, 23] }, K = Math.max(3, Math.ceil(N * 2 / 3)); // opções suficientes em cada categoria
     Object.entries(ages).forEach(([cat, [a0, a1]]) => {
       const got = [], inAge = x => x.age >= a0 && x.age <= a1;
       const sorter = cat === "prom" ? (a, b) => (b.pot + b.o) - (a.pot + a.o) : byO;

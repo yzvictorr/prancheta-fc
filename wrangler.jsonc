@@ -1,4 +1,4 @@
-// Servidor das salas do Reconstrói FC (Cloudflare Workers + Durable Objects).
+// Servidor das salas do Prancheta FC (Cloudflare Workers + Durable Objects).
 // O Cloudflare lê este arquivo quando o repositório está ligado em Workers & Pages.
 {
   "name": "reconstroi-fc-salas",

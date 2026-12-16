@@ -1,4 +1,4 @@
-/* ===== Reconstrói FC: servidor da sala (Cloudflare Worker + Durable Object) =====
+/* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
    e recebem o estado pelo WebSocket. Quem fecha o site vira bot até voltar.
    Este arquivo é juntado com world.json + engine.js pelo build.py em server/worker.js. */
@@ -35,7 +35,7 @@ export class Room {
     state.blockConcurrencyWhile(async () => { try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
   }
   async fetch(req) {
-    if (req.headers.get("Upgrade") !== "websocket") return new Response("Reconstrói FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
+    if (req.headers.get("Upgrade") !== "websocket") return new Response("Prancheta FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
     ws.addEventListener("message", ev => { try { this.onMsg(ws, JSON.parse(ev.data)); } catch (e) { } });
@@ -127,6 +127,6 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
-    return new Response("Reconstrói FC: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
+    return new Response("Prancheta FC: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
   }
 };
