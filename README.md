@@ -41,7 +41,3 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 ## Dados
 
 56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.
-
----
-
-Feito por Victor Rodrigues para jogar com os amigos.

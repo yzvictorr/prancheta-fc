@@ -707,3 +707,30 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
 .rk.fr{grid-template-columns:44px 1fr auto}
 .empty{padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
 @media (max-width:760px){.rk.fr{grid-template-columns:38px 1fr auto}.frcode{flex-wrap:wrap}}
+
+/* camisas dos jogadores */
+svg.kit{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.32em;flex:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.kits{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin-top:6px}
+.kits button{aspect-ratio:1;border-radius:12px;border:2px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);padding:5px;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.kits button:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25)}
+.kits button.on{border-color:#f5c84b;background:rgba(245,200,75,.14);box-shadow:0 0 0 3px rgba(245,200,75,.18)}
+.kits button svg.kit{width:100%;height:100%;vertical-align:0}
+i.av svg.kit,.av svg.kit{width:1.25em;height:1.25em}
+/* convite */
+.invwrap{min-height:70vh;display:grid;place-items:center;padding:24px 0}
+.invcard{width:min(520px,100%);gap:14px!important}
+.invcard h2{margin:0;font-size:30px}.invcard h2 b{color:#f5c84b;letter-spacing:.08em}
+.invcard input#nm{font-size:18px;padding:14px}
+.invcard .btn.gold{width:100%;justify-content:center}
+
+.kitav svg.kit{width:78%;height:78%;vertical-align:0}.pbtn span svg.kit,.pav svg.kit,.rav svg.kit{width:80%;height:80%;vertical-align:0}
+
+.kitg{display:grid;gap:6px;margin-top:6px}
+.kitl{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6);margin-top:4px}
+.kitg .kits{margin-top:0;grid-template-columns:repeat(auto-fill,minmax(58px,1fr))}
+.kitg .kits button{aspect-ratio:auto;display:grid;justify-items:center;gap:2px;padding:6px 3px 4px}
+.kitg .kits button svg.kit{width:38px;height:38px}
+.kitg .kits button small{font-size:9.5px;line-height:1.1;color:rgba(255,255,255,.7);text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kitg .kits button.on small{color:#f5c84b;font-weight:800}
+.kitsel{font-size:12.5px;color:rgba(255,255,255,.75)}.kitsel b{color:#f5c84b}
+.grid2:has(.kitg){grid-template-columns:1fr;align-items:start}.grid2:has(.kitg) label.f{align-content:start}
