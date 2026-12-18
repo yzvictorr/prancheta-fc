@@ -1,6 +1,9 @@
 
 /* ---------- ícones desenhados (traço único, 24×24) no lugar dos emojis ---------- */
 const ICO = {
+  qr2: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
+  olho: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  olhox: '<path d="M3 3l18 18M10.6 6.1c.5-.1.9-.1 1.4-.1 6.4 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.7A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1.8 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.5 2.5-1.3 4.1H9.8l-1.3-4.1z"/><path d="M12 7.6V3.2M15.5 10.1l4.2-1.4M14.2 14.2l2.6 3.6M9.8 14.2l-2.6 3.6M8.5 10.1L4.3 8.7"/>',
   chuteira: '<path d="M3 15.5V9.5h4.5l1.5 2h3.5l2-1.5h1.5c2.5 0 5 1.5 5 4v1.5z"/><path d="M3 15.5v1.5h18v-1.5M6.5 17v2.2M10.5 17v2.2M14.5 17v2.2M18.5 17v2.2M10 9.5l1.2-1.8M13 10l1.2-1.8"/>',
   celular: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.2h3"/>',
@@ -112,8 +115,8 @@ function afterState() {
   if (S && NET.mode === "online" && me() && S.phase !== "lobby") rememberRoom();
   render();
 }
-function rooms() { try { return JSON.parse(store("rfc_rooms") || "[]").filter(r => Date.now() - r.t < 3 * 864e5); } catch (e) { return []; } }
-function rememberRoom() { const m = me(); const L = rooms().filter(r => r.code !== S.code); L.unshift({ code: S.code, team: m.team || "", club: m.club || null, t: Date.now(), ph: S.phase }); if (rememberRoom.k !== S.code + S.phase) { rememberRoom.k = S.code + S.phase; store("rfc_rooms", JSON.stringify(L.slice(0, 5))); } }
+function rooms() { try { return JSON.parse(store("rfc_rooms") || "[]").filter(r => Date.now() - r.t < 3 * 864e5).slice(0, 1); } catch (e) { return []; } }
+function rememberRoom() { const m = me(); if (rememberRoom.k === S.code + S.phase) return; rememberRoom.k = S.code + S.phase; if (S.phase === "final") { store("rfc_rooms", JSON.stringify(rooms().filter(r => r.code !== S.code))); if (store("rfc_last") === S.code) store("rfc_last", null); return; } store("rfc_rooms", JSON.stringify([{ code: S.code, team: m.team || "", club: m.club || null, t: Date.now(), ph: S.phase }])); }
 function leaveRoom() { NET.spect = false; if (NET.ws && S && S.phase === "lobby" && me()) act({ t: "leave" }); if (NET.ws) { srvSend({ t: "bye" }); try { NET.ws.close(); } catch (e) { } } NET.ws = null; NET.mode = "none"; NET.joined = false; clearInterval(NET.loop); S = null; store("rfc_last", null); render(); }
 function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ"; let c = ""; for (let i = 0; i < 4; i++) c += A[Math.floor(Math.random() * A.length)]; return c; }
 // modo solo: o jogo roda aqui mesmo, com bots
@@ -188,7 +191,8 @@ function render() {
   const key = S ? S.phase + (S.mk && S.phase === "market" ? S.mk.stage + S.mk.round : "") + (S.season ? S.season.n : "") : "home";
   const sy = key === render.key ? window.scrollY : 0; render.key = key;
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
-  setApp(topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + rankModal() + reactBar() + mobileNav());
+  setApp(topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + (UI.qr && S ? qrModal() : "") + rankModal() + reactBar() + mobileNav());
+  if (UI.qr && S) drawQR();
   vinheta(); recordGame();
   const cn = document.querySelector(".calstrip .cal.next"); if (cn && cn.parentElement.scrollWidth > cn.parentElement.clientWidth) cn.parentElement.scrollLeft = Math.max(0, cn.offsetLeft - cn.parentElement.offsetLeft - 130);
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
@@ -271,7 +275,7 @@ function homeView() {
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button>` : ""}<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button><button class="btn sm" data-a="qr">${ico("qr2")} QR code</button>` : ""}<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${L ? esc(L.name) : "Liga sorteada"}</span>`) +
   `<div class="card col lgcard"><div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>` +
   `<div class="flash row" style="margin-top:12px"><span>Primeira vez? Leia como funciona antes de começar.</span><span class="spacer"></span><button class="btn sm gold" data-a="rules" data-k="how">Como funciona</button><button class="btn sm ghost" data-a="rules" data-k="cards">Todas as cartas</button></div><div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
@@ -702,6 +706,8 @@ document.addEventListener("click", e => {
     case "simtab": UI.simTab = d.k; render(); break;
     case "streamer": UI.streamer = !UI.streamer; store("rfc_streamer", UI.streamer ? "1" : ""); document.documentElement.dataset.streamer = UI.streamer ? "1" : ""; toast(UI.streamer ? "Modo streamer ligado: código e segredos escondidos." : "Modo streamer desligado."); render(); break;
     case "copycode": copyLink(); break;
+    case "qr": UI.qr = true; render(); setTimeout(drawQR, 30); break;
+    case "qrclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=qrclose]")) return; UI.qr = false; render(); break;
     case "acctnew": acctCreate(); break;
     case "acctsave": acctSave(false); break;
     case "acctcopy": try { navigator.clipboard.writeText(fmtKey(acctKey())); toast("Código da conta copiado. Guarde bem!"); } catch (e) { toast(fmtKey(acctKey())); } break;
@@ -1327,6 +1333,12 @@ function navBar() {
 }
 function chatView() { return `<div class="grid2">${chatBox()}${logBox()}</div>`; }
 function roomLink(code) { return "https://pranchetafc-jogo.vercel.app/?sala=" + code; }
+function qrModal() { return `<div class="modal" data-a="qrclose"><div class="mbox qrbox" data-stop="1"><div class="row"><h2 style="margin:0">Aponte a câmera</h2><span class="spacer"></span><button class="btn sm" data-a="qrclose">Fechar</button></div><div id="qrc" class="qrc"><span class="muted">Gerando…</span></div><b class="qrcode num">${UI.streamer ? "••••" : esc(S.code)}</b><span class="muted small">Quem escanear entra direto na sala.</span></div></div>`; }
+function drawQR() {
+  const go = () => { const el = document.getElementById("qrc"); if (!el || !window.qrcode || !S) return; const q = qrcode(0, "M"); q.addData(roomLink(S.code)); q.make(); el.innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); };
+  if (window.qrcode) return go();
+  if (!drawQR.l) { drawQR.l = 1; const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; sc.onload = go; document.head.appendChild(sc); }
+}
 async function copyLink() {
   const link = roomLink(S.code);
   try { if (navigator.share && isMobile()) { await navigator.share({ title: "Prancheta FC", text: "Bora jogar Prancheta FC! Entra na minha sala:", url: link }); return; } } catch (e) { }
