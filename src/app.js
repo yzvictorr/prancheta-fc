@@ -1,3 +1,45 @@
+
+/* ---------- ícones desenhados (traço único, 24×24) no lugar dos emojis ---------- */
+const ICO = {
+  bola: '<circle cx="12" cy="12" r="9"/><path d="M12 7.6l3.5 2.5-1.3 4.1H9.8l-1.3-4.1z"/><path d="M12 7.6V3.2M15.5 10.1l4.2-1.4M14.2 14.2l2.6 3.6M9.8 14.2l-2.6 3.6M8.5 10.1L4.3 8.7"/>',
+  chuteira: '<path d="M3 15.5V9.5h4.5l1.5 2h3.5l2-1.5h1.5c2.5 0 5 1.5 5 4v1.5z"/><path d="M3 15.5v1.5h18v-1.5M6.5 17v2.2M10.5 17v2.2M14.5 17v2.2M18.5 17v2.2M10 9.5l1.2-1.8M13 10l1.2-1.8"/>',
+  celular: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.2h3"/>',
+  dupla: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c0-3.3 2.5-5.6 5.5-5.6s5.5 2.3 5.5 5.6M13.2 15c.9-.6 2-.9 3.3-.9 2.8 0 5 2.1 5 5.4"/>',
+  moeda: '<circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.4c-.5-.9-1.5-1.4-2.6-1.4-1.5 0-2.6.8-2.6 2s1 1.6 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2.1-.5-2.6-1.4M12 6.4v1.6M12 16v1.6"/>',
+  taca: '<path d="M7 3.5h10v4.5a5 5 0 0 1-10 0z"/><path d="M7 5.5H4.2a3 3 0 0 0 3.1 4M17 5.5h2.8a3 3 0 0 1-3.1 4M12 13v3.5M8.5 20.5h7M9.5 16.5h5v4h-5z"/>',
+  estrela: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.4 9.4a2.6 2.6 0 1 1 3.7 2.4c-.7.3-1.1.9-1.1 1.6v.6M12 16.9v.2"/>',
+  contrato: '<path d="M6 2.5h8.5l4 4v15H6z"/><path d="M14.5 2.5v4h4M9 11h7M9 14.5h4.5M13 19.2l4.2-4.2 1.6 1.6-4.2 4.2H13z"/>',
+  lesao: '<path d="M4.4 15.3l10.9-10.9a3.1 3.1 0 0 1 4.3 0l0 0a3.1 3.1 0 0 1 0 4.3L8.7 19.6a3.1 3.1 0 0 1-4.3 0l0 0a3.1 3.1 0 0 1 0-4.3z"/><path d="M9.4 9.4l5.2 5.2M11 12h.01M12.6 10.4h.01M12.6 13.6h.01M14.2 12h.01"/>',
+  cartas: '<rect x="4" y="7" width="11" height="14" rx="1.6"/><path d="M8 7V4.6A1.6 1.6 0 0 1 9.6 3h8.8A1.6 1.6 0 0 1 20 4.6v11.8a1.6 1.6 0 0 1-1.6 1.6H15"/>',
+  bifurca: '<path d="M12 22v-8.5M12 13.5L6.5 8M12 13.5L17.5 8M6.5 8V3.5M6.5 3.5L4 6M6.5 3.5L9 6M17.5 8V3.5M17.5 3.5L15 6M17.5 3.5L20 6"/>',
+  broto: '<path d="M12 21v-9.5"/><path d="M12 11.5c0-4.2-3-6.5-7.5-6.5 0 4.2 3 6.5 7.5 6.5zM12 14c0-3.3 2.6-5.5 6.5-5.5 0 3.3-2.6 5.5-6.5 5.5z"/>',
+  guardasol: '<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9zM12 3c-2.5 2.5-3.5 5.5-3.5 9M12 3c2.5 2.5 3.5 5.5 3.5 9M12 12v8.5M8.5 21h7"/>',
+  estadio: '<path d="M2.5 10c3.2-3.4 15.8-3.4 19 0v7.5c-3.2 3.4-15.8 3.4-19 0z"/><path d="M2.5 10c3.2 3.4 15.8 3.4 19 0M6 7.6V3.5M18 7.6V3.5M4.5 3.5h3M16.5 3.5h3M12 12.5v6"/>',
+  escudo: '<path d="M12 2.5l8 3v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6z"/>',
+  alvo: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  espadas: '<path d="M4 4l10 10M4 4h3.5M4 4v3.5M20 4L10 14M20 4h-3.5M20 4v3.5M8 13l-4 4 3 3 4-4M16 13l4 4-3 3-4-4"/>',
+  carrinho: '<path d="M2.5 4h2.6l2.4 11h10.4L20.5 7.5H6.2"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  casa: '<path d="M3 11l9-7 9 7v9.5H3z"/><path d="M9.5 20.5V14h5v6.5"/>',
+  coroa: '<path d="M3 8l4.5 4.5L12 5l4.5 7.5L21 8l-2 11H5z"/><path d="M5 19h14"/>',
+  microfone: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4M8.5 21.5h7"/>',
+  aviao: '<path d="M21.5 4.5L2.5 11l6.5 2.5L21.5 4.5zM9 13.5l2.5 6.5 3-4.5M21.5 4.5L14.5 16"/>',
+  coracao: '<path d="M12 20s-8.5-5.2-8.5-11.2A4.6 4.6 0 0 1 12 6.5a4.6 4.6 0 0 1 8.5 2.3C20.5 14.8 12 20 12 20z"/>',
+  nota: '<rect x="2.5" y="6" width="19" height="12" rx="1.8"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5v5M18 9.5v5"/>',
+  livro: '<path d="M4 5.2A2.2 2.2 0 0 1 6.2 3H19.5v15.5H6.2A2.2 2.2 0 0 0 4 20.7z"/><path d="M4 20.7A2.2 2.2 0 0 1 6.2 18.5h13.3V21H6.2"/>',
+  dado: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',
+  raio: '<path d="M13.5 2.5L4.5 13.5h6.5l-1 8 9-11h-6.5z"/>',
+  apito: '<path d="M3 11.5a5.5 5.5 0 1 0 11 0V9h7.5V5.5H8.5A5.5 5.5 0 0 0 3 11z"/><circle cx="8.5" cy="11.5" r="1.6"/>',
+  grupo: '<circle cx="12" cy="7.5" r="3"/><circle cx="5.5" cy="9.5" r="2.2"/><circle cx="18.5" cy="9.5" r="2.2"/><path d="M6.5 20.5c0-3.2 2.4-5.5 5.5-5.5s5.5 2.3 5.5 5.5M1.5 19c0-2.3 1.7-4 4-4M22.5 19c0-2.3-1.7-4-4-4"/>',
+  mapa: '<path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/>',
+  balao: '<path d="M4 5.5h16v10.5H10l-4.5 4v-4H4z"/>',
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/>',
+  bandeira: '<path d="M5 21V3.5M5 4h12.5l-2.5 4 2.5 4H5"/>',
+  cadeado: '<rect x="5" y="10.5" width="14" height="10.5" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
+  setas: '<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
+  predio: '<path d="M4 21V5.5l8-3v18.5M12 21V9l8 2.5V21M7 8.5h2M7 12h2M7 15.5h2M15 14h2M15 17.5h2M2.5 21h19"/>'
+};
+function ico(n, cls) { return `<svg class="ico ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n] || ICO.bola}</svg>`; }
 /* não redesenha a tela no meio de um toque/clique (senão o botão some e o clique se perde) */
 const HOLD = { down: false, pend: false, at: 0 };
 function holdRender(fn) { if (HOLD.down && Date.now() - HOLD.at < 1500) { HOLD.pend = fn; return true; } return false; }
@@ -204,27 +246,27 @@ function homeView() {
   const last = store("rfc_last"), hasLocal = !!store("rfc_local");
   const tiers = [{ cat: "vet", shelf: 1 }, { cat: "auge", shelf: 1 }, { cat: "prom", shelf: 1 }];
   const top = Object.values(W.P).filter(p => p.ph).sort((a, b) => b.o - a.o).slice(0, 24);
-  const steps = [["🏟️", "Clube", "Escolha a liga e o clube. O orçamento depende do tamanho do time.", "var(--gold)"], ["🃏", "Draft de cartas", "Missões da diretoria, dinheiro que entra ou sai e uma coringa secreta.", "var(--blue)"], ["🔁", "Mercado", "Uma posição por vez: vende ou mantém, depois escolha secreta.", "var(--silver)"], ["🔨", "Leilão", "Dois no mesmo jogador? Quem paga mais leva.", "var(--bronze)"], ["📅", "Temporada", "O mundo inteiro simulado mês a mês, com sorteios e mata-mata.", "var(--pitch)"], ["🏆", "Resenha", "Títulos, prêmios, missões e a roleta do azar decidem o campeão.", "var(--violet)"]];
+  const steps = [[ico("estadio"), "Clube", "Escolha a liga e o clube. O orçamento depende do tamanho do time.", "var(--gold)"], ["🃏", "Draft de cartas", "Missões da diretoria, dinheiro que entra ou sai e uma coringa secreta.", "var(--blue)"], [ico("setas"), "Mercado", "Uma posição por vez: vende ou mantém, depois escolha secreta.", "var(--silver)"], [ico("predio"), "Leilão", "Dois no mesmo jogador? Quem paga mais leva.", "var(--bronze)"], [ico("relogio"), "Temporada", "O mundo inteiro simulado mês a mês, com sorteios e mata-mata.", "var(--pitch)"], [ico("taca"), "Resenha", "Títulos, prêmios, missões e a roleta do azar decidem o campeão.", "var(--violet)"]];
   return `<section class="hero2"><div class="lights"><i></i><i></i></div><div class="hcol">
     <div class="hbrand">${LOGO}<span>Prancheta <b>FC</b></span></div>
-    <h1>Monte o time.<br><em>Ganhe a resenha.</em></h1>
-    <p>O modo carreira dos vídeos de reconstrução, online com os amigos. Cada um pega um clube da mesma liga, tira as cartas, remonta o time posição por posição e disputa o leilão. Depois o mundo inteiro é simulado: liga, copa, Champions, Libertadores e o resto.</p>
-    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rank">🏅 Ranking</button><button class="btn ghost" data-a="friends">👥 Amigos</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
+    <h1>Pega um time ruim<br>e <em>faz ele ganhar.</em></h1>
+    <p>Igual aqueles vídeos de reconstrução, mas contra os amigos. Todo mundo pega um clube da mesma liga, refaz o elenco posição por posição e briga no leilão quando dois querem o mesmo cara. Depois a temporada roda inteira e a resenha começa.</p>
+    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rank">${ico("estrela")} Ranking</button><button class="btn ghost" data-a="friends">${ico("grupo")} Amigos</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
     <div class="hstats"><div><b class="num">${Object.keys(W.C).length}</b><span>clubes</span></div><div><b class="num">${Object.keys(W.L).length}</b><span>ligas</span></div><div><b class="num">${(Object.keys(W.P).length / 1000).toFixed(1).replace(".", ",")} mil</b><span>jogadores</span></div><div><b class="num">FC 27</b><span>over e valores reais</span></div></div></div>
     <div class="fan">${stars().map((p, k) => fut(p, Object.assign({ price: priceOf(S || { B0: 300 }, p) }, tiers[k]))).join("")}</div></section>
   <div class="marquee"><div class="mtrack">${top.concat(top).map(p => `<span class="mq">${photo(p, "mqp")}<b>${esc(p.n.split(" ").slice(-1)[0])}</b><i class="num">${p.o}</i></span>`).join("")}</div></div>
   <div class="sec"><h2>Como é uma partida</h2></div>
   <div class="how2">${steps.map(([ic, t, d, c], k) => `<div style="--c:${c}"><span class="hn">${k + 1}</span><span class="hi">${ic}</span><b>${t}</b><span>${d}</span></div>`).join("")}</div>
-  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">🎟️ Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome abaixo e clique em <b>Entrar</b>.</div>` : ""}
+  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">${ico("casa")} Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome abaixo e clique em <b>Entrar</b>.</div>` : ""}
   <div class="grid2" id="jogar" style="margin-top:22px"><div class="card col play on">
-    <div class="row"><span class="pi">🌐</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
+    <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
     <label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão"></label>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite || "")}" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
     ${rooms().length ? `<div class="recent"><div class="small muted">Voltar para uma sala</div>${rooms().slice(0, 3).map(r => `<button class="btn sm" data-a="rejoin" data-k="${esc(r.code)}">${r.club ? crest(r.club) : ""} ${UI.streamer ? "••••" : esc(r.code)}${r.team ? ` · ${esc(r.team)}` : ""}</button>`).join("")}</div>` : last ? `<button class="btn sm ghost" data-a="rejoin">Voltar para a sala ${UI.streamer ? "••••" : esc(last)}</button>` : ""}` : `<p class="muted small" style="margin:0">O servidor das salas não está configurado nesta versão. Dá pra jogar sozinho contra bots.</p>`}
     <div class="err">${esc(UI.err)}</div></div>
-  <div class="card col play"><div class="row"><span class="pi">🤖</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
+  <div class="card col play"><div class="row"><span class="pi">${ico("dado")}</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
     <div class="row" style="margin-top:auto"><button class="btn big" data-a="solo">Novo jogo solo</button>${hasLocal ? `<button class="btn ghost" data-a="resume">Continuar o jogo salvo</button>` : ""}</div></div></div>
-  <div class="feat">${[["⚔", "Clássico ao vivo", "Jogo entre amigos lance a lance"], ["🎡", "Roleta do azar", "Missão falhou? Gira a roleta"], ["🚑", "Lesões e propostas", "O elenco vive durante a temporada"], ["⚡", "Modo rápido", "Uma partida em uns 20 minutos"]].map(([i, t, d]) => `<div><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>`;
+  <div class="feat">${[[ico("espadas"), "Clássico ao vivo", "Jogo entre amigos lance a lance"], [ico("dado"), "Roleta do azar", "Missão falhou? Gira a roleta"], [ico("lesao"), "Lesões e propostas", "O elenco vive durante a temporada"], [ico("raio"), "Modo rápido", "Uma partida em uns 20 minutos"]].map(([i, t, d]) => `<div><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>`;
 }
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
