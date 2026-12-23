@@ -1881,7 +1881,7 @@ function trofeu3d(o) {
 // coloca o troféu na vinheta de campeão (os jogos que têm a vinheta)
 (function () {
   try {
-    if (typeof vinheta !== "function") return;
+    if (typeof vinCamp !== "function") return;
     const mo = new MutationObserver(() => { const k = document.querySelector(".vinheta .vin-kit:not(.tfok)"); if (!k) return; k.classList.add("tfok"); let o = {}; try { o = typeof trofeuDe === "function" ? trofeuDe() || {} : { html: k.innerHTML }; } catch (e) { o = { html: k.innerHTML }; } if (!o.img && !o.html) o.html = k.innerHTML; k.innerHTML = trofeu3d(o); });
     mo.observe(document.body, { childList: true });
   } catch (e) { }
