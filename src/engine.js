@@ -1827,4 +1827,17 @@ function dmAction(S, a, mi, adm, now) {
   return null;
 }
 /* ==== /DRAFT ==== */
-if (typeof module !== "undefined") module.exports = { dmAwards, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+// classificação final do draft (para o ranking entre amigos): campeão, vice, semifinalistas... e o resto pela tabela
+function dmFinal(S) {
+  const se = S.dms; if (!se || se.champ == null) return null;
+  const tab = {}; (se.groups || []).forEach((g, gi) => dmTable(S, gi).forEach(r => { tab[r[0]] = r; }));
+  const sc = mi => { const r = tab[mi]; return r ? pts(r) * 1000 + (r[5] - r[6]) * 10 + r[5] : 0; };
+  const order = [se.champ], seen = new Set(order);
+  const K = se.ko; if (K) for (let k = K.res.length - 1; k >= 0; k--) {
+    const los = K.res[k].map(r => { const w = dmWin(r); return w === r.h ? r.a : r.h; }).filter(mi => !seen.has(mi)).sort((a, b) => sc(b) - sc(a));
+    los.forEach(mi => { order.push(mi); seen.add(mi); });
+  }
+  S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
+  return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
+}
+if (typeof module !== "undefined") module.exports = { dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

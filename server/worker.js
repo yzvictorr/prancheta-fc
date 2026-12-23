@@ -1829,7 +1829,20 @@ function dmAction(S, a, mi, adm, now) {
   return null;
 }
 /* ==== /DRAFT ==== */
-if (false) module.exports = { dmAwards, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+// classificação final do draft (para o ranking entre amigos): campeão, vice, semifinalistas... e o resto pela tabela
+function dmFinal(S) {
+  const se = S.dms; if (!se || se.champ == null) return null;
+  const tab = {}; (se.groups || []).forEach((g, gi) => dmTable(S, gi).forEach(r => { tab[r[0]] = r; }));
+  const sc = mi => { const r = tab[mi]; return r ? pts(r) * 1000 + (r[5] - r[6]) * 10 + r[5] : 0; };
+  const order = [se.champ], seen = new Set(order);
+  const K = se.ko; if (K) for (let k = K.res.length - 1; k >= 0; k--) {
+    const los = K.res[k].map(r => { const w = dmWin(r); return w === r.h ? r.a : r.h; }).filter(mi => !seen.has(mi)).sort((a, b) => sc(b) - sc(a));
+    los.forEach(mi => { order.push(mi); seen.add(mi); });
+  }
+  S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
+  return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
+}
+if (false) module.exports = { dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
@@ -1996,7 +2009,9 @@ export class Room {
     const S = this.S, t = Date.now();
     if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.save(true); } return; }
     if (!S) return;
-    if (S.phase === "final" && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
+    if ((S.phase === "final" || S.phase === "dmend") && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
+    // quem está logado na mesma sala vira amigo assim que a partida começa (ex.: a galera da call do Discord)
+    if (S.phase !== "lobby") { const us = [...new Set(S.managers.filter(m => !m.cpu && this.uids[m.pid]).map(m => this.uids[m.pid]))].sort(), mk = us.join(","); if (us.length > 1 && this.metK !== mk) { this.metK = mk; this.meet(us).catch(() => { }); } }
     try { if (gameTick(S, t)) this.commit(); if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
     if (this.dirty && t - this.lastS >= 150) this.sendS(t);
     if (this.saveDirty && t - this.lastSave > 10000) this.save();
@@ -2008,11 +2023,14 @@ export class Room {
   }
   // ranking entre amigos: guarda o resultado de quem jogou logado
   async sendRank(S) {
-    const rk = S.managers.slice().sort((a, b) => b.pts - a.pts);
-    const pl = S.managers.filter(m => !m.cpu && this.uids[m.pid]).map(m => ({ uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: rk.indexOf(m) + 1, n: S.managers.length, pts: m.pts || 0, tit: (m.titles || []).length }));
+    const rk = S.managers.slice().sort((a, b) => b.pts - a.pts), DF = S.dms ? dmFinal(S) : null;
+    const pl = S.managers.filter(m => !m.cpu && this.uids[m.pid]).map(m => { const mi = S.managers.indexOf(m), d = DF && DF.find(x => x.mi === mi);
+      return d ? { uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: d.pos, n: S.managers.length, pts: d.pts, tit: d.tit }
+        : { uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: rk.indexOf(m) + 1, n: S.managers.length, pts: m.pts || 0, tit: (m.titles || []).length }; });
     if (!pl.length) return;
     await this.env.ROOMS.get(this.env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/add", { method: "POST", body: JSON.stringify({ g: S.uid || S.code + ":" + Date.now(), pl }) }));
   }
+  async meet(us) { await this.env.ROOMS.get(this.env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/meet", { method: "POST", body: JSON.stringify({ us }) })); }
   async rank(req, url) {
     const st = this.state.storage, J = o => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
     if (url.pathname === "/rank/add") {
@@ -2024,6 +2042,13 @@ export class Room {
         Object.assign(u, { name: String(p.name || "").slice(0, 16), ph: String(p.ph || "").slice(0, 14000), av: String(p.av || "").slice(0, 8), last: Date.now() });
         u.g++; u.pts += p.pts; u.tit += p.tit; if (p.pos === 1 && p.n > 1) u.w++; if (p.pos <= 3 && p.n > 2) u.pod++;
         ids.forEach(x => { if (x !== p.uid) u.f[x] = (u.f[x] || 0) + 1; }); o["u:" + p.uid] = u; });
+      await st.put(o); return J({ ok: true });
+    }
+    if (url.pathname === "/rank/meet") { // todos da sala viram amigos entre si (quem já removeu alguém continua sem ele)
+      const d = await req.json().catch(() => ({})), us = Array.isArray(d.us) ? d.us.map(String).slice(0, 16) : []; if (us.length < 2) return J({ ok: false });
+      const cur = await st.get(us.map(u => "u:" + u)), o = {};
+      us.forEach(u => { const x = cur.get("u:" + u) || { g: 0, w: 0, tit: 0, pts: 0, pod: 0, f: {} }; x.fr = x.fr || {}; x.hide = x.hide || {};
+        us.forEach(v => { if (v !== u && !x.hide[v]) x.fr[v] = 1; }); o["u:" + u] = x; });
       await st.put(o); return J({ ok: true });
     }
     if (url.pathname === "/rank/op") { // perfil, código de amigo, adicionar e remover amigos, e a lista
