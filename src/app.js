@@ -197,7 +197,7 @@ function topBar() {
   const m = S && me(); const si = S ? STEPS.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
   const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b> <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px" title="Copiar o link da sala">🔗 ${mob ? "" : "Link"}</button>`}</span>` : "";
   const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
-    <div class="themes" title="Visual do jogo">${[["estadio", "Estádio"], ["tv", "Transmissão"], ["neon", "eSports"], ["claro", "Claro"]].map(([k, t]) => `<button class="th ${UI.theme === k ? "on" : ""} th-${k}" data-a="theme" data-k="${k}" title="${t}"><i></i><span>${t}</span></button>`).join("")}</div>
+    ${thmBtn()}
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
   const leave = S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : "";
   const pb = `<button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : AV({ av: prof().av, name: UI.name })}</span>${S || mob ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>`;
@@ -1600,7 +1600,7 @@ setInterval(() => {
 }, 500);
 /* ---------- temas ---------- */
 function setTheme(t) { UI.theme = t; store("rfc_theme", t); document.documentElement.dataset.theme = t; document.documentElement.classList.toggle("light", t === "claro"); render(); }
-document.documentElement.dataset.theme = UI.theme = store("rfc_theme") || "neon"; document.documentElement.classList.toggle("light", UI.theme === "claro");
+UI.theme = "neon"; document.documentElement.dataset.theme = document.documentElement.classList.contains("light") || localStorage.getItem("cg_light") === "1" ? "claro" : "neon"; // só claro ou escuro
 UI.streamer = !!store("rfc_streamer"); document.documentElement.dataset.streamer = UI.streamer ? "1" : "";
 
 window.addEventListener("resize", () => { clearTimeout(UI.rz); UI.rz = setTimeout(render, 200); });
@@ -1615,6 +1615,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-a="lighttog"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const html = document.documentElement; html.classList.add("thm-anim"); const on = html.classList.toggle("light"); setTimeout(() => html.classList.remove("thm-anim"), 450);
   try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { }
+  html.dataset.theme = on ? "claro" : "neon";
   document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol"); x.title = on ? "Modo escuro" : "Modo claro"; });
 }, true);
 
