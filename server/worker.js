@@ -718,6 +718,7 @@ const career = S => S.settings.mode === "career";
 function bigLeagues() { return Object.values(W.L).filter(L => L.tier === 1 && W.byLeague[L.id].length >= 10).map(L => L.id); }
 function startGame(S, now) {
   const st = S.settings; let lg = st.league;
+  if (st.mode === "draft") return dmStart(S, now);
   if (!lg || !W.L[lg]) {
     const ok = bigLeagues().filter(id => W.byLeague[id].length >= S.managers.length + 2);
     lg = wpick(S, ok, id => ({ GB1: 12, ES1: 10, IT1: 10, L1: 10, FR1: 9, BRA1: 10, PO1: 5, NL1: 4, ARG1: 4, TR1: 3, SA1: 3, MLS1: 3, BE1: 2, MEX1: 2, SC1: 1 }[id] || 0.15));
@@ -1316,6 +1317,7 @@ const READY_PH = ["budget", "mktend", "half", "end", "summary", "sim"];
 function applyAction(S, a, mi, adm, now) {
   now = now || Date.now();
   const m = S.managers[mi];
+  if (a && typeof a.t === "string" && a.t.startsWith("dm")) { const r = dmAction(S, a, mi, adm, now); return !!r; }
   switch (a.t) {
     case "join": {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
@@ -1337,7 +1339,11 @@ function applyAction(S, a, mi, adm, now) {
     case "chat": { if (!m) return false; const txt = String(a.txt || "").slice(0, 200).trim(); if (!txt) return false; S.chatN = (S.chatN || 0) + 1; S.chat = (S.chat || []).concat({ i: S.chatN, mi, n: m.name, c: m.color, txt }).slice(-60); return true; }
     case "settings": {
       if (!adm || S.phase !== "lobby") return false; const v = a.v || {}, st = S.settings;
-      if (v.mode) st.mode = v.mode === "one" ? "one" : "career";
+      if (v.mode) st.mode = v.mode === "one" ? "one" : v.mode === "draft" ? "draft" : "career";
+      if (v.dpool) st.dpool = DM_POOLS[v.dpool] ? v.dpool : "BRA1";
+      if (v.dfmt) st.dfmt = v.dfmt === "grupos" ? "grupos" : "liga";
+      if (v.dtime != null) st.dtime = DM_TIMES.includes(+v.dtime) ? +v.dtime : 45;
+      if (v.dhide != null) st.dhide = !!v.dhide;
       if (v.seasons != null) st.seasons = clamp(+v.seasons | 0, 0, 20);
       if (v.pick) st.pick = v.pick === "random" ? "random" : "choose";
       if (v.league != null) st.league = W.L[v.league] ? v.league : "";
@@ -1388,10 +1394,10 @@ function applyAction(S, a, mi, adm, now) {
     case "wbuy": { if (S.phase !== "window") return false; return winBuy(S, mi, +a.pid, !!a.sell, now); }
     case "wdone": { if (S.phase !== "window") return false; return winDone(S, mi, now); }
     case "skip": { if (!adm) return false; S.deadline = now; if (S.mk) { if (S.mk.auc) S.mk.auc.deadline = now; S.mk.deadline = now; } if (S.draft) S.draft.deadline = now; if (S.win) S.win.deadline = now; return gameTick(S, now + 1) || true; }
-    case "rematch": { if (!m || S.phase !== "final") return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
+    case "rematch": { if (!m || (S.phase !== "final" && S.phase !== "dmend")) return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
     case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
       if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph })), st = Object.assign({}, S.settings), owner = S.owner;
-      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on, ranked: 0 });
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on, ranked: 0, dm: null, dms: null });
       keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
     }
   }
@@ -1415,6 +1421,8 @@ function advance(S, now) {
 /* ================= RELÓGIO: prazos e bots ================= */
 function gameTick(S, now) {
   let ch = false; const late = d => d && now >= d;
+  if (S.phase === "dmdraft") return dmTick(S, now);
+  if (S.phase === "dmprep" || S.phase === "dmseason") return dmTickSeason(S, now);
   switch (S.phase) {
     case "clubs": {
       const humansDone = S.managers.every((m, i) => m.club || isBot(S, i));
@@ -1524,7 +1532,238 @@ function botWindow(S, mi, now) {
   else winDone(S, mi, now);
 }
 
-if (false) module.exports = { TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+/* ==== DRAFT: modo draft com campeonato (Brasileirão ou Champions) ==== */
+// Todos os jogadores da competição ficam disponíveis. Draft em cobra (ida e volta), 18 jogadores
+// (11 titulares + 7 reservas) e um técnico por time; depois pontos corridos ou grupos, e mata-mata.
+const DM_POOLS = {
+  BRA1: { n: "Brasileirão", sub: "Série A", lg: "BRA1" },
+  UCL: { n: "Champions League", sub: "2026/27", clubs: [583, 27, 418, 31, 46, 281, 11, 131, 13, 16, 12, 336, 405, 720, 985, 2282, 150, 383, 234, 1082, 501, 6195, 23826, 1050, 36, 660, 141, 62, 540, 79, 2441, 413, 1047, 826, 239, 63993] }
+};
+// técnicos: [nome, clube (id no banco), país]. Brasileirão: técnicos confirmados para 2027; Champions: início da fase de liga 2026/27
+// técnicos: [nome, clube (id no banco = id do Transfermarkt), país, foto]. Técnico principal de cada clube no Transfermarkt em 23/12/2026
+// (Flamengo e São Paulo já com os confirmados para 2027: Joaquín Papa e Rafael Guanaes)
+const DM_COACH = {
+  BRA1: [["Clarence Seedorf", 199, "Holanda", "32998-1794052815.jpg"], ["Renato Gaúcho", 210, "Brasil", "4728-1731016916.jpg"], ["Cuca", 221, "Brasil", "4732-1756394612.jpg"], ["Eduardo Domínguez", 330, "Argentina", "42453-1739830365.jpg"], ["Paulo Pezzolano", 537, "Uruguai", "50425-1758796176.jpg"], ["Rafael Guanaes", 585, "Brasil", "65455-1674928354.jpg"], ["Artur Jorge", 609, "Portugal", "24055-1762261521.jpg"], ["Joaquín Papa", 614, "Uruguai", "112209-1785978058.jpg"], ["Odair Hellmann", 679, "Brasil", "41640-1593786299.jpg"], ["Guila Bossle", 776, "Brasil", "124852-1769213634.png"], ["Pedro Emanuel", 978, "Portugal", "14217-1489051114.jpg"], ["Abel Ferreira", 1023, "Portugal", "23009-1765225207.jpg"], ["Rafael Lacerda", 2125, "Brasil", "83174-1705675705.jpg"], ["Marcão", 2462, "Brasil", "38610-1610006043.jpg"], ["Mozart", 3876, "Brasil", "82979-1717543703.jpg"], ["Jair Ventura", 6600, "Brasil", "22198-1662690190.jpeg"], ["Vagner Mancini", 8793, "Brasil", "5667-1499239587.jpg"], ["Rogério Ceni", 10010, "Brasil", "50290-1499162635.jpg"], ["Eduardo Baptista", 10997, "Brasil", "34959-1493989448.jpg"], ["Vinícius Bergantin", 17776, "Brasil", "82173-1754005937.jpg"]],
+  UCL: [["Luis Enrique", 583, "Espanha", "6499-1746692948.jpg"], ["Vincent Kompany", 27, "Bélgica", "69681-1757939467.jpg"], ["José Mourinho", 418, "Portugal", "781-1717168225.jpg"], ["Andoni Iraola", 31, "Espanha", "60677-1737451260.jpg"], ["Cristian Chivu", 46, "Romênia", "56780-1626163546.jpg"], ["Enzo Maresca", 281, "Itália", "53749-1717428745.jpg"], ["Mikel Arteta", 11, "Espanha", "47620-1758796375.jpg"], ["Hansi Flick", 131, "Alemanha", "67-1730118788.jpg"], ["Diego Simeone", 13, "Argentina", "2868-1666861792.jpg"], ["Niko Kovač", 16, "Croácia", "10463-1790592795.jpg"], ["Gian Piero Gasperini", 12, "Itália", "3436-1663862210.jpg"], ["Paulo Fonseca", 336, "Portugal", "19944-1502877907.jpg"], ["Unai Emery", 405, "Espanha", "5075-1696964165.jpg"], ["Francesco Farioli", 720, "Itália", "73923-1772616892.jpg"], ["Mauricio Pochettino", 985, "Argentina", "9044-1780912040.jpg"], ["Ivan Leko", 2282, "Croácia", "34157-1674833197.jpg"], ["Manuel Pellegrini", 150, "Chile", "1558-1762430406.jpg"], ["Peter Bosz", 383, "Holanda", "1269-1502447980.jpg"], ["Sipke Hulshoff", 234, "Holanda", "45237-1704540093.jpg"], ["Davide Ancelotti", 1082, "Itália", "47370-1766180304.jpg"], ["Kjetil Knutsen", 501, "Noruega", "22987-1603281352.jpg"], ["Massimiliano Allegri", 6195, "Itália", "7671-1663973141.jpg"], ["Martín Demichelis", 23826, "Argentina", "70585-1788868938.jpg"], ["Iñigo Pérez", 1050, "Espanha", "107085-1795561871.jpg"], ["Emre Belözoğlu", 36, "Turquia", "82796-1757670593.jpg"], ["Arda Turan", 660, "Turquia", "115059-1755368878.png"], ["Okan Buruk", 141, "Turquia", "23531-1660089259.png"], ["Jindřich Trpišovský", 62, "Rep. Tcheca", "29521-1566372426.jpg"], ["Yaya Touré", 540, "Costa do Marfim", "89315-1699009768.jpg"], ["Sebastian Hoeneß", 79, "Alemanha", "20940-1723706842.jpg"], ["Marko Nikolić", 2441, "Sérvia", "8142-1754430184.png"], ["Dietmar Kühbauer", 413, "Áustria", "8364-1726595998.jpg"], ["Cesc Fàbregas", 1047, "Espanha", "117406-1699867535.jpg"], ["Didier Digard", 826, "França", "92937-1675679296.jpg"], ["Bjarte Lunde Aarsheim", 239, "Noruega", "32421-1711127117.jpg"], ["Valdas Dambrauskas", 63993, "Lituânia", "19743-1788947537.png"]]
+};
+// Sabah FK (Azerbaijão): o banco não tem a liga azeri, então o elenco entra só no draft da Champions.
+// Elenco e fotos do Transfermarkt (23/12/2026); over e potencial estimados pelo valor de mercado e pela idade,
+// com a mesma conta usada para quem não está no EA FC (ligas médias da Europa)
+const DM_XCLUB = [63993, "Sabah FK", ["#021FAD", "#FFFFFF"]];
+const DM_XRAW = [[240178, "Stas Pokatilov", "GOL", 34, "Cazaquistão", 70, 70, 0.6, "d", "240178-1788946458.png"], [1203719, "Ravan Mirzammadov", "GOL", 21, "Azerbaijão", 59, 68, 0.15, "d", "1203719-1786983607.png"], [669155, "Amin Ramazanov", "GOL", 23, "Azerbaijão", 58, 63, 0.075, "d", "669155-1788946400.png"], [780990, "Steve Solvet", "ZAG", 30, "Guadalupe", 70, 70, 1.0, "d", "780990-1788946555.png"], [965990, "Aden McCarthy", "ZAG", 23, "África do Sul", 65, 70, 0.8, "e", "965990-1788946646.png"], [481981, "Rahman Dashdamirov", "ZAG", 27, "Azerbaijão", 67, 68, 0.6, "e", "481981-1745500164.png"], [796739, "Júnior Almeida", "ZAG", 26, "Brasil", 64, 66, 0.3, "e", "796739-1788946718.png"], [361575, "Tymoteusz Puchacz", "LE", 27, "Polônia", 71, 72, 3.0, "e", "361575-1788946511.png"], [327863, "Akim Zedadka", "LD", 31, "Argélia", 70, 70, 0.75, "d", "327863-1788946598.png"], [393249, "Tellur Mütallimov", "LD", 31, "Azerbaijão", 66, 66, 0.2, "d", "393249-1745500115.png"], [494851, "Ivan Lepinjica", "VOL", 27, "Croácia", 71, 72, 3.0, "e", "494851-1745500187.png"], [837432, "Umarali Rakhmonaliev", "VOL", 23, "Uzbequistão", 67, 72, 1.5, "d", "837432-1745500238.png"], [650104, "Zinédine Ould Khaled", "VOL", 26, "França", 64, 66, 0.25, "d", "650104-1788946964.png"], [489212, "Rodrigo Fernandes", "VOL", 25, "Portugal", 62, 65, 0.15, "e", "489212-1788947052.png"], [906774, "Du Queiroz", "MC", 26, "Brasil", 69, 71, 1.7, "d", "906774-1788946838.png"], [332242, "Aleksey Isayev", "MC", 31, "Azerbaijão", 70, 70, 0.9, "d", "332242-1788946909.png"], [654118, "Abdulakh Khaybulayev", "MC", 25, "Azerbaijão", 65, 68, 0.6, "a", "654118-1745500342.png"], [711727, "Rauf Rüstamli", "MC", 23, "Azerbaijão", 61, 66, 0.225, "d", "711727-1788947002.png"], [1239794, "Christian Nwachukwu", "PE", 20, "Nigéria", 63, 74, 0.8, "d", "1239794-1727615476.png"], [152634, "Joy-Lance Mickels", "PE", 32, "Ruanda", 70, 70, 0.8, "a", "152634-1745500428.png"], [895891, "Khayal Aliyev", "PE", 22, "Azerbaijão", 64, 71, 0.75, "a", "895891-1788947103.png"], [190268, "Veljko Simic", "PE", 31, "Sérvia", 69, 69, 0.7, "d", "190268-1788947160.png"], [1035659, "Younes Lachaab", "PE", 21, "França", 59, 68, 0.15, "d", "1035659-1788947393.png"], [530414, "Kaheem Parris", "PD", 26, "Jamaica", 68, 70, 1.0, "e", "530414-1745500450.png"], [778540, "Xander Severina", "PD", 25, "Curaçao", 65, 68, 0.6, "e", "778540-1788947223.png"], [927714, "Carlos Eduardo", "ATA", 24, "Brasil", 65, 69, 0.6, "e", "927714-1788947656.png"], [744641, "Orphé Mbina", "ATA", 26, "Gabão", 65, 67, 0.4, "d", "744641-1788947346.png"]];
+const DM_XP = {};
+function dmEnsureX() {
+  if (W.C[DM_XCLUB[0]] && DM_XP[DM_XRAW[0][0]]) return;
+  const [cid, name, col] = DM_XCLUB; W.C[cid] = W.C[cid] || { id: cid, name, lg: "AZ1", col, short: shortName(name), x: 1 };
+  DM_XRAW.forEach(([id, n, pos, age, nat, o, pot, v, foot, img]) => { DM_XP[id] = { id, n, c: cid, pos, age, nat, o, pot, v, fc: 0, foot, img, tt: null }; });
+  W.byClub[cid] = DM_XRAW.map(r => r[0]);
+}
+function dmP(id) { return W.P[id] || DM_XP[id] || null; }
+const dmHide = S => S.settings.dhide !== false && S.phase === "dmdraft";
+const DM_SQUAD = 18, DM_TIMES = [30, 45, 60, 90];
+const DM_NEED = { GOL: 2, LD: 2, ZAG: 3, LE: 2, VOL: 2, MC: 2, MEI: 2, PE: 1, PD: 1, ATA: 1 };
+function dmClubs(pool) { const P0 = DM_POOLS[pool] || DM_POOLS.BRA1; if (pool === "UCL") dmEnsureX(); return P0.clubs ? P0.clubs.filter(c => W.C[c]) : (W.byLeague[P0.lg] || []).slice(); }
+function dmFindClub(name, pool) {
+  if (typeof name === "number") return W.C[name] ? name : null;
+  const n = String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const all = Object.values(W.C).filter(c => ["BRA1", "BRA2"].includes(c.lg)), nn = c => c.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const hit = all.find(c => nn(c) === n) || all.find(c => nn(c).includes(n)) || all.find(c => n.includes(nn(c).split(" ").slice(-1)[0]));
+  return hit ? hit.id : null;
+}
+const DM_C = {}; // cache por pool: { players: [ids], coaches: [{i, n, c, nat, r}] }
+function dmData(pool) {
+  if (DM_C[pool]) return DM_C[pool];
+  if (pool === "UCL") dmEnsureX();
+  const clubs = dmClubs(pool), ids = []; clubs.forEach(c => (W.byClub[c] || []).forEach(id => { if (dmP(id)) ids.push(id); }));
+  ids.sort((a, b) => dmP(b).o - dmP(a).o || dmP(b).pot - dmP(a).pot);
+  const lvl = cid => { const os = (W.byClub[cid] || []).map(id => dmP(id).o).sort((a, b) => b - a).slice(0, 14); return os.length ? os.reduce((s, x) => s + x, 0) / os.length : 70; };
+  const coaches = (DM_COACH[pool] || []).map(([n, c, nat, img], i) => ({ i, n, c: W.C[c] ? c : null, cn: W.C[c] ? W.C[c].name : "", nat, img, L: W.C[c] ? lvl(c) : 60 }));
+  const byL = coaches.slice().sort((a, b) => b.L - a.L); byL.forEach((c, k) => { c.r = 5 - Math.min(4, Math.floor(k / Math.max(1, coaches.length / 5))); });
+  return (DM_C[pool] = { players: ids, coaches, clubs });
+}
+function dmIsOn(S) { return S.settings.mode === "draft"; }
+function dmSeq(S, round) { const o = S.dm.order; return round % 2 === 0 ? o : o.slice().reverse(); }
+function dmPicker(S) { const d = S.dm; return d.done ? -1 : dmSeq(S, d.round)[d.idx]; }
+function dmTeam(S, mi) { return S.dm.teams[mi]; }
+function dmTaken(S) { const t = new Set(); S.dm.teams.forEach(T => T.ids.forEach(id => t.add(id))); return t; }
+function dmCoachTaken(S) { return new Set(S.dm.teams.map(T => T.coach).filter(x => x != null)); }
+function dmPicksLeft(T) { return DM_SQUAD - T.ids.length + (T.coach == null ? 1 : 0); }
+function dmGKs(T) { return T.ids.filter(id => dmP(id).pos === "GOL").length; }
+// o que esse time ainda pode escolher agora
+function dmCanPick(S, mi, kind, id) {
+  const T = dmTeam(S, mi), left = dmPicksLeft(T);
+  if (kind === "c") { if (T.coach != null) return false; const co = dmData(S.dm.pool).coaches[id]; return !!co && !dmCoachTaken(S).has(id); }
+  const p = dmP(id); if (!p || !dmAllowed(S).has(id) || dmTaken(S).has(id) || T.ids.length >= DM_SQUAD) return false;
+  if (T.coach == null && left <= 1) return false; // última escolha tem que ser o técnico
+  const pLeft = DM_SQUAD - T.ids.length;
+  if (dmGKs(T) === 0 && pLeft <= 1 && p.pos !== "GOL") return false; // precisa de pelo menos 1 goleiro
+  return true;
+}
+function dmStart(S, now) {
+  const st = S.settings, pool = DM_POOLS[st.dpool] ? st.dpool : "BRA1", D = dmData(pool);
+  const order = shuffle(S, S.managers.map((m, i) => i));
+  S.dm = { pool, order, round: 0, idx: 0, n: 0, picks: [], teams: S.managers.map(m => ({ ids: [], coach: null, fav: [], tac: { f: "433", st: "eq", xi: null } })), allowed: null, deadline: 0, botAt: 0, done: false };
+  Object.defineProperty(S.dm, "allowed", { value: new Set(D.players), enumerable: false, writable: true });
+  S.managers.forEach(m => { m.club = null; m.team = (m.dmName || m.name) + " FC"; });
+  S.phase = "dmdraft"; S.season = null;
+  addLog(S, `Draft da ${DM_POOLS[pool].n}: ${D.players.length} jogadores e ${D.coaches.length} técnicos disponíveis.`, "big");
+  addLog(S, `Ordem do draft: ${order.map(i => S.managers[i].name).join(", ")}.`);
+  dmArm(S, now);
+}
+function dmAllowed(S) { if (!S.dm.allowed || !(S.dm.allowed instanceof Set)) Object.defineProperty(S.dm, "allowed", { value: new Set(dmData(S.dm.pool).players), enumerable: false, writable: true }); return S.dm.allowed; }
+function dmArm(S, now) { const d = S.dm, t = S.settings.dtime || 45; d.deadline = now + t * 1000; d.botAt = now + 900 + Math.floor(rng(S) * 1400); }
+function dmPick(S, mi, kind, id, now, how) {
+  const d = S.dm; dmAllowed(S); if (!d || d.done || dmPicker(S) !== mi || !dmCanPick(S, mi, kind, id)) return false;
+  const T = dmTeam(S, mi), m = S.managers[mi]; d.n++;
+  if (kind === "c") { T.coach = id; const co = dmData(d.pool).coaches[id]; d.picks.push({ n: d.n, mi, c: id, r: d.round, how }); addLog(S, `Pick ${d.n}: ${m.team} escolhe o técnico ${co.n}.`); }
+  else { T.ids.push(id); d.picks.push({ n: d.n, mi, p: id, r: d.round, how }); addLog(S, `Pick ${d.n}: ${m.team} escolhe ${dmP(id).n}.`); }
+  T.fav = T.fav.filter(x => x !== (kind === "c" ? "c" + id : id));
+  dmNext(S, now); return true;
+}
+function dmNext(S, now) {
+  const d = S.dm, n = d.order.length;
+  if (d.teams.every(T => dmPicksLeft(T) <= 0)) { d.done = true; dmToPrep(S, now); return; }
+  for (let g = 0; g < n * 40; g++) { d.idx++; if (d.idx >= n) { d.idx = 0; d.round++; } if (dmPicksLeft(dmTeam(S, dmPicker(S))) > 0) break; }
+  dmArm(S, now);
+}
+// escolha automática: 1º a lista de favoritos, depois a melhor opção para o que falta no elenco
+function dmAuto(S, mi) {
+  const T = dmTeam(S, mi), D = dmData(S.dm.pool), taken = dmTaken(S), ct = dmCoachTaken(S);
+  for (const f of T.fav) { if (typeof f === "string" && f[0] === "c") { const ci = +f.slice(1); if (dmCanPick(S, mi, "c", ci)) return ["c", ci]; } else if (dmCanPick(S, mi, "p", f)) return ["p", f]; }
+  const left = dmPicksLeft(T), isBotM = isBot(S, mi);
+  const coachFree = D.coaches.filter(c => !ct.has(c.i)).sort((a, b) => b.r - a.r);
+  if (T.coach == null && coachFree.length && (left <= 1 || (coachFree[0].r >= 4 && S.dm.round >= 2 && rng(S) < (isBotM ? 0.35 : 0.2)) || (S.dm.round >= 8 && rng(S) < 0.4))) return ["c", coachFree[0].i];
+  const cnt = {}; T.ids.forEach(id => { const p = dmP(id).pos; cnt[p] = (cnt[p] || 0) + 1; });
+  let best = null, bv = -1e9;
+  D.players.forEach(id => { if (taken.has(id) || !dmCanPick(S, mi, "p", id)) return; const p = dmP(id), need = (DM_NEED[p.pos] || 1) - (cnt[p.pos] || 0); let v = p.o + (need > 0 ? 3 + need : -7 * (1 - need)) + (p.pot - p.o) * 0.08; if (p.pos === "GOL" && (cnt.GOL || 0) >= 2) v -= 30; if (isBotM) v += rng(S) * 3; if (v > bv) { bv = v; best = id; } });
+  if (best != null) return ["p", best];
+  if (T.coach == null && coachFree.length) return ["c", coachFree[0].i];
+  return null;
+}
+function dmTick(S, now) {
+  const d = S.dm; if (!d || d.done) return false; const mi = dmPicker(S); if (mi < 0) return false;
+  if ((isBot(S, mi) && now >= d.botAt) || now >= d.deadline) { const ch = dmAuto(S, mi); if (ch) return dmPick(S, mi, ch[0], ch[1], now, now >= d.deadline && !isBot(S, mi) ? "auto" : null); d.n++; dmNext(S, now); return true; }
+  return false;
+}
+function dmFav(S, mi, list) {
+  const T = dmTeam(S, mi); if (!T || !Array.isArray(list)) return false; const D = dmData(S.dm.pool); dmAllowed(S);
+  T.fav = list.slice(0, 40).map(x => typeof x === "string" && /^c\d+$/.test(x) && D.coaches[+x.slice(1)] ? x : +x).filter(x => typeof x === "string" || S.dm.allowed.has(x)).filter((x, i, a) => a.indexOf(x) === i);
+  return true;
+}
+/* ---- escalação: formação, estilo e titulares ---- */
+function dmXI(S, mi) {
+  const T = dmTeam(S, mi), t = T.tac, slots = FORM[t.f] || POS11, ps = T.ids.map(id => dmP(id)).filter(Boolean);
+  const used = new Set(), xi = new Array(11).fill(null);
+  (t.xi || []).forEach((id, k) => { if (id != null && k < 11 && T.ids.includes(id) && !used.has(id)) { xi[k] = id; used.add(id); } });
+  const pairs = []; slots.forEach((slot, si) => { if (xi[si]) return; ps.forEach(p => { if (!used.has(p.id)) pairs.push([fitOvr(p, slot) + (p.pos === slot ? 0.5 : 0), si, p.id]); }); });
+  pairs.sort((a, b) => b[0] - a[0]); pairs.forEach(([v, si, id]) => { if (xi[si] || used.has(id)) return; xi[si] = id; used.add(id); });
+  const bench = ps.filter(p => !used.has(p.id)).sort((a, b) => b.o - a.o).map(p => p.id);
+  return { xi, bench, slots };
+}
+function dmCoach(S, mi) { const T = dmTeam(S, mi); return T.coach != null ? dmData(S.dm.pool).coaches[T.coach] : null; }
+function dmStr(S, mi) {
+  const { xi, bench, slots } = dmXI(S, mi); let s = 0; xi.forEach((id, i) => { s += id ? fitOvr(dmP(id), slots[i]) : 40; });
+  const xa = s / 11, b = bench.slice(0, 7).map(id => dmP(id).o), ba = b.length ? b.reduce((x, y) => x + y, 0) / b.length : xa - 12;
+  const co = dmCoach(S, mi); return xa * 0.9 + Math.min(ba, xa) * 0.1 + (co ? co.r * 0.35 : -1);
+}
+function dmTac(S, mi, v) {
+  const T = dmTeam(S, mi); if (!T || !v) return false; const t = T.tac;
+  if (v.f && FORM[v.f]) { t.f = v.f; t.xi = null; }
+  if (v.st && STY[v.st]) t.st = v.st;
+  if (v.xi !== undefined) t.xi = Array.isArray(v.xi) ? v.xi.slice(0, 11).map(x => T.ids.includes(+x) ? +x : null) : null;
+  return true;
+}
+/* ---- campeonato ---- */
+function dmToPrep(S, now) { S.phase = "dmprep"; S.ready = {}; S.deadline = now + 120000; addLog(S, "Draft encerrado! Hora de montar a escalação.", "big"); }
+function dmGroups(n) { return n <= 8 ? 2 : n <= 12 ? 3 : 4; }
+function dmStartSeason(S, now) {
+  const n = S.managers.length, r = lrng(S.rs + 77), fmt = S.settings.dfmt === "grupos" && n >= 6 ? "grupos" : "liga";
+  const ids = S.managers.map((m, i) => i);
+  const se = S.dms = { fmt, stage: "league", rd: 0, rounds: [], groups: null, res: [], goals: {}, ko: null, champ: null };
+  if (fmt === "liga") { se.groups = [ids]; se.rounds = roundRobin(ids, n <= 5, r).map(rd => rd.map(([h, a]) => [h, a, 0])); }
+  else {
+    const g = dmGroups(n), sorted = ids.slice().sort((a, b) => dmStr(S, b) - dmStr(S, a)), G = Array.from({ length: g }, () => []);
+    sorted.forEach((mi, k) => { const row = Math.floor(k / g), col = row % 2 ? g - 1 - (k % g) : k % g; G[col].push(mi); }); // potes, como num sorteio
+    se.groups = G.map(x => lshuffle(r, x));
+    const per = G.map((grp, gi) => roundRobin(grp, true, r).map(rd => rd.map(([h, a]) => [h, a, gi])));
+    const L = Math.max(...per.map(x => x.length)); for (let k = 0; k < L; k++) se.rounds.push([].concat(...per.map(x => x[k] || [])));
+  }
+  S.phase = "dmseason"; S.ready = {}; S.deadline = now + 60000;
+  addLog(S, fmt === "liga" ? `Começa o campeonato: pontos corridos com ${n} times, depois mata-mata.` : `Começa o campeonato: ${se.groups.length} grupos, depois mata-mata.`, "big");
+}
+function dmTable(S, gi) {
+  const se = S.dms, rows = {}; se.groups[gi].forEach(mi => { rows[mi] = [mi, 0, 0, 0, 0, 0, 0]; });
+  se.res.filter(x => x.st === "L" && x.g === gi).forEach(x => { const H = rows[x.h], A = rows[x.a]; if (!H || !A) return; H[1]++; A[1]++; H[5] += x.gh; H[6] += x.ga; A[5] += x.ga; A[6] += x.gh; if (x.gh > x.ga) { H[2]++; A[4]++; } else if (x.gh < x.ga) { A[2]++; H[4]++; } else { H[3]++; A[3]++; } });
+  return sortTable(Object.values(rows));
+}
+function dmLam(S, h, a, neutral) {
+  const sh = dmStr(S, h), sa = dmStr(S, a), d = sh - sa, home = neutral ? 0 : 0.12;
+  const th = dmTeam(S, h).tac.st, ta = dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq;
+  const bh = STY_BEATS[th] === ta ? 0.07 : 0, ba = STY_BEATS[ta] === th ? 0.07 : 0;
+  return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba), 0.15, 5.5)];
+}
+function dmScorers(S, mi, n) { const { xi, slots } = dmXI(S, mi), out = []; for (let k = 0; k < n; k++) { const c = xi.map((id, i) => [id, id ? (GW[slots[i]] || 0.5) * Math.exp((dmP(id).o - 75) * 0.05) : 0]).filter(x => x[0]); if (!c.length) break; const id = wpick(S, c, x => x[1])[0]; out.push(id); } return out; }
+function dmPlay(S, h, a, o) {
+  o = o || {}; const [lh, la] = dmLam(S, h, a, o.neutral); let gh = poisson(S, lh), ga = poisson(S, la), et = false, p = null;
+  if (o.ko && gh === ga) { et = true; gh += poisson(S, lh / 3); ga += poisson(S, la / 3); if (gh === ga) { const w = rng(S) < 0.5 + clamp(dmStr(S, h) - dmStr(S, a), -10, 10) * 0.01; p = w ? [rint(S, 3, 5), rint(S, 1, 4)] : [rint(S, 1, 4), rint(S, 3, 5)]; if (p[0] === p[1]) p[w ? 0 : 1]++; } }
+  const r = { h, a, gh, ga, sh: dmScorers(S, h, gh), sa: dmScorers(S, a, ga) }; if (et) r.et = 1; if (p) r.p = p;
+  r.sh.concat(r.sa).forEach(id => { S.dms.goals[id] = (S.dms.goals[id] || 0) + 1; });
+  return r;
+}
+const dmWin = r => r.p ? (r.p[0] > r.p[1] ? r.h : r.a) : r.gh > r.ga ? r.h : r.a;
+function dmKOStart(S) {
+  const se = S.dms, n = S.managers.length; let q = [];
+  if (se.fmt === "liga") { const t = dmTable(S, 0).map(r => r[0]), k = n >= 8 ? 8 : n >= 4 ? 4 : 2; q = t.slice(0, k); }
+  else {
+    const T = se.groups.map((g, gi) => dmTable(S, gi)), rank = rows => rows.filter(Boolean).sort((a, b) => pts(b) - pts(a) || (b[5] - b[6]) - (a[5] - a[6]) || b[5] - a[5]).map(r => r[0]);
+    const firsts = rank(T.map(t => t[0])), seconds = rank(T.map(t => t[1])), thirds = rank(T.map(t => t[2]));
+    q = firsts.concat(seconds); if (q.length === 6) q = q.concat(thirds.slice(0, 2)); if (q.length > 8) q = q.slice(0, 8); if (q.length === 3) q = q.slice(0, 2);
+  }
+  const k = q.length, pairs = []; for (let i = 0; i < k / 2; i++) pairs.push([q[i], q[k - 1 - i]]);
+  se.stage = "ko"; se.ko = { rounds: [pairs], res: [] };
+  addLog(S, `Mata-mata: ${k === 8 ? "quartas de final" : k === 4 ? "semifinais" : "final"}!`, "big");
+}
+function dmRound(S, now) {
+  const se = S.dms; if (!se || se.champ != null) return false;
+  if (se.stage === "league") {
+    const rd = se.rounds[se.rd]; if (!rd) { dmKOStart(S); return dmRound(S, now); }
+    rd.forEach(([h, a, g]) => { const r = dmPlay(S, h, a); r.st = "L"; r.g = g; r.rd = se.rd; se.res.push(r); });
+    se.rd++; addLog(S, `Rodada ${se.rd} de ${se.rounds.length} jogada.`);
+    if (se.rd >= se.rounds.length) dmKOStart(S);
+  } else {
+    const K = se.ko, pairs = K.rounds[K.rounds.length - 1], res = pairs.map(([h, a]) => { const r = dmPlay(S, h, a, { ko: 1, neutral: 1 }); r.st = "K"; r.k = K.rounds.length - 1; return r; });
+    K.res.push(res); se.res = se.res.concat(res);
+    const win = res.map(dmWin);
+    if (win.length === 1) { se.champ = win[0]; const m = S.managers[se.champ]; addLog(S, `🏆 ${m.team} (${m.name}) é campeão!`, "big"); S.phase = "dmend"; S.ready = {}; S.deadline = null; return true; }
+    const nx = []; for (let i = 0; i < win.length; i += 2) nx.push([win[i], win[i + 1]]); K.rounds.push(nx);
+  }
+  S.ready = {}; S.deadline = now + 60000; return true;
+}
+function dmTickSeason(S, now) {
+  if (S.phase === "dmprep" || S.phase === "dmseason") {
+    if (S.managers.every((m, i) => isBot(S, i))) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); return true; }
+    if (S.deadline && now >= S.deadline) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); return true; }
+  }
+  return false;
+}
+function dmReady(S, mi, now) {
+  if (!["dmprep", "dmseason"].includes(S.phase)) return false; S.ready[mi] = true;
+  if (S.managers.every((m, i) => S.ready[i] || isBot(S, i))) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); }
+  return true;
+}
+function dmAction(S, a, mi, adm, now) {
+  switch (a.t) {
+    case "dmpick": return S.phase === "dmdraft" && mi >= 0 && dmPick(S, mi, a.k === "c" ? "c" : "p", +a.id, now);
+    case "dmfav": return S.dm && mi >= 0 && dmFav(S, mi, a.v);
+    case "dmtac": return S.dm && mi >= 0 && ["dmdraft", "dmprep", "dmseason"].includes(S.phase) && dmTac(S, mi, a.v || {});
+    case "dmready": return mi >= 0 && dmReady(S, mi, now);
+    case "dmnext": if (!adm) return false; if (S.phase === "dmprep") { dmStartSeason(S, now); return true; } if (S.phase === "dmseason") return dmRound(S, now); if (S.phase === "dmdraft") { S.dm.deadline = now; return dmTick(S, now); } return false;
+    case "dmsimall": if (!adm || S.phase !== "dmseason") return false; { let g = 0; while (S.phase === "dmseason" && g++ < 200) dmRound(S, now); return true; }
+  }
+  return null;
+}
+/* ==== /DRAFT ==== */
+if (false) module.exports = { dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
