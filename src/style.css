@@ -1185,6 +1185,14 @@ h1.hlogo svg.marca{width:min(520px,100%)}
 .aw-t{font-size:15px;text-transform:uppercase;letter-spacing:.04em}
 .aw-p{display:inline-flex;align-items:center;gap:6px;font-weight:800}.aw-p .av{width:26px;height:26px;display:inline-block}.aw-p .av svg{width:100%;height:100%}
 .aw small{opacity:.75;font-size:12.5px;line-height:1.3}
+
+.awards .awg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.aw{position:relative;display:grid;gap:4px;justify-items:center;text-align:center;padding:14px 10px 12px;border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 18%,var(--panel2,#222)),var(--panel2,#222));border:1px solid color-mix(in srgb,var(--c) 45%,transparent);animation:awin .5s var(--d) both}
+@keyframes awin{from{opacity:0;transform:translateY(14px) scale(.94)}}
+.aw-ic{font-size:34px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.aw-t{font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.aw-p{display:inline-flex;align-items:center;gap:6px;font-weight:800}.aw-p .av{width:26px;height:26px;display:inline-block}.aw-p .av svg{width:100%;height:100%}
+.aw small{opacity:.75;font-size:12.5px;line-height:1.3}
 /* ==== TEMA DO JOGO ==== */
 /* Prancheta FC: quadro de giz e o jornal "O Prancheta" */
 :root{--display:"Permanent Marker","Anton",sans-serif;--paper:#1b2e25;--panel:rgba(240,240,232,.05);--panel2:rgba(240,240,232,.09);--ink:#f0f0e8;--muted:#b4c2b8;--edge:rgba(240,240,232,.32);--acc:#ffd84d;--acc2:#ff8a65;--on-acc:#1b2e25;--hard:#0b1510;
