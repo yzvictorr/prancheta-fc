@@ -1696,18 +1696,25 @@ function dmTable(S, gi) {
   se.res.filter(x => x.st === "L" && x.g === gi).forEach(x => { const H = rows[x.h], A = rows[x.a]; if (!H || !A) return; H[1]++; A[1]++; H[5] += x.gh; H[6] += x.ga; A[5] += x.ga; A[6] += x.gh; if (x.gh > x.ga) { H[2]++; A[4]++; } else if (x.gh < x.ga) { A[2]++; H[4]++; } else { H[3]++; A[3]++; } });
   return sortTable(Object.values(rows));
 }
-function dmLam(S, h, a, neutral) {
+function dmLam(S, h, a, neutral, sty) {
   const sh = dmStr(S, h), sa = dmStr(S, a), d = sh - sa, home = neutral ? 0 : 0.12;
-  const th = dmTeam(S, h).tac.st, ta = dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq;
+  const th = (sty && sty.h) || dmTeam(S, h).tac.st, ta = (sty && sty.a) || dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq;
   const bh = STY_BEATS[th] === ta ? 0.07 : 0, ba = STY_BEATS[ta] === th ? 0.07 : 0;
   return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba), 0.15, 5.5)];
 }
 function dmScorers(S, mi, n) { const { xi, slots } = dmXI(S, mi), out = []; for (let k = 0; k < n; k++) { const c = xi.map((id, i) => [id, id ? (GW[slots[i]] || 0.5) * Math.exp((dmP(id).o - 75) * 0.05) : 0]).filter(x => x[0]); if (!c.length) break; const id = wpick(S, c, x => x[1])[0]; out.push(id); } return out; }
+function dmRate(S, mi, gf, ga, scorers) {
+  const se = S.dms, { xi, slots } = dmXI(S, mi); se.rat = se.rat || {};
+  xi.forEach((id, k) => { if (!id) return; const p = dmP(id), pos = slots[k], g = scorers.filter(x => x === id).length, def = ["GOL", "ZAG", "LD", "LE"].includes(pos);
+    let n = 6.2 + (p.o - 75) * 0.045 + (gf > ga ? 0.5 : gf < ga ? -0.35 : 0) + g * 1.1 + (def && ga === 0 ? 0.6 : 0) - (def ? ga * 0.15 : 0) + (rng(S) - 0.5) * 1.2;
+    n = clamp(n, 3, 10); const r = se.rat[id] || (se.rat[id] = [0, 0, mi, pos]); r[0] += n; r[1]++; r[2] = mi; r[3] = pos; });
+}
 function dmPlay(S, h, a, o) {
   o = o || {}; const [lh, la] = dmLam(S, h, a, o.neutral); let gh = poisson(S, lh), ga = poisson(S, la), et = false, p = null;
   if (o.ko && gh === ga) { et = true; gh += poisson(S, lh / 3); ga += poisson(S, la / 3); if (gh === ga) { const w = rng(S) < 0.5 + clamp(dmStr(S, h) - dmStr(S, a), -10, 10) * 0.01; p = w ? [rint(S, 3, 5), rint(S, 1, 4)] : [rint(S, 1, 4), rint(S, 3, 5)]; if (p[0] === p[1]) p[w ? 0 : 1]++; } }
   const r = { h, a, gh, ga, sh: dmScorers(S, h, gh), sa: dmScorers(S, a, ga) }; if (et) r.et = 1; if (p) r.p = p;
   r.sh.concat(r.sa).forEach(id => { S.dms.goals[id] = (S.dms.goals[id] || 0) + 1; });
+  dmRate(S, h, gh, ga, r.sh); dmRate(S, a, ga, gh, r.sa);
   return r;
 }
 const dmWin = r => r.p ? (r.p[0] > r.p[1] ? r.h : r.a) : r.gh > r.ga ? r.h : r.a;
@@ -1723,6 +1730,15 @@ function dmKOStart(S) {
   se.stage = "ko"; se.ko = { rounds: [pairs], res: [] };
   addLog(S, `Mata-mata: ${k === 8 ? "quartas de final" : k === 4 ? "semifinais" : "final"}!`, "big");
 }
+// craque do campeonato e seleção do torneio pelas notas (mínimo de metade dos jogos do time)
+function dmAwards(S) {
+  const se = S.dms; if (!se || !se.rat) return null; const games = {}; se.res.forEach(r => { games[r.h] = (games[r.h] || 0) + 1; games[r.a] = (games[r.a] || 0) + 1; });
+  const L = Object.entries(se.rat).map(([id, [sum, n, mi, pos]]) => ({ id: +id, avg: sum / n, n, mi, pos, g: se.goals[id] || 0 })).filter(x => x.n >= Math.max(1, Math.ceil((games[x.mi] || 1) / 2)));
+  L.sort((a, b) => b.avg - a.avg || b.g - a.g);
+  const craque = L.slice().sort((a, b) => (b.avg + b.g * 0.08) - (a.avg + a.g * 0.08))[0] || null;
+  const XI = ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA"], used = new Set(), xi = XI.map(pos => { const c = L.find(x => !used.has(x.id) && x.pos === pos) || L.find(x => !used.has(x.id) && dmP(x.id).pos === pos); if (c) used.add(c.id); return c || null; });
+  return { craque, xi, top: L.slice(0, 8) };
+}
 function dmRound(S, now) {
   const se = S.dms; if (!se || se.champ != null) return false;
   if (se.stage === "league") {
@@ -1731,7 +1747,19 @@ function dmRound(S, now) {
     se.rd++; addLog(S, `Rodada ${se.rd} de ${se.rounds.length} jogada.`);
     if (se.rd >= se.rounds.length) dmKOStart(S);
   } else {
-    const K = se.ko, pairs = K.rounds[K.rounds.length - 1], res = pairs.map(([h, a]) => { const r = dmPlay(S, h, a, { ko: 1, neutral: 1 }); r.st = "K"; r.k = K.rounds.length - 1; return r; });
+    const K = se.ko, pairs = K.rounds[K.rounds.length - 1];
+    if (pairs.length <= 2 && !se.live && !se.fast) { // semifinal e final: jogo ao vivo, com intervalo para mudar o estilo
+      se.live = { st: "pre", games: pairs.map(([h, a], k) => ({ k, h, a, st: "pre", sty: {}, sh: [], sa: [] })), at: now + 45000 };
+      S.ready = {}; S.deadline = null; addLog(S, `${pairs.length === 1 ? "A final" : "As semifinais"} vão ser ao vivo!`, "big"); return true;
+    }
+    if (se.live) return false;
+    const res = pairs.map(([h, a]) => { const r = dmPlay(S, h, a, { ko: 1, neutral: 1 }); r.st = "K"; r.k = K.rounds.length - 1; return r; });
+    dmKOAfter(S, now, res); return true;
+  }
+  S.ready = {}; S.deadline = now + 60000; return true;
+}
+function dmKOAfter(S, now, res) {
+  const se = S.dms, K = se.ko; {
     K.res.push(res); se.res = se.res.concat(res);
     const win = res.map(dmWin);
     if (win.length === 1) { se.champ = win[0]; const m = S.managers[se.champ]; addLog(S, `🏆 ${m.team} (${m.name}) é campeão!`, "big"); S.phase = "dmend"; S.ready = {}; S.deadline = null; return true; }
@@ -1739,7 +1767,43 @@ function dmRound(S, now) {
   }
   S.ready = {}; S.deadline = now + 60000; return true;
 }
+const DM_LMS = 330; // cada minuto do jogo ao vivo dura 0,33 s
+function dmHalf(S, g, half) {
+  const [lh, la] = dmLam(S, g.h, g.a, true, g.sty), gh = poisson(S, lh / 2), ga = poisson(S, la / 2);
+  g.sh = g.sh.concat(dmScorers(S, g.h, gh).map(id => [id, half])); g.sa = g.sa.concat(dmScorers(S, g.a, ga).map(id => [id, half]));
+  if (half === 1) g.h1 = [gh, ga];
+}
+function dmLiveKick(S, now) {
+  const L = S.dms && S.dms.live; if (!L || L.st !== "pre") return false;
+  L.st = "on"; L.games.forEach(g => { dmHalf(S, g, 1); g.st = "h1"; g.t0 = now; g.htAt = now + 45 * DM_LMS + 800; [g.h, g.a].forEach((mi, k) => { if (isBot(S, mi)) g.sty[k ? "a" : "h"] = pick(S, Object.keys(STY)); }); });
+  return true;
+}
+function dmLiveEnd(S, g) { // fim dos 90': se empatar, prorrogação e pênaltis
+  const gh = g.sh.length, ga = g.sa.length, r = { h: g.h, a: g.a, gh, ga, sh: g.sh.map(x => x[0]), sa: g.sa.map(x => x[0]), st: "K", k: S.dms.ko.rounds.length - 1, live: 1 };
+  if (gh === ga) { const [lh, la] = dmLam(S, g.h, g.a, true, g.sty), eh = poisson(S, lh / 3), ea = poisson(S, la / 3); r.et = 1; const xs = dmScorers(S, g.h, eh), xa = dmScorers(S, g.a, ea); r.sh = r.sh.concat(xs); r.sa = r.sa.concat(xa); r.gh += eh; r.ga += ea; g.sh = g.sh.concat(xs.map(id => [id, 3])); g.sa = g.sa.concat(xa.map(id => [id, 3]));
+    if (r.gh === r.ga) { const w = rng(S) < 0.5 + clamp(dmStr(S, g.h) - dmStr(S, g.a), -10, 10) * 0.01; r.p = w ? [rint(S, 3, 5), rint(S, 1, 4)] : [rint(S, 1, 4), rint(S, 3, 5)]; if (r.p[0] === r.p[1]) r.p[w ? 0 : 1]++; } }
+  r.sh.concat(r.sa).forEach(id => { S.dms.goals[id] = (S.dms.goals[id] || 0) + 1; });
+  dmRate(S, g.h, r.gh, r.ga, r.sh); dmRate(S, g.a, r.ga, r.gh, r.sa);
+  g.res = r; g.st = "done";
+}
+function dmLiveTick(S, now) {
+  const L = S.dms && S.dms.live; if (!L) return false; let ch = false;
+  if (L.st === "pre") { if (now >= L.at || S.managers.every((m, i) => isBot(S, i))) { dmLiveKick(S, now); ch = true; } return ch; }
+  L.games.forEach(g => {
+    if (g.st === "h1" && now >= g.htAt) { g.st = "ht"; g.htDl = now + 20000; ch = true; }
+    if (g.st === "ht" && (now >= g.htDl || (g.sty.h2h && g.sty.h2a) || S.managers.every((m, i) => isBot(S, i)))) { dmHalf(S, g, 2); g.st = "h2"; g.t2 = now; g.endAt = now + 45 * DM_LMS + 1200; ch = true; }
+    if (g.st === "h2" && now >= g.endAt) { dmLiveEnd(S, g); g.doneAt = now; ch = true; }
+  });
+  if (L.games.every(g => g.st === "done") && now >= Math.max(...L.games.map(g => g.doneAt || 0)) + 6000) { const res = L.games.map(g => g.res); S.dms.live = null; S.dms.lastLive = L; dmKOAfter(S, now, res); ch = true; }
+  return ch;
+}
+function dmHtSty(S, mi, st, now) {
+  const L = S.dms && S.dms.live; if (!L || !STY[st]) return false;
+  const g = L.games.find(x => x.st === "ht" && (x.h === mi || x.a === mi)); if (!g) return false;
+  const side = g.h === mi ? "h" : "a"; g.sty[side] = st; g.sty["h2" + side] = 1; return true;
+}
 function dmTickSeason(S, now) {
+  if (S.phase === "dmseason" && S.dms && S.dms.live) return dmLiveTick(S, now);
   if (S.phase === "dmprep" || S.phase === "dmseason") {
     if (S.managers.every((m, i) => isBot(S, i))) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); return true; }
     if (S.deadline && now >= S.deadline) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); return true; }
@@ -1747,7 +1811,7 @@ function dmTickSeason(S, now) {
   return false;
 }
 function dmReady(S, mi, now) {
-  if (!["dmprep", "dmseason"].includes(S.phase)) return false; S.ready[mi] = true;
+  if (!["dmprep", "dmseason"].includes(S.phase) || (S.dms && S.dms.live)) return false; S.ready[mi] = true;
   if (S.managers.every((m, i) => S.ready[i] || isBot(S, i))) { if (S.phase === "dmprep") dmStartSeason(S, now); else dmRound(S, now); }
   return true;
 }
@@ -1758,12 +1822,14 @@ function dmAction(S, a, mi, adm, now) {
     case "dmtac": return S.dm && mi >= 0 && ["dmdraft", "dmprep", "dmseason"].includes(S.phase) && dmTac(S, mi, a.v || {});
     case "dmready": return mi >= 0 && dmReady(S, mi, now);
     case "dmnext": if (!adm) return false; if (S.phase === "dmprep") { dmStartSeason(S, now); return true; } if (S.phase === "dmseason") return dmRound(S, now); if (S.phase === "dmdraft") { S.dm.deadline = now; return dmTick(S, now); } return false;
-    case "dmsimall": if (!adm || S.phase !== "dmseason") return false; { let g = 0; while (S.phase === "dmseason" && g++ < 200) dmRound(S, now); return true; }
+    case "dmsimall": if (!adm || S.phase !== "dmseason") return false; { S.dms.fast = 1; if (S.dms.live) { const L = S.dms.live; L.games.forEach(g => { if (g.st === "pre") { dmHalf(S, g, 1); } if (g.st === "pre" || g.st === "h1" || g.st === "ht") dmHalf(S, g, 2); if (g.st !== "done") dmLiveEnd(S, g); }); S.dms.live = null; S.dms.lastLive = L; dmKOAfter(S, now, L.games.map(g => g.res)); } let g = 0; while (S.phase === "dmseason" && g++ < 200) dmRound(S, now); return true; }
+    case "dmkick": return S.phase === "dmseason" && mi >= 0 && dmLiveKick(S, now);
+    case "dmht": return S.phase === "dmseason" && mi >= 0 && dmHtSty(S, mi, a.st, now);
   }
   return null;
 }
 /* ==== /DRAFT ==== */
-if (false) module.exports = { dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (false) module.exports = { dmAwards, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações

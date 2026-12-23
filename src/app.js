@@ -1942,21 +1942,67 @@ function dmSeasonView() {
   const nextLbl = se.stage === "league" ? (se.rd < se.rounds.length ? `Jogar a rodada ${se.rd + 1}` : "Ir para o mata-mata") : `Jogar ${DM_KO(se.ko.rounds[se.ko.rounds.length - 1].length * 2).toLowerCase()}`;
   const nextPairs = se.stage === "league" ? (se.rounds[se.rd] || []) : se.ko.rounds[se.ko.rounds.length - 1];
   const mi = myIdx();
+  if (se.live) return banner(DM_POOLS[S.dm.pool].n + " · draft", se.live.games.length === 1 ? "Final ao vivo" : "Semifinais ao vivo", "", isHost() ? `<button class="btn sm ghost" data-a="dmsimall">Pular e simular até o fim</button>` : "") + dmLiveBox() + `<div class="side" style="margin-top:14px"><div class="col">${dmBracket()}</div><div class="col">${dmArtTable()}${chatBox()}</div></div>`;
   return banner(DM_POOLS[S.dm.pool].n + " · draft", stage, "", dmReadyBar(nextLbl) + (isHost() ? `<button class="btn sm ghost" data-a="dmsimall">Simular tudo até o fim</button>` : ""))
     + `<div class="side"><div class="col">
       ${last.length ? `<div class="card col"><h3>Últimos resultados</h3><div class="dmress">${last.map(dmResCard).join("")}</div></div>` : ""}
       <div class="card col"><h3>Próximos jogos</h3><div class="dmnextm">${nextPairs.map(([h, a]) => `<div>${dmTeamCell(h)}<span class="muted">×</span>${dmTeamCell(a, 1)}</div>`).join("")}</div></div>
       ${se.ko ? dmBracket() : ""}
       ${se.groups.map((g, gi) => dmTableHTML(gi, se.groups.length > 1 ? "Grupo " + "ABCD"[gi] : "Classificação")).join("")}
-      </div><div class="col">${dmArtTable()}${mi >= 0 ? `<div class="card col"><div class="row"><h3>Seu time</h3><span class="spacer"></span><button class="btn sm" data-a="dmtacopen">${UI.dmtacopen ? "Fechar" : "Mexer na prancheta"}</button></div>${dmPitch(mi)}</div>` : ""}${chatBox()}</div></div>`
+      </div><div class="col">${dmAwardsBox(false)}${dmArtTable()}${mi >= 0 ? `<div class="card col"><div class="row"><h3>Seu time</h3><span class="spacer"></span><button class="btn sm" data-a="dmtacopen">${UI.dmtacopen ? "Fechar" : "Mexer na prancheta"}</button></div>${dmPitch(mi)}</div>` : ""}${chatBox()}</div></div>`
     + (UI.dmtacopen && mi >= 0 ? dmTacCard(mi) : "");
 }
 function dmEndView() {
   const se = S.dms, c = se.champ, m = dmM(c), co = dmCoach(S, c), top = Object.entries(se.goals).sort((a, b) => b[1] - a[1])[0];
   return `<section class="dmchamp" style="--c:${m.color}"><div class="dmtro">🏆</div><small>CAMPEÃO · ${esc(DM_POOLS[S.dm.pool].n)} (draft)</small><div class="row" style="justify-content:center">${dmAv(c, "xl")}<h2>${esc(m.team)}</h2></div><p>${esc(m.name)}${co ? ` · técnico ${esc(co.n)}` : ""}</p>
     <div class="row" style="justify-content:center">${top ? `<span class="pill">Artilheiro: <b>${esc(dmPP(+top[0]).n)}</b> (${top[1]} gols)</span>` : ""}<button class="btn gold" data-a="rematch">Quero revanche</button>${isHost() ? `<button class="btn" data-a="relobby">Voltar ao vestiário</button>` : ""}</div></section>
-    <div class="side" style="margin-top:14px"><div class="col"><div class="card col"><h3>Time campeão</h3>${dmPitch(c)}</div>${dmBracket()}${se.groups.map((g, gi) => dmTableHTML(gi, se.groups.length > 1 ? "Grupo " + "ABCD"[gi] : "Classificação")).join("")}</div><div class="col">${dmArtTable(10)}${chatBox()}</div></div>`;
+    <div class="side" style="margin-top:14px"><div class="col">${dmAwardsBox(true)}${S.dms.lastLive ? `<div class="card col"><h3>A final</h3>${S.dms.lastLive.games.map(g => dmLiveCard(g)).join("")}</div>` : ""}<div class="card col"><h3>Time campeão</h3>${dmPitch(c)}</div>${dmBracket()}${se.groups.map((g, gi) => dmTableHTML(gi, se.groups.length > 1 ? "Grupo " + "ABCD"[gi] : "Classificação")).join("")}</div><div class="col">${dmArtTable(10)}${chatBox()}</div></div>`;
 }
+
+/* ---- jogo ao vivo (semifinal e final) ---- */
+function dmLiveCard(g, L) {
+  UI.dmLG = UI.dmLG || {}; const T = now(), mi = myIdx(), side = g.h === mi ? "h" : g.a === mi ? "a" : null;
+  let min = 0; if (g.st === "h1") min = Math.min(45, (T - g.t0) / DM_LMS); else if (g.st === "ht") min = 45; else if (g.st === "h2") min = Math.min(90, 45 + (T - g.t2) / DM_LMS); else if (g.st === "done") min = 91; min = Math.floor(min);
+  let seed = hashS("dm" + S.uid + ":" + S.dms.ko.rounds.length + ":" + g.k); const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const ev = []; [["h", g.sh], ["a", g.sa]].forEach(([sd, L2]) => L2.forEach(([id, half]) => ev.push({ min: half === 1 ? 1 + Math.floor(rnd() * 44) : half === 2 ? 46 + Math.floor(rnd() * 44) : 91 + Math.floor(rnd() * 29), side: sd, k: "gol", pid: id, half })));
+  for (let k = 0; k < 10; k++) ev.push({ min: 1 + Math.floor(rnd() * 89), side: rnd() < 0.5 ? "h" : "a", k: ["chance", "defesa", "trave", "amarelo", "chance", "escanteio"][Math.floor(rnd() * 6)] });
+  ev.forEach(e => { const N = NARR[e.k]; if (N) e.f = N[Math.floor(rnd() * N.length)]; }); ev.sort((a, b) => a.min - b.min);
+  const lim = g.st === "done" ? 999 : min, seen = ev.filter(e => e.min <= lim && (e.k !== "gol" || e.half === 1 || g.st === "h2" || g.st === "done") && (e.half !== 3 || g.st === "done"));
+  const gh = seen.filter(e => e.k === "gol" && e.side === "h").length, ga = seen.filter(e => e.k === "gol" && e.side === "a").length;
+  const key = S.dms.ko.rounds.length + ":" + g.k; if ((UI.dmLG[key] || 0) < gh + ga && g.st !== "done") roar(true); UI.dmLG[key] = gh + ga;
+  const last = seen.filter(e => e.k === "gol").slice(-1)[0], flash = last && min - last.min <= 3 && g.st !== "done";
+  const tn = sd => esc(dmM(sd === "h" ? g.h : g.a).team), nm = e => { const q = e.pid && dmPP(e.pid); return q ? esc(q.n) : tn(e.side); };
+  const txt = e => (e.f || "").replace("{p}", nm(e)).replace("{t}", tn(e.side));
+  const team = (i, sd) => `<div class="lteam ${sd}">${dmAv(i, "md")}<b>${esc(dmM(i).team)}</b><span class="tagw" style="--c:${dmM(i).color}">${esc(dmM(i).name)}</span>${g.sty[sd] && g.st !== "pre" ? `<small class="muted">${esc(STY[g.sty[sd]][0])}</small>` : ""}</div>`;
+  const rnd_ = S.dms.ko.rounds[S.dms.ko.rounds.length - 1].length === 1 ? "Final" : "Semifinal";
+  const lbl = { pre: "⚔ " + rnd_, h1: "● 1º tempo", ht: "Intervalo", h2: "● 2º tempo", done: "Fim de jogo" }[g.st];
+  let mid = "";
+  if (g.st === "ht") mid = `<div class="htbox"><b>Intervalo: ${g.h1[0]} x ${g.h1[1]}</b>${side ? `<div class="small">Como o seu time volta para o 2º tempo?</div><div class="stys">${Object.entries(STY).map(([k, v]) => `<button class="sty ${g.sty[side] === k ? "on" : ""}" data-a="dmht" data-k="${k}"><b>${v[0]}</b><span>${STY_TIP[k]}</span></button>`).join("")}</div>` : `<div class="small muted">Os técnicos estão decidindo o 2º tempo...</div>`}</div>`;
+  const res = g.res, fim = g.st === "done" && res ? `<small>${res.p ? `pênaltis ${res.p[0]}-${res.p[1]}` : res.et ? "na prorrogação" : ""}</small>` : "";
+  return `<div class="live dmlive ${g.st === "done" ? "over" : g.st === "pre" ? "idle" : "on"} ${flash ? "goal" : ""}"><div class="lhead"><span class="lbadge ${["h1", "h2"].includes(g.st) ? "rec" : ""}">${lbl}</span><span class="muted small">${esc(DM_POOLS[S.dm.pool].n)} · draft</span><span class="spacer"></span><button class="btn sm ghost" data-a="mute">${UI.mute ? "🔇" : "🔊"} Torcida</button></div>
+    ${flash ? `<div class="goalbanner">GOOOOL!</div>` : ""}
+    <div class="lscore">${team(g.h, "h")}<div class="lsc num">${g.st === "pre" ? "? <i>x</i> ?" : `${g.st === "done" && res ? res.gh : gh} <i>x</i> ${g.st === "done" && res ? res.ga : ga}`}${fim}</div>${team(g.a, "a")}</div>
+    ${g.st !== "pre" ? `<div class="lclock"><div class="lbar"><i style="width:${Math.min(100, min / 90 * 100)}%"></i></div><b class="num">${g.st === "done" ? "FIM" : g.st === "ht" ? "INT" : min + "'"}</b></div>` : ""}
+    ${mid}${g.st !== "pre" ? `<div class="lfeed">${seen.slice().reverse().map(e => `<div class="le ${e.k} ${e.side}"><b class="num">${e.min > 90 ? "PR" : e.min + "'"}</b><span>${txt(e)}</span><em>${tn(e.side)}</em></div>`).join("") || `<div class="muted small">Rola a bola!</div>`}</div>` : ""}</div>`;
+}
+function dmLiveBox() {
+  const L = S.dms.live; if (!L) return "";
+  const pre = L.st === "pre";
+  return `<div class="col dmlivebox">${pre ? `<div class="card col" style="text-align:center"><h3>${L.games.length === 1 ? "A grande final" : "Semifinais"} ao vivo</h3><p class="muted small" style="margin:0">Todo mundo assiste junto. No intervalo cada técnico escolhe o estilo do 2º tempo. Se ninguém começar, a bola rola sozinha em ${dlEl(L.at)}.</p><div class="row" style="justify-content:center"><button class="btn gold big" data-a="dmkick">▶ Dar o pontapé inicial</button></div></div>` : ""}
+    <div class="${L.games.length > 1 ? "grid2" : ""}">${L.games.map(g => dmLiveCard(g, L)).join("")}</div></div>`;
+}
+/* ---- craque do campeonato e seleção do torneio ---- */
+function dmAwardsBox(full) {
+  const A = dmAwards(S); if (!A || !A.craque) return "";
+  const c = A.craque, p = dmPP(c.id), own = dmOwner();
+  const XY = FXY["433"];
+  const pitchX = `<div class="pitchbox tac dmpitch dmtoty"><div class="lines"></div><div class="half"></div><div class="circ"></div><div class="box"></div><div class="box t"></div>${A.xi.map((x, k) => { const q = x && dmPP(x.id), [xx, yy] = XY[k], o = x ? x.mi : null; return `<div class="pp ${q ? "" : "empty"}" style="left:${xx}%;top:${yy}%">${q ? photo(q, "") : `<span class="silh">${SILH}</span>`}<span class="o">${x ? x.avg.toFixed(1) : "–"}</span><span class="n">${q ? esc(q.n.split(" ").slice(-1)[0]) : POS11[k]}</span>${o != null ? `<span class="dmtb" style="--c:${dmM(o).color}">${esc(dmM(o).team)}</span>` : ""}</div>`; }).join("")}</div>`;
+  return `<div class="card col dmawards"><div class="row"><h3>${full ? "Prêmios" : "Destaques até agora"}</h3><span class="spacer"></span><span class="muted small">nota média por jogo</span></div>
+    <div class="dmcraque" style="--c:${dmM(c.mi).color}">${photo(p, "dmcph")}<div><small>${full ? "CRAQUE DO CAMPEONATO" : "MELHOR ATÉ AGORA"}</small><b>${esc(p.n)}</b><span>${dmPos(p.pos)} ${dmAv(c.mi, "xs")} ${esc(dmM(c.mi).team)}</span></div><div class="dmcn"><b class="num">${c.avg.toFixed(1)}</b><small>${c.n} jogos · ${c.g} gols</small></div></div>
+    ${full ? `<h3 style="margin-top:4px">Seleção do torneio</h3>${pitchX}` : `<div class="dmtop">${A.top.slice(1, 6).map(x => { const q = dmPP(x.id); return `<div>${photo(q, "")}<b>${esc(q.n)}</b>${dmAv(x.mi, "xs")}<span class="spacer"></span><b class="num">${x.avg.toFixed(1)}</b></div>`; }).join("")}</div>`}</div>`;
+}
+setInterval(() => { if (S && S.phase === "dmseason" && S.dms && S.dms.live && S.dms.live.games.some(g => ["h1", "h2", "ht"].includes(g.st))) render(); }, 500);
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest("[data-a]"); if (!el || !S) return; if (el.dataset.a === "dmkick") act({ t: "dmkick" }); if (el.dataset.a === "dmht") act({ t: "dmht", st: el.dataset.k }); });
 /* ---- cliques ---- */
 function dmFavToggle(v) { const mi = dmMine(); if (mi < 0) return; const T = S.dm.teams[mi], key = /^c\d+$/.test(v) ? v : +v, f = T.fav.slice(), k = f.indexOf(key); if (k >= 0) f.splice(k, 1); else f.push(key); T.fav = f; act({ t: "dmfav", v: f, mi }); render(); }
 function dmTacSend(v) { const mi = myIdx(); if (mi < 0) return; dmTac(S, mi, v); act({ t: "dmtac", v }); UI.dmsel = null; render(); }
@@ -2277,3 +2323,41 @@ function shTrophy(c, x, y, s) {
   c.restore();
 }
 /* ==== /SHOW ==== */
+
+/* ==== TUTO START ==== */
+const TUTO_CFG = {"key": "tuto1_pfc", "name": "Prancheta FC", "anchor": "[data-a=\"rules\"][data-k=\"how\"]", "small": ".ghost.sm", "steps": [{"i": "📋", "t": "Modo carreira com os amigos", "d": "Cada amigo pega um clube e tenta montar o melhor time. Cada um joga no <b>próprio celular</b>."}, {"i": "💸", "t": "Mercado e leilão", "d": "Contrate, venda e dispute jogadores no leilão ao vivo. Fique de olho no <b>orçamento</b>."}, {"i": "🧠", "t": "Tática e cartas", "d": "Antes do jogo escolha formação, estilo e as cartas da rodada. Estilo certo vence o estilo do rival."}, {"i": "🏟️", "t": "Temporada ao vivo", "d": "Os jogos passam ao vivo, com intervalo para mudar o estilo. A tabela anda junto."}, {"i": "🧩", "t": "Ou jogue o Draft", "d": "No modo <b>Draft</b>, cada um escolhe jogadores e técnico em rodadas de ida e volta, e depois tem campeonato e mata-mata."}]};
+/* ==== TUTORIAL RÁPIDO (aparece na primeira visita; botão "Tutorial" para ver de novo) ==== */
+(function () {
+  const C = TUTO_CFG; let i = 0, el = null;
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const e2 = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function draw() {
+    const st = C.steps[i], last = i === C.steps.length - 1;
+    el.innerHTML = `<div class="tuto-card" role="dialog" aria-label="Tutorial">
+      <button class="tuto-x" data-tu="close" aria-label="Fechar">✕</button>
+      <div class="tuto-top"><span class="tuto-kick">${e2(C.name)} · tutorial rápido</span><span class="tuto-n">${i + 1}/${C.steps.length}</span></div>
+      <div class="tuto-ic"><span>${st.i}</span></div>
+      <h3 class="tuto-h">${e2(st.t)}</h3>
+      <p class="tuto-p">${st.d}</p>
+      <div class="tuto-dots">${C.steps.map((_, k) => `<i class="${k === i ? "on" : k < i ? "done" : ""}" data-tu="go" data-k="${k}"></i>`).join("")}</div>
+      <div class="tuto-bt">${i ? `<button class="tuto-b ghost" data-tu="prev">Voltar</button>` : `<button class="tuto-b ghost" data-tu="close">Pular</button>`}<button class="tuto-b main" data-tu="${last ? "close" : "next"}">${last ? "Bora jogar!" : "Próximo"}</button></div>
+    </div>`;
+    el.querySelector(".tuto-card").classList.add("in");
+  }
+  function open() { i = 0; if (!el) { el = document.createElement("div"); el.className = "tuto-bg"; document.body.appendChild(el); } el.style.display = "grid"; draw(); }
+  function close() { if (el) el.style.display = "none"; LS.set(C.key, "1"); }
+  window.openTuto = open;
+  document.addEventListener("click", ev => {
+    const t = ev.target.closest && ev.target.closest("[data-tu]");
+    if (t) { ev.preventDefault(); ev.stopPropagation(); const a = t.dataset.tu;
+      if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
+    if (el && el.style.display !== "none" && ev.target === el) close();
+  }, true);
+  document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
+  // botão "Tutorial" ao lado do botão de regras
+  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
+  new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
+  const home = () => { try { return typeof S === "undefined" || !S || S.phase === "lobby"; } catch (e) { return true; } };
+  window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
+})();
+/* ==== TUTO END ==== */
