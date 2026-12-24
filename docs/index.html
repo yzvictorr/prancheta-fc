@@ -1392,6 +1392,7 @@ html.light #app .board .tagw,html.light #app .prow .pinfo{--ink:#2a241d}
 /* número da camisa digitável */
 .kg-num .kg-in{width:2.6em;height:1.9em;text-align:center;font:inherit;font-weight:900;font-size:1.15em;color:#fff;-webkit-text-fill-color:#fff;background:rgba(0,0,0,.4);border:1.5px solid rgba(255,255,255,.22);border-radius:9px;padding:0;outline:none;-moz-appearance:textfield}
 .kg-num .kg-in:focus{border-color:var(--acc,var(--gold,#f5c542));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc,var(--gold,#f5c542)) 30%,transparent)}
+
 /* ==== TUTO START ==== */
 /* ==== tutorial rápido ==== */
 .tuto-bg{position:fixed;inset:0;z-index:9999;display:none;place-items:center;padding:16px;background:rgba(4,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -2111,7 +2112,8 @@ const FIN_BAD = [["Reforma no CT", -10], ["Investimos nas categorias de base", -
 function finScale(S) { const B = S.B0 || 300; return clamp(B / 300, 0.1, 3); }
 
 /* ================= ESTADO DO JOGO ================= */
-const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff"];
+const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff", "#e056fd", "#1e6bd6", "#ff6b6b", "#00e5ff", "#c6a15b", "#7ee787", "#ff9ecb", "#8d6e63"];
+const MAX_MGR = 20;
 const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, win: 90, bench: 40, ready: 120 };
 function newGame(code, pid, name, mode) {
   const S = {
@@ -2124,7 +2126,7 @@ function newGame(code, pid, name, mode) {
   return S;
 }
 function addManager(S, pid, name, cpu) {
-  if (S.managers.length >= 12) return null;
+  if (S.managers.length >= MAX_MGR) return null;
   const used = S.managers.map(m => m.color); const color = COLORS.find(c => !used.includes(c)) || COLORS[S.managers.length % COLORS.length];
   const m = { pid, name: String(name || "Presidente").slice(0, 16), color, cpu: !!cpu, club: null, team: "", money: 0, budget0: 0, pres: [], cor: [], fin: [], pen: 0, titles: [], pts: 0 };
   S.managers.push(m); return m;
@@ -2188,7 +2190,7 @@ function buildPools(S) {
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
   for (const k of presKeys) { if (pres.length >= 2 * n) break; pres.push(k); }
   while (pres.length < 2 * n) pres.push(pick(S, presKeys));
-  const good = shuffle(S, FIN_GOOD).slice(0, n), bad = shuffle(S, FIN_BAD).slice(0, n);
+  const cyc = A => { let o = []; while (o.length < n) o = o.concat(shuffle(S, A)); return o.slice(0, n); }, good = cyc(FIN_GOOD), bad = cyc(FIN_BAD); // mais de 18 presidentes: algumas cartas financeiras se repetem
   const fin = shuffle(S, good.concat(bad));
   const ck = Object.keys(COR); let cor = []; while (cor.length < 2 * n) cor = cor.concat(shuffle(S, ck)); cor = cor.slice(0, n);
   S.pools = { pres: pres.map(c => ({ c, by: null })), fin: fin.map(c => ({ c, by: null })), cor: cor.map(c => ({ c, by: null })), confl: CONFL };
@@ -2226,7 +2228,9 @@ function draftPick(S, mi, num, now) {
   if (d.kind === "pres") {
     let k = slot.c; const have = m.pres.map(c => c.k);
     const prev = m.prevPres || [];
-    if (have.includes(k) || prev.includes(k) || have.some(h => S.pools.confl[h] === k)) { const alt = Object.keys(PRES).filter(x => !have.includes(x) && !prev.includes(x) && !(S.pools.pres.some(y => y.c === x)) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && !have.some(h => S.pools.confl[h] === x) && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt")); k = slot.c = pick(S, alt); }
+    if (have.includes(k) || prev.includes(k) || have.some(h => S.pools.confl[h] === k)) { const okx = (x, pool, pv) => !have.includes(x) && (!pv || !prev.includes(x)) && (!pool || !(S.pools.pres.some(y => y.c === x))) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && !have.some(h => S.pools.confl[h] === x) && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt");
+      let alt = Object.keys(PRES).filter(x => okx(x, 1, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 0)); // sala grande: pode repetir carta de outro presidente
+      if (alt.length) k = slot.c = pick(S, alt); }
     const c = { k, st: null, from: S.mk ? S.mk.round : 0, base: Math.round(xiStats(S, m.club).avg * 10) / 10 };
     if (k === "rival") { const others = S.managers.map((x, i) => i).filter(i => i !== mi); m.rival = pick(S, others); }
     m.pres.push(c); addLog(S, `${m.name} tirou a presidencial nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
@@ -2742,7 +2746,7 @@ function applyAction(S, a, mi, adm, now) {
     case "join": {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
       if (S.phase !== "lobby") return false;
-      if (S.managers.length >= 12) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
+      if (S.managers.length >= MAX_MGR) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
       return !!addManager(S, a.pid, a.name);
     }
     case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
@@ -2776,7 +2780,7 @@ function applyAction(S, a, mi, adm, now) {
     }
     case "addbot": { if (!adm || S.phase !== "lobby") return false; const used = S.managers.map(x => x.name); return !!addManager(S, "bot" + Date.now() + Math.random(), BOT_NAMES.find(n => !used.includes(n)) || "Bot", true); }
     case "kick": { if (!adm || S.phase !== "lobby") return false; const t = S.managers[a.mi]; if (!t || t.pid === S.hostPid) return false; S.managers.splice(a.mi, 1); return true; }
-    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; startGame(S, now); return true; }
+    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; if (S.settings.mode !== "draft" && S.settings.league && W.byLeague[S.settings.league] && W.byLeague[S.settings.league].length < S.managers.length) return false; startGame(S, now); return true; }
     case "club": {
       if (S.phase !== "clubs" || !m || m.club) return false; const c = W.C[a.cid]; if (!c || c.lg !== S.lg || clubTaken(S, a.cid)) return false;
       setClub(S, mi, a.cid); addLog(S, `${m.name} escolheu o ${c.name}.`);
@@ -3375,7 +3379,7 @@ function onSrv(m) {
     (m.del || []).forEach(k => delete S[k]); S.rev = m.rev; afterState(); return;
   }
 }
-function roomFull() { return !!S && S.managers.length >= 12 && !S.managers.some(m => m.cpu); }
+function roomFull() { return !!S && S.managers.length >= 20 && !S.managers.some(m => m.cpu); }
 function afterState() {
   if (S && S.now) NET.off = S.now - Date.now();
   const sq = S && S.seqs && S.seqs[MYPID]; if (sq) NET.queue = NET.queue.filter(it => it.s > sq);
@@ -3490,7 +3494,7 @@ function body() {
 }
 function takeover() {
   if (!S || myIdx() >= 0 || NET.mode !== "online") return "";
-  if (S.phase === "lobby") return NET.spect ? `<div class="flash" style="margin-top:14px">👀 Você está assistindo esta sala. O jogo começa quando o anfitrião der início.</div>` : roomFull() ? `<div class="flash" style="margin-top:14px">👀 <b>Sala cheia</b> (12 presidentes). Você entrou como <b>espectador</b> e assiste tudo ao vivo. Se alguém sair, você entra no lugar.</div>` : "";
+  if (S.phase === "lobby") return NET.spect ? `<div class="flash" style="margin-top:14px">👀 Você está assistindo esta sala. O jogo começa quando o anfitrião der início.</div>` : roomFull() ? `<div class="flash" style="margin-top:14px">👀 <b>Sala cheia</b> (20 presidentes). Você entrou como <b>espectador</b> e assiste tudo ao vivo. Se alguém sair, você entra no lugar.</div>` : "";
   if (NET.spect) return `<div class="flash" style="margin-top:14px">👀 <b>Modo público:</b> você está assistindo a partida ao vivo.</div>`;
   const free = S.managers.map((m, i) => ({ m, i })).filter(({ m, i }) => m.cpu || (S.away && S.away[i]));
   return `<div class="flash" style="margin-top:14px"><b>👀 A partida já começou: você entrou como espectador.</b> ${free.length ? "Assuma um time:" : "Todos os times têm dono."} ${free.map(({ m, i }) => { const w = !m.cpu && typeof S.away[i] === "number" ? Math.ceil((120000 - (now() - S.away[i])) / 1000) : 0; return `<button class="btn sm ${w > 0 ? "" : "gold"}" data-a="takebot" data-i="${i}" ${w > 0 ? "disabled" : ""}>${esc(m.team || m.name)}${m.cpu ? " (bot)" : w > 0 ? ` (de ${esc(m.name)}: livre em ${w}s)` : ` (de ${esc(m.name)})`}</button>`; }).join(" ")}</div>`;
@@ -3535,7 +3539,7 @@ function homeView() {
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button><button class="btn sm" data-a="qr">${ico("qr2")} QR code</button>` : ""}<span class="pill">${S.managers.length}/12 presidentes</span><span class="pill">${st.mode === "draft" ? "Draft" : st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${st.mode === "draft" ? esc(DM_POOLS[st.dpool || "BRA1"].n) : L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button><button class="btn sm" data-a="qr">${ico("qr2")} QR code</button>` : ""}<span class="pill">${S.managers.length}/20 presidentes</span><span class="pill">${st.mode === "draft" ? "Draft" : st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${st.mode === "draft" ? esc(DM_POOLS[st.dpool || "BRA1"].n) : L ? esc(L.name) : "Liga sorteada"}</span>`) +
   (st.mode === "draft" ? "" : `<div class="card col lgcard"><div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>`) +
   `<div class="flash row" style="margin-top:12px"><span>Primeira vez? Leia como funciona antes de começar.</span><span class="spacer"></span><button class="btn sm gold" data-a="rules" data-k="how">Como funciona</button><button class="btn sm ghost" data-a="rules" data-k="cards">Todas as cartas</button></div><div class="side"><div class="col">
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
@@ -4230,7 +4234,7 @@ function rulesBody() {
   const st = S ? S.settings : { mode: "career" };
   const R = (c, n, t, p) => `<div class="rstep" style="--c:${c}"><i>${n}</i><div><b>${t}</b>${p}</div></div>`;
   return `<div class="rules">
-  ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). É um link só: se a sala estiver cheia (12 presidentes) ou a partida já tiver começado, quem chega entra como <b>espectador</b> e assiste ao vivo. Na sala cheia, quem chega pega o lugar de um bot, se tiver. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
+  ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). É um link só: se a sala estiver cheia (20 presidentes) ou a partida já tiver começado, quem chega entra como <b>espectador</b> e assiste ao vivo. Na sala cheia, quem chega pega o lugar de um bot, se tiver. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
   ${R("var(--blue)", "2", "Draft de cartas", `<p>A ordem é sorteada e cada um vira cartas escolhendo um número. A carta embaixo do número só é sorteada na hora. <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (metade boas, metade ruins) e <b>1 coringa</b> por temporada (secreta). A <b>universal</b> vale para todos. Metade no começo e o resto no meio do mercado, com a ordem invertida. Ninguém repete carta da temporada anterior.</p>`)}
   ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
   ${R("var(--pitch)", "4", "Temporada no calendário", `<p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
@@ -4948,7 +4952,7 @@ function lobbyPeople() {
       <div class="grid2">${S.managers.map((m, i) => `<div class="mgr ${m.pid === MYPID ? "me" : ""}" style="--c:${m.color}"><div class="t"><span class="row" style="gap:10px"><span class="avatar" style="--c:${m.color}">${avatarOf(m)}</span><span>${onDot(i)} ${esc(m.name)}${m.fav ? ` ${crest(m.fav)}` : ""}${m.cpu ? ` <span class="pill">bot</span>` : ""}${m.pid === S.hostPid ? ` <span class="pill you">anfitrião</span>` : ""}</span></span>${h && m.pid !== S.hostPid ? `<button class="btn sm ghost" data-a="kick" data-i="${i}">Tirar</button>` : ""}</div></div>`).join("")}</div>
       ${S.managers.some((m, i) => isOn(i) === false) ? `<div class="small muted">Bolinha cinza = desconectado. Se não voltar, um bot joga no lugar dele.</div>` : S.managers.filter(m => !m.cpu).length > 1 ? `<div class="small ok">✓ Todo mundo online.</div>` : ""}
       <div class="row">${notifBtn()}</div>
-      ${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div>`;
+      ${h && S.settings.mode !== "draft" && S.settings.league && W.byLeague[S.settings.league] && W.byLeague[S.settings.league].length < S.managers.length ? `<p class="flash" style="margin:0">A ${esc(W.L[S.settings.league].name)} tem só ${W.byLeague[S.settings.league].length} clubes e a sala tem ${S.managers.length} presidentes. Escolha uma liga maior (ou "Sortear") para começar.</p>` : ""}${h ? `<button class="btn gold big" data-a="start">Começar</button>` : `<p class="muted" style="margin:0">Esperando o anfitrião começar...</p>`}</div>`;
 }
 /* ---------- ranking entre amigos ---------- */
 async function loadRank(op) {

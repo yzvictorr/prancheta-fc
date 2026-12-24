@@ -689,7 +689,8 @@ const FIN_BAD = [["Reforma no CT", -10], ["Investimos nas categorias de base", -
 function finScale(S) { const B = S.B0 || 300; return clamp(B / 300, 0.1, 3); }
 
 /* ================= ESTADO DO JOGO ================= */
-const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff"];
+const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff", "#e056fd", "#1e6bd6", "#ff6b6b", "#00e5ff", "#c6a15b", "#7ee787", "#ff9ecb", "#8d6e63"];
+const MAX_MGR = 20;
 const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, win: 90, bench: 40, ready: 120 };
 function newGame(code, pid, name, mode) {
   const S = {
@@ -702,7 +703,7 @@ function newGame(code, pid, name, mode) {
   return S;
 }
 function addManager(S, pid, name, cpu) {
-  if (S.managers.length >= 12) return null;
+  if (S.managers.length >= MAX_MGR) return null;
   const used = S.managers.map(m => m.color); const color = COLORS.find(c => !used.includes(c)) || COLORS[S.managers.length % COLORS.length];
   const m = { pid, name: String(name || "Presidente").slice(0, 16), color, cpu: !!cpu, club: null, team: "", money: 0, budget0: 0, pres: [], cor: [], fin: [], pen: 0, titles: [], pts: 0 };
   S.managers.push(m); return m;
@@ -766,7 +767,7 @@ function buildPools(S) {
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
   for (const k of presKeys) { if (pres.length >= 2 * n) break; pres.push(k); }
   while (pres.length < 2 * n) pres.push(pick(S, presKeys));
-  const good = shuffle(S, FIN_GOOD).slice(0, n), bad = shuffle(S, FIN_BAD).slice(0, n);
+  const cyc = A => { let o = []; while (o.length < n) o = o.concat(shuffle(S, A)); return o.slice(0, n); }, good = cyc(FIN_GOOD), bad = cyc(FIN_BAD); // mais de 18 presidentes: algumas cartas financeiras se repetem
   const fin = shuffle(S, good.concat(bad));
   const ck = Object.keys(COR); let cor = []; while (cor.length < 2 * n) cor = cor.concat(shuffle(S, ck)); cor = cor.slice(0, n);
   S.pools = { pres: pres.map(c => ({ c, by: null })), fin: fin.map(c => ({ c, by: null })), cor: cor.map(c => ({ c, by: null })), confl: CONFL };
@@ -804,7 +805,9 @@ function draftPick(S, mi, num, now) {
   if (d.kind === "pres") {
     let k = slot.c; const have = m.pres.map(c => c.k);
     const prev = m.prevPres || [];
-    if (have.includes(k) || prev.includes(k) || have.some(h => S.pools.confl[h] === k)) { const alt = Object.keys(PRES).filter(x => !have.includes(x) && !prev.includes(x) && !(S.pools.pres.some(y => y.c === x)) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && !have.some(h => S.pools.confl[h] === x) && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt")); k = slot.c = pick(S, alt); }
+    if (have.includes(k) || prev.includes(k) || have.some(h => S.pools.confl[h] === k)) { const okx = (x, pool, pv) => !have.includes(x) && (!pv || !prev.includes(x)) && (!pool || !(S.pools.pres.some(y => y.c === x))) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && !have.some(h => S.pools.confl[h] === x) && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt");
+      let alt = Object.keys(PRES).filter(x => okx(x, 1, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 0)); // sala grande: pode repetir carta de outro presidente
+      if (alt.length) k = slot.c = pick(S, alt); }
     const c = { k, st: null, from: S.mk ? S.mk.round : 0, base: Math.round(xiStats(S, m.club).avg * 10) / 10 };
     if (k === "rival") { const others = S.managers.map((x, i) => i).filter(i => i !== mi); m.rival = pick(S, others); }
     m.pres.push(c); addLog(S, `${m.name} tirou a presidencial nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
@@ -1320,7 +1323,7 @@ function applyAction(S, a, mi, adm, now) {
     case "join": {
       if (S.managers.some(x => x.pid === a.pid)) { const x = S.managers.find(x => x.pid === a.pid); if (a.name) x.name = String(a.name).slice(0, 16); return true; }
       if (S.phase !== "lobby") return false;
-      if (S.managers.length >= 12) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
+      if (S.managers.length >= MAX_MGR) { let b = -1; S.managers.forEach((x, k) => { if (x.cpu) b = k; }); if (b < 0) return false; S.managers.splice(b, 1); } // sala cheia: o novo presidente pega o lugar de um bot
       return !!addManager(S, a.pid, a.name);
     }
     case "leave": { // sair no vestiário tira o presidente da lista; durante o jogo um bot assume até ele voltar
@@ -1354,7 +1357,7 @@ function applyAction(S, a, mi, adm, now) {
     }
     case "addbot": { if (!adm || S.phase !== "lobby") return false; const used = S.managers.map(x => x.name); return !!addManager(S, "bot" + Date.now() + Math.random(), BOT_NAMES.find(n => !used.includes(n)) || "Bot", true); }
     case "kick": { if (!adm || S.phase !== "lobby") return false; const t = S.managers[a.mi]; if (!t || t.pid === S.hostPid) return false; S.managers.splice(a.mi, 1); return true; }
-    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; startGame(S, now); return true; }
+    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; if (S.settings.mode !== "draft" && S.settings.league && W.byLeague[S.settings.league] && W.byLeague[S.settings.league].length < S.managers.length) return false; startGame(S, now); return true; }
     case "club": {
       if (S.phase !== "clubs" || !m || m.club) return false; const c = W.C[a.cid]; if (!c || c.lg !== S.lg || clubTaken(S, a.cid)) return false;
       setClub(S, mi, a.cid); addLog(S, `${m.name} escolheu o ${c.name}.`);
