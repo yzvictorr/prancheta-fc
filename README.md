@@ -34,6 +34,9 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 - 🎥 **Modo streamer**: esconde o código da sala e as escolhas secretas.
 - 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar.
 
+## Momentos grandes
+No fim da temporada, o título mais importante conquistado por um presidente da sala aparece em tela cheia, com o escudo do clube no troféu 3D. O campeão da resenha também ganha a sua cena. Um toque pula.
+
 ## Cartas
 
 51 presidenciais, 16 universais, 14 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.

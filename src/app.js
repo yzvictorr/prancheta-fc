@@ -932,12 +932,15 @@ function compPanel(c) {
 }
 /* ---------- aba de cartas ---------- */
 // troféu girando para o presidente que ganhou o título mais importante da temporada
-function pfcTrophy() {
-  const se = season(); if (!se || typeof trofeu3d !== "function") return "";
+// o título mais importante que um presidente da sala ganhou na temporada
+function pfcTitulo() {
+  const se = season(); if (!se) return null;
   const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : c.kind === "league" ? 2 : c.kind === "cup" ? 3 : 4;
   const won = Object.values(se.comps).filter(c => c.champ && !c.hide && S.managers.some(m => m.club === c.champ)).sort((a, b) => ord(a) - ord(b));
-  if (!won.length) return "";
-  const c = won[0], m = S.managers.find(x => x.club === c.champ);
+  return won.length ? { c: won[0], m: S.managers.find(x => x.club === won[0].champ) } : null;
+}
+function pfcTrophy() {
+  const w = pfcTitulo(); if (!w || typeof trofeu3d !== "function") return ""; const c = w.c, m = w.m;
   return `<div class="card pfctf" style="--c:${m.color || "#f7c948"}">${trofeu3d({ html: crest(c.champ, "lg"), c: m.color || "#f7c948" })}<div><span class="kick">Campeão</span><h2>${esc(W.C[c.champ].name || W.C[c.champ].short)}</h2><p class="muted">${esc(c.name)} · presidente ${esc(m.name)}</p></div></div>`;
 }
 function champsGrid(full) {
@@ -1614,6 +1617,8 @@ function vinheta() {
   if (S.phase === "market" && prev.split(":")[0] === "market" && !k.includes(":auc")) return; // só na entrada do mercado
   if (k.includes(":auc")) t = ["Leilão!", P(S.mk.auc.pid) ? P(S.mk.auc.pid).n : ""];
   if (!t) return;
+  if (S.phase === "final") { const m = S.managers.slice().sort((a, b) => b.pts - a.pts)[0]; return momento({ k: "titulo", kick: "Campeão da resenha", t: esc(m.name), s: `${m.pts} pontos com ${esc(m.team)}`, tf: { html: crest(m.club, "lg"), c: m.color || "#f7c948" }, c: m.color }); }
+  if (S.phase === "end") { const w = pfcTitulo(); if (w) return momento({ k: "titulo", kick: esc(w.c.name), t: esc(W.C[w.c.champ].name || W.C[w.c.champ].short), s: "Presidente " + esc(w.m.name), tf: { html: crest(w.c.champ, "lg"), c: w.m.color || "#f7c948" }, c: w.m.color }); }
   const el = document.createElement("div"); el.className = "vin"; el.innerHTML = `<div class="vstripe"></div><div class="vtxt"><small>${esc(t[1] || "")}</small><b>${esc(t[0])}</b></div>`;
   document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
 }
@@ -2263,15 +2268,6 @@ function trofeu3d(o) {
     ${front ? `<div class="tf-med">${o.img ? `<img src="${o.img}" alt="">` : o.html || ""}</div>` : ""}</div>`;
   return `<div class="tf" style="--c:${o.c || "var(--acc)"}"><div class="tf-glow"></div><div class="tf-rot">${sl}${face(true)}${face(false)}</div><div class="tf-sh"></div></div>`;
 }
-// coloca o troféu na vinheta de campeão (os jogos que têm a vinheta)
-(function () {
-  try {
-    if (typeof vinCamp !== "function") return;
-    const mo = new MutationObserver(() => { const k = document.querySelector(".vinheta .vin-kit:not(.tfok)"); if (!k) return; k.classList.add("tfok"); let o = {}; try { o = typeof trofeuDe === "function" ? trofeuDe() || {} : { html: k.innerHTML }; } catch (e) { o = { html: k.innerHTML }; } if (!o.img && !o.html) o.html = k.innerHTML; k.innerHTML = trofeu3d(o); });
-    mo.observe(document.body, { childList: true });
-  } catch (e) { }
-})();
-
 /* ---- sala de espera viva: quem chega entra com animação; contagem regressiva quando a partida começa ---- */
 SHOW.seenP = new Set(); SHOW.ph = null;
 (function () {

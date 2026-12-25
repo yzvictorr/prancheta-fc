@@ -19,6 +19,7 @@ top = f'''<style>{src('style.css')}</style></head><body>
 body = f'''<script>
 {eng}
 {src('app.js')}
+{src('momento.js')}
 </script></body></html>'''
 for d in ('docs', 'dist', 'server'):
     os.makedirs(os.path.join(D, d), exist_ok=True)
