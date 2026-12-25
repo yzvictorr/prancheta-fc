@@ -209,7 +209,7 @@ function susPen(S, cid) {
   return pen;
 }
 function winnerOf(r) { if (r.p) return r.p[0] > r.p[1] ? r.h : r.a; return r.gh > r.ga ? r.h : r.ga > r.gh ? r.a : null; }
-function SEASON_STR(S, cid) { const se = S.season; if (se && se.str && se.str[cid] != null) return se.str[cid] + (se.form ? se.form[cid] || 0 : 0) - (penOf(S, cid)); return teamStr(S, cid); }
+function SEASON_STR(S, cid) { const se = S.season; if (se && se.str && se.str[cid] != null) return se.str[cid] + (se.form ? se.form[cid] || 0 : 0) - (penOf(S, cid)) + modOf(S, cid); return teamStr(S, cid); }
 function penOf(S, cid) { const m = (S.managers || []).find(m => m.club === cid); return m && m.pen ? m.pen : 0; }
 
 /* ================= TEMPORADA: ligas, copas, continentais ================= */
@@ -339,12 +339,15 @@ function simStep(S) {
   se.goals = se.goals || {};
   if (s === 0 || s === 5) Object.keys(W.C).forEach(c => { se.str[c] = Math.round(teamStr(S, +c) * 10) / 10; }); // reforços entram na força
   else (S.managers || []).forEach(m => { se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }); // lesões e vendas mudam a força
+  se.cm = s; se.ck = ""; // mês em jogo (decisões do mês valem por ele)
   if (s === 0 && se.supers) simSupers(S);
   Object.values(se.comps).forEach(c => {
+    se.ck = c.kind;
     if (c.kind === "league") stepLeague(S, c, s);
     else if (c.kind === "cup") stepCup(S, c, s);
     else if (c.kind === "cont") stepCont(S, c, s);
   });
+  se.ck = "league"; // os clássicos ao vivo são da liga
   se.step = s + 1; se.part = s >= 8 ? 2 : s >= 4 ? 1 : 0;
   if (s < 8) monthEvents(S, s);
   if (s === 8) { if (livePending(S)) se.fin8 = 1; else closeSeason(S); }
@@ -359,7 +362,7 @@ function monthEvents(S, s) {
   (S.managers || []).forEach((m, mi) => {
     const { xi } = teamXI(S, m.club), xs = new Set(xi);
     xi.forEach(id => { // lesão é rara: um ou outro caso por temporada
-      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007)) return; const n = rng(S) < 0.7 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
+      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007) * injOf(S, m)) return; const n = rng(S) < 0.7 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
       se.news.push({ m: s, mi, pid: id, k: "inj", t: `${pl(S, id).n} se machucou (${se.inj[id][2]}) e fica fora ${n} ${n === 1 ? "mês" : "meses"}.` });
     });
     // o over anda junto com a temporada; o potencial muda com minutos em campo e gols
@@ -371,7 +374,7 @@ function monthEvents(S, s) {
         if (xs.has(id) && rng(S) < 0.14 * jv) dp++; if (g >= 3) dp++; if (!xs.has(id) && rng(S) < 0.07 / jv) dp--;
         if (dp) S.w.potb[id] = clamp((S.w.potb[id] || 0) + dp, -6, 9);
       }
-      const n = S.w.n || 0, a = evolve(S, b, n).o, z = evolve(S, b, n + 1).o, want = Math.round((z - a) * (s + 1) / 9);
+      const n = S.w.n || 0, a = evolve(S, b, n).o, z = evolve(S, b, n + 1).o, want = Math.round((z - a) * (s + 1) / 9) + ((S.w.bplus && S.w.bplus[id]) || 0);
       const old = S.w.boost[id] || 0;
       if (want !== old) { S.w.boost[id] = want; if (want > old || p0.age >= 30) se.growth.push([id, p0.o, p0.o + want - old, mi, s]); }
     });
@@ -403,6 +406,77 @@ function answerOffer(S, mi, id, yes) {
   if (yes) { m.money = r05(m.money + o.amt); moveTo(S, o.pid, o.from); addLog(S, `${m.team} vendeu ${p.n} para o ${W.C[o.from].name} por ${fmtM(o.amt)}.`, "sell"); se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }
   else addLog(S, `${m.team} recusou a proposta do ${W.C[o.from].name} por ${p.n}.`);
   return true;
+}
+/* ---------- decisões do mês: um dilema por técnico + prioridade entre liga e copas ----------
+   força extra: m.mods = [{ v, a, b }] vale do mês a até antes do mês b; lesões: m.injm = [{ k, a, b }] multiplica o risco */
+const PRIO = { eq: ["Dividir as forças", "sem bônus"], liga: ["Foco na liga", "+1,2 na liga, −1,2 nas copas"], copa: ["Foco nas copas", "+1,2 nas copas, −1,2 na liga"] };
+function mgrClub(S, cid) { return (S.managers || []).find(m => m.club === cid); }
+function modOf(S, cid) {
+  const se = S.season, m = mgrClub(S, cid); if (!se || !m || se.cm == null) return 0;
+  let v = 0; (m.mods || []).forEach(x => { if (x.n === se.n && se.cm >= x.a && se.cm < x.b) v += x.v; });
+  const k = se.ck === "league" ? "liga" : se.ck === "cup" || se.ck === "cont" ? "copa" : "";
+  if (k && m.prio && m.prio !== "eq") v += m.prio === k ? 1.2 : -1.2;
+  return v;
+}
+function injOf(S, m) { const se = S.season; return (m.injm || []).reduce((k, x) => x.n === se.n && se.cm >= x.a && se.cm < x.b ? k * x.k : k, 1); }
+function addMod(S, m, v, from, n) { const st = S.season.step || 0; (m.mods = m.mods || []).push({ n: S.season.n, v, a: st + from, b: st + from + n }); }
+function addInj(S, m, k, n) { const st = S.season.step || 0; (m.injm = m.injm || []).push({ n: S.season.n, k, a: st, b: st + n }); }
+function dilCost(m, f) { return r05(Math.max(0.5, (m.budget0 || m.money || 10) * f)); }
+// opções: [nome, o que acontece, função que aplica e devolve o resultado, custo (fração do orçamento)]. A última é a que vale para quem não responder.
+const DIL = {
+  poupar: { ic: "📅", n: "Calendário apertado", d: () => "São três jogos em oito dias e o elenco está no limite.", ops: [
+    ["Poupar titulares", "−1,5 de força neste mês; metade das lesões por 3 meses", (S, m) => { addMod(S, m, -1.5, 0, 1); addInj(S, m, 0.5, 3); return "Titulares descansados: menos lesões por 3 meses."; }],
+    ["Ir com força máxima", "+1,5 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1.5, 0, 1); addInj(S, m, 2, 1); return "Força máxima! +1,5 neste mês, com o departamento médico rezando."; }],
+    ["Manter o rodízio", "Nada muda", () => "Rodízio mantido."]] },
+  aumento: { ic: "✍️", n: "Craque quer aumento", pid: (S, m) => { const { xi } = bestXI(S, m.club); return xi.filter(Boolean).sort((a, b) => pl(S, b).o - pl(S, a).o)[0]; }, d: (S, x) => `${pl(S, x.pid).n} bateu na sua porta: ou melhora o contrato, ou o clima azeda.`, ops: [
+    ["Pagar o aumento", "+1 de força por 3 meses", (S, m) => { addMod(S, m, 1, 0, 3); return "Contrato novo, craque voando: +1 por 3 meses."; }, 0.05],
+    ["Prometer para depois", "60%: +0,5 por 3 meses. 40%: −1,5 por 2 meses", (S, m) => rng(S) < 0.6 ? (addMod(S, m, 0.5, 0, 3), "Ele acreditou na promessa: +0,5 por 3 meses.") : (addMod(S, m, -1.5, 0, 2), "Não colou. Ele ficou de bico: −1,5 por 2 meses.")],
+    ["Negar", "−0,5 de força neste mês", (S, m) => { addMod(S, m, -0.5, 0, 1); return "Pedido negado: −0,5 neste mês."; }]] },
+  briga: { ic: "🥊", n: "Briga no vestiário", d: () => "Dois titulares se estranharam no treino e o vídeo vazou.", ops: [
+    ["Multar os dois", "−1 de força neste mês, depois +1 por 3 meses", (S, m) => { addMod(S, m, -1, 0, 1); addMod(S, m, 1, 1, 3); return "Mão firme: −1 agora, +1 nos 3 meses seguintes."; }],
+    ["Passar pano", "50%: +1 por 2 meses. 50%: −1,5 por 2 meses", (S, m) => rng(S) < 0.5 ? (addMod(S, m, 1, 0, 2), "Fizeram as pazes no churrasco: +1 por 2 meses.") : (addMod(S, m, -1.5, 0, 2), "O grupo rachou: −1,5 por 2 meses.")],
+    ["Deixar esfriar", "Nada muda", () => "O assunto morreu sozinho."]] },
+  bicho: { ic: "💵", n: "Bicho por vitória", d: () => "Os líderes do elenco perguntaram se vai ter premiação neste mês.", ops: [
+    ["Bicho gordo", "+3 de força neste mês", (S, m) => { addMod(S, m, 3, 0, 1); return "Bicho gordo na mesa: +3 neste mês."; }, 0.08],
+    ["Bicho normal", "+1,5 de força neste mês", (S, m) => { addMod(S, m, 1.5, 0, 1); return "Premiação combinada: +1,5 neste mês."; }, 0.04],
+    ["Sem bicho", "Nada muda", () => "Salário em dia já é prêmio."]] },
+  base: { ic: "🌱", n: "Garoto da base pede passagem", pid: (S, m) => { const { xi } = teamXI(S, m.club), s = new Set(xi); return roster(S, m.club).filter(id => { const p = pl(S, id); return p && !p.ret && p.age <= 21 && !s.has(id) && p.pot > p.o + 2; }).sort((a, b) => pl(S, b).pot - pl(S, a).pot)[0]; }, d: (S, x) => { const p = pl(S, x.pid); return `${p.n} (${p.age} anos, over ${p.o}) está destruindo no treino.`; }, ops: [
+    ["Botar para jogar", "−0,7 de força neste mês; o garoto ganha +2 de over e +2 de potencial", (S, m, x) => { addMod(S, m, -0.7, 0, 1); const o0 = pl(S, x.pid).o; S.w.boost = S.w.boost || {}; S.w.potb = S.w.potb || {}; S.w.potb[x.pid] = clamp((S.w.potb[x.pid] || 0) + 2, -6, 9); (S.w.bplus = S.w.bplus || {})[x.pid] = (S.w.bplus[x.pid] || 0) + 2; S.w.boost[x.pid] = (S.w.boost[x.pid] || 0) + 2; S.w.rev++; return `Estreou bem: over ${o0} → ${pl(S, x.pid).o}.`; }],
+    ["Só alguns minutos", "O garoto ganha +1 de potencial", (S, m, x) => { S.w.potb = S.w.potb || {}; S.w.potb[x.pid] = clamp((S.w.potb[x.pid] || 0) + 1, -6, 9); S.w.rev++; return "Entrou no fim de alguns jogos: +1 de potencial."; }],
+    ["Ainda não é hora", "Nada muda", () => "Segue no sub-20."]] },
+  amistoso: { ic: "✈️", n: "Amistoso milionário", d: () => "Um empresário oferece uma bolada por um amistoso do outro lado do mundo.", ops: [
+    ["Levar os titulares", "Recebe 6% do orçamento; −1,5 de força neste mês e mais lesões", (S, m) => { const v = dilCost(m, 0.06); m.money = r05(m.money + v); addMod(S, m, -1.5, 0, 1); addInj(S, m, 1.5, 1); return `Caiu ${fmtM(v)} na conta. O elenco voltou moído: −1,5 neste mês.`; }],
+    ["Mandar os reservas", "Recebe 2% do orçamento; −0,5 de força neste mês", (S, m) => { const v = dilCost(m, 0.02); m.money = r05(m.money + v); addMod(S, m, -0.5, 0, 1); return `Cachê menor: ${fmtM(v)}.`; }],
+    ["Recusar", "Nada muda", () => "Foco no campeonato."]] },
+  protesto: { ic: "📣", n: "Torcida na porta do CT", d: () => "Faixas, sinalizador e cobrança: a torcida quer ouvir alguém.", ops: [
+    ["Abrir o portão e conversar", "70%: +1 por 2 meses. 30%: −1 neste mês", (S, m) => rng(S) < 0.7 ? (addMod(S, m, 1, 0, 2), "A torcida abraçou o time: +1 por 2 meses.") : (addMod(S, m, -1, 0, 1), "Virou bate-boca: −1 neste mês.")],
+    ["Prometer título", "+2 de força neste mês, depois −1 por 2 meses", (S, m) => { addMod(S, m, 2, 0, 1); addMod(S, m, -1, 1, 2); return "Euforia agora (+2), cobrança depois (−1 por 2 meses)."; }],
+    ["Sair pelos fundos", "Nada muda", () => "Ninguém viu você sair."]] },
+  provoca: { ic: "🎙️", n: "O rival provocou na coletiva", d: () => "O técnico rival disse que o seu time é \"organizado, e só\".", ops: [
+    ["Responder à altura", "50%: +1,5 neste mês. 50%: −1,5 neste mês", (S, m) => rng(S) < 0.5 ? (addMod(S, m, 1.5, 0, 1), "A resposta incendiou o elenco: +1,5 neste mês.") : (addMod(S, m, -1.5, 0, 1), "Virou meme e desconcentrou o time: −1,5 neste mês.")],
+    ["Ficar quieto", "Nada muda", () => "Resposta só em campo."]] },
+  gramado: { ic: "🌧️", n: "Gramado destruído", d: () => "Choveu a semana toda e o campo do seu estádio virou lama.", ops: [
+    ["Trocar o gramado", "Metade das lesões por 3 meses", (S, m) => { addInj(S, m, 0.5, 3); return "Tapete novo: menos lesões por 3 meses."; }, 0.03],
+    ["Usar a lama a favor", "+1 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1, 0, 1); addInj(S, m, 2, 1); return "Jogo feio, mas é o seu jogo: +1 neste mês."; }],
+    ["Jogar assim mesmo", "Nada muda", () => "Vai na raça."]] }
+};
+function makeDils(S) {
+  const se = S.season; if (!se || (se.step || 0) >= CAL.length) return; const st = se.step || 0;
+  if ((se.dil || []).some(x => x.m === st)) return;
+  se.dilU = se.dilU || {}; se.dil = S.managers.map((m, mi) => {
+    const U = se.dilU[mi] = se.dilU[mi] || []; let L = shuffle(S, Object.keys(DIL).filter(k => !U.includes(k))); if (!L.length) { se.dilU[mi] = []; L = shuffle(S, Object.keys(DIL)); }
+    for (const k of L) { const pid = DIL[k].pid ? DIL[k].pid(S, m) : null; if (DIL[k].pid && !pid) continue; se.dilU[mi].push(k); return { mi, k, m: st, pid, st: null, res: "" }; }
+    return null;
+  }).filter(Boolean);
+  S.managers.forEach((m, mi) => { if (isBot(S, mi)) { const x = se.dil.find(d => d.mi === mi); if (x) answerDil(S, mi, Math.floor(rng(S) * DIL[x.k].ops.length)) || answerDil(S, mi, DIL[x.k].ops.length - 1); } });
+}
+function answerDil(S, mi, i) {
+  const se = S.season, x = ((se && se.dil) || []).find(d => d.mi === mi); if (!x || x.st != null || x.m !== (se.step || 0)) return false;
+  const op = DIL[x.k].ops[i], m = S.managers[mi]; if (!op) return false;
+  const c = op[3] ? dilCost(m, op[3]) : 0; if (c > m.money) return false;
+  if (x.pid && (!pl(S, x.pid) || pl(S, x.pid).c !== m.club)) { x.st = i; x.res = "O jogador já saiu do clube."; return true; }
+  if (c) m.money = r05(m.money - c);
+  x.st = i; x.res = op[2](S, m, x); return true;
 }
 /* ---------- clássico ao vivo: 1º tempo, intervalo (cada técnico muda o estilo), 2º tempo ---------- */
 const LIVE_MS = 300; // cada minuto de jogo dura 0,3 s
@@ -1286,13 +1360,14 @@ function winDone(S, mi, now) { const w = S.win; if (!w || w.done[mi]) return fal
 function checkWinDone(S, now) { const w = S.win; if (S.managers.every((m, i) => w.done[i])) { S.deadline = null; toSecondHalf(S, now); } }
 
 /* ================= FLUXO DA TEMPORADA ================= */
-function toFirstHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.season.step = S.season.step || 0; addLog(S, "Começa a temporada! Simule mês a mês pelo calendário.", "big"); }
+function toFirstHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.season.step = S.season.step || 0; addLog(S, "Começa a temporada! Simule mês a mês pelo calendário.", "big"); makeDils(S); }
 // simula até o mês "to" (índice do CAL), parando sozinho nos sorteios e fases de mata-mata
 function runSim(S, now, to) {
   const se = S.season; if (S.phase !== "sim") return false;
   if (to == null) to = se.step || 0;
   to = Math.max(to, se.step || 0);
   (se.offers || []).forEach(o => { if (!o.st) answerOffer(S, o.mi, o.id, false); });
+  if (se.step < CAL.length) (se.dil || []).forEach(x => { if (x.st == null) answerDil(S, x.mi, DIL[x.k].ops.length - 1); }); // sem resposta: fica a opção neutra
   liveFinishAll(S, now);
   if (se.step === 5 && !se.halfShown) { se.halfShown = 1; S.phase = "half"; S.ready = {}; S.deadline = null; return true; }
   if (se.step >= CAL.length) { endOfSeason(S, now); return true; }
@@ -1304,6 +1379,7 @@ function runSim(S, now, to) {
     if (se.step === 5 || se.step >= CAL.length) break; // dezembro e maio: mostra o mês (revelando aos poucos) antes do meio/fim da temporada
     if (!fast && CAL_STOP[s] && se.step <= to) break;
   } while (se.step <= to || fast);
+  if (se.step !== 5) makeDils(S); // em dezembro o dilema vem depois da janela
   S.ready = {}; S.deadline = null; return true;
 }
 function afterHalf(S, now) { if (S.settings.window && S.uni !== "semJanela") startWindow(S, now); else toSecondHalf(S, now); }
@@ -1316,7 +1392,7 @@ const RUN_PTS = { 5: 1, 6: 2, 7: 3 }; // quartas, semi, final (vice)
 const DROP = { GB1: ["GB2", 3], GB2: ["GB3", 3], GB3: ["GB4", 4], ES1: ["ES2", 3], L1: ["L2", 2], IT1: ["IT2", 3], FR1: ["FR2", 2], BRA1: ["BRA2", 4] };
 function relegated(S, cid, lg, t) { const d = DROP[lg]; if (!d || !S.season.comps[d[0]]) return false; return t.slice(-d[1]).some(r => r[0] === cid); }
 const compLabel = (S, id) => (S.season.comps[id] && S.season.comps[id].name) || (W.L[id] && W.L[id].name) || id;
-function toSecondHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.win = S.win; addLog(S, "Segunda metade da temporada: de volta ao calendário.", "big"); }
+function toSecondHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.win = S.win; addLog(S, "Segunda metade da temporada: de volta ao calendário.", "big"); makeDils(S); }
 function endOfSeason(S, now) {
   evalCards(S, "fim");
   const se = S.season; S.phase = "end"; S.ready = {}; S.deadline = null;
@@ -1460,6 +1536,8 @@ function applyAction(S, a, mi, adm, now) {
     case "train": { if (!m || !TRAIN[a.k]) return false; m.train = a.k; return true; }
     case "renew": { if (S.phase !== "summary" || !m || !m.retReq) return false; const r = m.retReq.find(x => x.pid === +a.pid); if (!r) return false; r.st = a.v ? "yes" : "no"; return true; }
     case "react": { if (!m) return false; const k = String(a.k || "").slice(0, 24); if (!k) return false; S.rn = (S.rn || 0) + 1; S.reacts = (S.reacts || []).concat({ i: S.rn, mi, k, t: now }).slice(-12); return true; }
+    case "dil": { if (S.phase !== "sim" || !m) return false; return answerDil(S, mi, a.i | 0); }
+    case "prio": { if (!m || !PRIO[a.k]) return false; m.prio = a.k; return true; }
     case "offer": { if (S.phase !== "sim" || !m) return false; return answerOffer(S, mi, a.id | 0, !!a.v); }
     case "simto": { if (!adm || S.phase !== "sim") return false; return runSim(S, now, clamp(a.to | 0, 0, CAL.length - 1)); }
     case "draw": { if (S.phase !== "draw") return false; return draftPick(S, mi, a.n | 0, now); }

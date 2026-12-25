@@ -1523,6 +1523,63 @@ html.light .kg-num button{color:#fff!important;background:rgba(255,255,255,.1)!i
 .emo .ico{width:1.12em;height:1.12em;flex:none}
 .emo-flag{display:inline-block;width:1.3em;height:auto;border-radius:2px;vertical-align:-.12em;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
 /* EMO END */
+/* decisões do mês */
+.decs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}.decs>.dec:only-child{grid-column:1/-1}
+.dec{padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--line);display:grid;gap:12px;align-content:start}
+.dec.open{border-color:var(--gold,#f7c948)}
+.dec h3{margin:0;font-size:20px}.dec p{margin:0;color:var(--muted)}
+.dech{display:flex;gap:12px;align-items:flex-start}.deci{font-size:28px;line-height:1}
+.deco{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.prio .deco{grid-template-columns:1fr}
+.deco button{display:grid;gap:3px;align-content:start;text-align:left;padding:11px 12px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.deco button:hover:not([disabled]),.deco button.on{border-color:var(--gold,#f7c948);background:color-mix(in srgb,var(--gold,#f7c948) 12%,transparent)}
+.deco button[disabled]{opacity:.5;cursor:default}
+.deco b em{font-style:normal;font-weight:700;opacity:.8;white-space:nowrap}.deco span{font-size:13px;color:var(--muted)}
+.decr{display:grid;gap:3px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--pitch,#19c37d) 14%,transparent)}
+@media (max-width:760px){.decs{grid-template-columns:1fr}}
+/* dicas da primeira partida */
+.tipbar{display:flex;align-items:center;gap:10px;margin:10px 0;padding:10px 10px 10px 14px;border-radius:12px;background:var(--panel,#17191f);color:var(--ink,#fff);border:1.5px solid var(--acc,#f5c542);font-size:15px;line-height:1.4}
+.tipbar p{margin:0!important;flex:1;min-width:0;color:inherit!important;font-size:15px!important;max-width:none!important}.tipbar .tipi{flex:none;font-size:18px;color:var(--acc,#f5c542)}
+.tipbar button{flex:none;min-height:40px;padding:0 14px;border-radius:9px;border:0;background:var(--acc,#f5c542);color:var(--on-acc,#111);font:700 14px var(--body,sans-serif);cursor:pointer}
+.tipbar button.off{background:transparent;color:inherit;opacity:.8;padding:0 8px;font-weight:600}
+@media (max-width:620px){.tipbar{flex-wrap:wrap}.tipbar p{flex-basis:calc(100% - 40px)}.tipbar button{margin-left:auto}.tipbar button.off{margin-left:0}}
+
+/* ================= PÁGINA INICIAL PRÓPRIA DESTE JOGO ================= */
+.top::after,header.top::after,#app::before,#app::after{display:none!important}
+.top+*,.top~main{margin-top:12px}
+.hm{position:relative}.hm *{box-sizing:border-box}
+.hm h1{margin:0;text-wrap:balance;line-height:1.02!important;letter-spacing:0!important}
+.hm p{margin:0;max-width:60ch;line-height:1.55}
+.hm .play{margin-top:0!important}
+
+.hm-pf{display:grid;gap:18px;justify-items:center;text-align:center;margin:6px 0 24px}
+.hm-pf h1{font-family:var(--hand)!important;font-size:clamp(32px,5.6vw,68px)!important;text-transform:none!important;color:var(--ink)}
+.hm-pf>p{font-size:17.5px}
+.lousa{position:relative;width:100%;aspect-ratio:2.05/1;max-height:600px;border:12px solid #7a5230;border-radius:12px;background:radial-gradient(ellipse at 40% 30%,#2f5243,#1d372c 75%);box-shadow:inset 0 0 50px rgba(0,0,0,.4),0 16px 34px rgba(0,0,0,.35)}
+.giz{position:absolute;inset:0;width:100%;height:100%}.giz *{fill:none;stroke:rgba(240,240,232,.5);stroke-width:2;vector-effect:non-scaling-stroke}
+.giz.set path{stroke:#ffd84d;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;animation:giz 9s ease-in-out infinite}
+.giz.set path:nth-child(2){animation-delay:.9s}.giz.set path:nth-child(3){animation-delay:1.8s}.giz.set path:nth-child(4){animation-delay:.4s}
+@keyframes giz{0%{stroke-dashoffset:1}16%,82%{stroke-dashoffset:0;opacity:1}92%,100%{stroke-dashoffset:0;opacity:0}}
+.mg{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);display:grid;justify-items:center;width:84px;animation:ima .35s calc(var(--i)*.06s) backwards}
+@keyframes ima{from{transform:translate(-50%,-50%) scale(1.7);opacity:0}}
+.mg img,.mg .silh{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:top;background:#dfe6df;border:3px solid #f0f0e8;box-shadow:0 4px 8px rgba(0,0,0,.45)}
+.mg b{position:absolute;top:-6px;right:6px;background:#ffd84d;color:#1b2e25;border-radius:7px;padding:0 6px;font-size:17px}
+.mg span:last-child{font:400 15px var(--hand);color:#f0f0e8;white-space:nowrap;text-shadow:0 1px 3px #000}
+.hm-pf #jogar{width:100%;text-align:left}.pfb{justify-content:center;flex-wrap:wrap}
+@media (max-width:700px){.lousa{aspect-ratio:.72/1;border-width:9px}.mg{left:var(--y);top:calc(100% - var(--x));width:66px}.mg img,.mg .silh{width:46px;height:46px}.mg span:last-child{font-size:13px}.giz{width:auto;inset:auto;left:50%;top:50%;height:calc(100cqw);width:calc(100cqh);transform:translate(-50%,-50%) rotate(-90deg)}.lousa{container-type:size}}
+.hm .kits{max-height:172px;overflow-y:auto;scrollbar-width:thin;padding:2px}
+.hm .play,.hm .play *{animation-timeline:auto}
+.hm-si,.hm-pf,.hm-kg{grid-template-columns:minmax(0,1fr)}
+/* resultado no WhatsApp */
+.shtop{display:flex;justify-content:center;margin:14px 0 18px}
+.sharem{background:rgba(6,8,12,.93)}
+.sharem .btn.ghost{color:#fff!important;border-color:rgba(255,255,255,.5)!important;background:transparent!important}
+html body .btn.shwa.shwa.shwa{background:#25d366!important;color:#06210f!important;border-color:#128c4a!important;box-shadow:0 4px 0 #128c4a!important;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+html body .btn.shwa.shwa.shwa:hover{background:#3be07a!important}
+.btn.shwa .ico,.btn.shwa .ic{width:22px;height:22px}
+.sharebox .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.sharebox img{max-height:70vh}
+.shhint{margin:0;color:#fff;font-size:15px;text-align:center}
+@media(max-width:480px){.shtop .btn.shwa{font-size:17px;padding:14px 16px}}
 </style></head><body>
 <div id="app"><div class="boot"><div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><filter id="fxpfcf" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.7 1.22" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs><g filter="url(#fxpfcf)"><defs><linearGradient id="ipfc_g20" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4a38"/><stop offset="1" stop-color="#1b2e25"/></linearGradient></defs><rect x="4" y="4" width="112" height="112" rx="26" fill="#8f6234"/><rect x="14" y="20" width="92" height="88" rx="10" fill="url(#ipfc_g20)" stroke="#5e3d1d" stroke-width="3"/><rect x="42" y="8" width="36" height="16" rx="5" fill="#f0f0e8" stroke="#5e3d1d" stroke-width="3"/><g stroke="#f0f0e8" stroke-opacity=".25" stroke-width="2" fill="none"><path d="M60 20 V108"/><circle cx="60" cy="64" r="13"/></g><path d="M26 88 l9 9 M35 88 l-9 9" stroke="#ffd84d" stroke-width="4" stroke-linecap="round"/><circle cx="90" cy="38" r="7" fill="none" stroke="#ffd84d" stroke-width="4"/><path d="M38 84 C54 50 76 80 84 44" fill="none" stroke="#f0f0e8" stroke-width="4" stroke-dasharray="7 5" stroke-linecap="round"/></g></svg><b>PRANCHETA <i>FC</i></b><div class="bar"><i></i></div><small>Carregando 941 clubes e 27 mil jogadores...</small></div></div></div><div id="toast" class="toast" role="status"></div>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("rfc_theme")||"neon"}catch(e){}</script><script src="config.js"></script>
@@ -1739,7 +1796,7 @@ function susPen(S, cid) {
   return pen;
 }
 function winnerOf(r) { if (r.p) return r.p[0] > r.p[1] ? r.h : r.a; return r.gh > r.ga ? r.h : r.ga > r.gh ? r.a : null; }
-function SEASON_STR(S, cid) { const se = S.season; if (se && se.str && se.str[cid] != null) return se.str[cid] + (se.form ? se.form[cid] || 0 : 0) - (penOf(S, cid)); return teamStr(S, cid); }
+function SEASON_STR(S, cid) { const se = S.season; if (se && se.str && se.str[cid] != null) return se.str[cid] + (se.form ? se.form[cid] || 0 : 0) - (penOf(S, cid)) + modOf(S, cid); return teamStr(S, cid); }
 function penOf(S, cid) { const m = (S.managers || []).find(m => m.club === cid); return m && m.pen ? m.pen : 0; }
 
 /* ================= TEMPORADA: ligas, copas, continentais ================= */
@@ -1869,12 +1926,15 @@ function simStep(S) {
   se.goals = se.goals || {};
   if (s === 0 || s === 5) Object.keys(W.C).forEach(c => { se.str[c] = Math.round(teamStr(S, +c) * 10) / 10; }); // reforços entram na força
   else (S.managers || []).forEach(m => { se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }); // lesões e vendas mudam a força
+  se.cm = s; se.ck = ""; // mês em jogo (decisões do mês valem por ele)
   if (s === 0 && se.supers) simSupers(S);
   Object.values(se.comps).forEach(c => {
+    se.ck = c.kind;
     if (c.kind === "league") stepLeague(S, c, s);
     else if (c.kind === "cup") stepCup(S, c, s);
     else if (c.kind === "cont") stepCont(S, c, s);
   });
+  se.ck = "league"; // os clássicos ao vivo são da liga
   se.step = s + 1; se.part = s >= 8 ? 2 : s >= 4 ? 1 : 0;
   if (s < 8) monthEvents(S, s);
   if (s === 8) { if (livePending(S)) se.fin8 = 1; else closeSeason(S); }
@@ -1889,7 +1949,7 @@ function monthEvents(S, s) {
   (S.managers || []).forEach((m, mi) => {
     const { xi } = teamXI(S, m.club), xs = new Set(xi);
     xi.forEach(id => { // lesão é rara: um ou outro caso por temporada
-      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007)) return; const n = rng(S) < 0.7 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
+      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007) * injOf(S, m)) return; const n = rng(S) < 0.7 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
       se.news.push({ m: s, mi, pid: id, k: "inj", t: `${pl(S, id).n} se machucou (${se.inj[id][2]}) e fica fora ${n} ${n === 1 ? "mês" : "meses"}.` });
     });
     // o over anda junto com a temporada; o potencial muda com minutos em campo e gols
@@ -1901,7 +1961,7 @@ function monthEvents(S, s) {
         if (xs.has(id) && rng(S) < 0.14 * jv) dp++; if (g >= 3) dp++; if (!xs.has(id) && rng(S) < 0.07 / jv) dp--;
         if (dp) S.w.potb[id] = clamp((S.w.potb[id] || 0) + dp, -6, 9);
       }
-      const n = S.w.n || 0, a = evolve(S, b, n).o, z = evolve(S, b, n + 1).o, want = Math.round((z - a) * (s + 1) / 9);
+      const n = S.w.n || 0, a = evolve(S, b, n).o, z = evolve(S, b, n + 1).o, want = Math.round((z - a) * (s + 1) / 9) + ((S.w.bplus && S.w.bplus[id]) || 0);
       const old = S.w.boost[id] || 0;
       if (want !== old) { S.w.boost[id] = want; if (want > old || p0.age >= 30) se.growth.push([id, p0.o, p0.o + want - old, mi, s]); }
     });
@@ -1933,6 +1993,77 @@ function answerOffer(S, mi, id, yes) {
   if (yes) { m.money = r05(m.money + o.amt); moveTo(S, o.pid, o.from); addLog(S, `${m.team} vendeu ${p.n} para o ${W.C[o.from].name} por ${fmtM(o.amt)}.`, "sell"); se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }
   else addLog(S, `${m.team} recusou a proposta do ${W.C[o.from].name} por ${p.n}.`);
   return true;
+}
+/* ---------- decisões do mês: um dilema por técnico + prioridade entre liga e copas ----------
+   força extra: m.mods = [{ v, a, b }] vale do mês a até antes do mês b; lesões: m.injm = [{ k, a, b }] multiplica o risco */
+const PRIO = { eq: ["Dividir as forças", "sem bônus"], liga: ["Foco na liga", "+1,2 na liga, −1,2 nas copas"], copa: ["Foco nas copas", "+1,2 nas copas, −1,2 na liga"] };
+function mgrClub(S, cid) { return (S.managers || []).find(m => m.club === cid); }
+function modOf(S, cid) {
+  const se = S.season, m = mgrClub(S, cid); if (!se || !m || se.cm == null) return 0;
+  let v = 0; (m.mods || []).forEach(x => { if (x.n === se.n && se.cm >= x.a && se.cm < x.b) v += x.v; });
+  const k = se.ck === "league" ? "liga" : se.ck === "cup" || se.ck === "cont" ? "copa" : "";
+  if (k && m.prio && m.prio !== "eq") v += m.prio === k ? 1.2 : -1.2;
+  return v;
+}
+function injOf(S, m) { const se = S.season; return (m.injm || []).reduce((k, x) => x.n === se.n && se.cm >= x.a && se.cm < x.b ? k * x.k : k, 1); }
+function addMod(S, m, v, from, n) { const st = S.season.step || 0; (m.mods = m.mods || []).push({ n: S.season.n, v, a: st + from, b: st + from + n }); }
+function addInj(S, m, k, n) { const st = S.season.step || 0; (m.injm = m.injm || []).push({ n: S.season.n, k, a: st, b: st + n }); }
+function dilCost(m, f) { return r05(Math.max(0.5, (m.budget0 || m.money || 10) * f)); }
+// opções: [nome, o que acontece, função que aplica e devolve o resultado, custo (fração do orçamento)]. A última é a que vale para quem não responder.
+const DIL = {
+  poupar: { ic: "📅", n: "Calendário apertado", d: () => "São três jogos em oito dias e o elenco está no limite.", ops: [
+    ["Poupar titulares", "−1,5 de força neste mês; metade das lesões por 3 meses", (S, m) => { addMod(S, m, -1.5, 0, 1); addInj(S, m, 0.5, 3); return "Titulares descansados: menos lesões por 3 meses."; }],
+    ["Ir com força máxima", "+1,5 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1.5, 0, 1); addInj(S, m, 2, 1); return "Força máxima! +1,5 neste mês, com o departamento médico rezando."; }],
+    ["Manter o rodízio", "Nada muda", () => "Rodízio mantido."]] },
+  aumento: { ic: "✍️", n: "Craque quer aumento", pid: (S, m) => { const { xi } = bestXI(S, m.club); return xi.filter(Boolean).sort((a, b) => pl(S, b).o - pl(S, a).o)[0]; }, d: (S, x) => `${pl(S, x.pid).n} bateu na sua porta: ou melhora o contrato, ou o clima azeda.`, ops: [
+    ["Pagar o aumento", "+1 de força por 3 meses", (S, m) => { addMod(S, m, 1, 0, 3); return "Contrato novo, craque voando: +1 por 3 meses."; }, 0.05],
+    ["Prometer para depois", "60%: +0,5 por 3 meses. 40%: −1,5 por 2 meses", (S, m) => rng(S) < 0.6 ? (addMod(S, m, 0.5, 0, 3), "Ele acreditou na promessa: +0,5 por 3 meses.") : (addMod(S, m, -1.5, 0, 2), "Não colou. Ele ficou de bico: −1,5 por 2 meses.")],
+    ["Negar", "−0,5 de força neste mês", (S, m) => { addMod(S, m, -0.5, 0, 1); return "Pedido negado: −0,5 neste mês."; }]] },
+  briga: { ic: "🥊", n: "Briga no vestiário", d: () => "Dois titulares se estranharam no treino e o vídeo vazou.", ops: [
+    ["Multar os dois", "−1 de força neste mês, depois +1 por 3 meses", (S, m) => { addMod(S, m, -1, 0, 1); addMod(S, m, 1, 1, 3); return "Mão firme: −1 agora, +1 nos 3 meses seguintes."; }],
+    ["Passar pano", "50%: +1 por 2 meses. 50%: −1,5 por 2 meses", (S, m) => rng(S) < 0.5 ? (addMod(S, m, 1, 0, 2), "Fizeram as pazes no churrasco: +1 por 2 meses.") : (addMod(S, m, -1.5, 0, 2), "O grupo rachou: −1,5 por 2 meses.")],
+    ["Deixar esfriar", "Nada muda", () => "O assunto morreu sozinho."]] },
+  bicho: { ic: "💵", n: "Bicho por vitória", d: () => "Os líderes do elenco perguntaram se vai ter premiação neste mês.", ops: [
+    ["Bicho gordo", "+3 de força neste mês", (S, m) => { addMod(S, m, 3, 0, 1); return "Bicho gordo na mesa: +3 neste mês."; }, 0.08],
+    ["Bicho normal", "+1,5 de força neste mês", (S, m) => { addMod(S, m, 1.5, 0, 1); return "Premiação combinada: +1,5 neste mês."; }, 0.04],
+    ["Sem bicho", "Nada muda", () => "Salário em dia já é prêmio."]] },
+  base: { ic: "🌱", n: "Garoto da base pede passagem", pid: (S, m) => { const { xi } = teamXI(S, m.club), s = new Set(xi); return roster(S, m.club).filter(id => { const p = pl(S, id); return p && !p.ret && p.age <= 21 && !s.has(id) && p.pot > p.o + 2; }).sort((a, b) => pl(S, b).pot - pl(S, a).pot)[0]; }, d: (S, x) => { const p = pl(S, x.pid); return `${p.n} (${p.age} anos, over ${p.o}) está destruindo no treino.`; }, ops: [
+    ["Botar para jogar", "−0,7 de força neste mês; o garoto ganha +2 de over e +2 de potencial", (S, m, x) => { addMod(S, m, -0.7, 0, 1); const o0 = pl(S, x.pid).o; S.w.boost = S.w.boost || {}; S.w.potb = S.w.potb || {}; S.w.potb[x.pid] = clamp((S.w.potb[x.pid] || 0) + 2, -6, 9); (S.w.bplus = S.w.bplus || {})[x.pid] = (S.w.bplus[x.pid] || 0) + 2; S.w.boost[x.pid] = (S.w.boost[x.pid] || 0) + 2; S.w.rev++; return `Estreou bem: over ${o0} → ${pl(S, x.pid).o}.`; }],
+    ["Só alguns minutos", "O garoto ganha +1 de potencial", (S, m, x) => { S.w.potb = S.w.potb || {}; S.w.potb[x.pid] = clamp((S.w.potb[x.pid] || 0) + 1, -6, 9); S.w.rev++; return "Entrou no fim de alguns jogos: +1 de potencial."; }],
+    ["Ainda não é hora", "Nada muda", () => "Segue no sub-20."]] },
+  amistoso: { ic: "✈️", n: "Amistoso milionário", d: () => "Um empresário oferece uma bolada por um amistoso do outro lado do mundo.", ops: [
+    ["Levar os titulares", "Recebe 6% do orçamento; −1,5 de força neste mês e mais lesões", (S, m) => { const v = dilCost(m, 0.06); m.money = r05(m.money + v); addMod(S, m, -1.5, 0, 1); addInj(S, m, 1.5, 1); return `Caiu ${fmtM(v)} na conta. O elenco voltou moído: −1,5 neste mês.`; }],
+    ["Mandar os reservas", "Recebe 2% do orçamento; −0,5 de força neste mês", (S, m) => { const v = dilCost(m, 0.02); m.money = r05(m.money + v); addMod(S, m, -0.5, 0, 1); return `Cachê menor: ${fmtM(v)}.`; }],
+    ["Recusar", "Nada muda", () => "Foco no campeonato."]] },
+  protesto: { ic: "📣", n: "Torcida na porta do CT", d: () => "Faixas, sinalizador e cobrança: a torcida quer ouvir alguém.", ops: [
+    ["Abrir o portão e conversar", "70%: +1 por 2 meses. 30%: −1 neste mês", (S, m) => rng(S) < 0.7 ? (addMod(S, m, 1, 0, 2), "A torcida abraçou o time: +1 por 2 meses.") : (addMod(S, m, -1, 0, 1), "Virou bate-boca: −1 neste mês.")],
+    ["Prometer título", "+2 de força neste mês, depois −1 por 2 meses", (S, m) => { addMod(S, m, 2, 0, 1); addMod(S, m, -1, 1, 2); return "Euforia agora (+2), cobrança depois (−1 por 2 meses)."; }],
+    ["Sair pelos fundos", "Nada muda", () => "Ninguém viu você sair."]] },
+  provoca: { ic: "🎙️", n: "O rival provocou na coletiva", d: () => "O técnico rival disse que o seu time é \"organizado, e só\".", ops: [
+    ["Responder à altura", "50%: +1,5 neste mês. 50%: −1,5 neste mês", (S, m) => rng(S) < 0.5 ? (addMod(S, m, 1.5, 0, 1), "A resposta incendiou o elenco: +1,5 neste mês.") : (addMod(S, m, -1.5, 0, 1), "Virou meme e desconcentrou o time: −1,5 neste mês.")],
+    ["Ficar quieto", "Nada muda", () => "Resposta só em campo."]] },
+  gramado: { ic: "🌧️", n: "Gramado destruído", d: () => "Choveu a semana toda e o campo do seu estádio virou lama.", ops: [
+    ["Trocar o gramado", "Metade das lesões por 3 meses", (S, m) => { addInj(S, m, 0.5, 3); return "Tapete novo: menos lesões por 3 meses."; }, 0.03],
+    ["Usar a lama a favor", "+1 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1, 0, 1); addInj(S, m, 2, 1); return "Jogo feio, mas é o seu jogo: +1 neste mês."; }],
+    ["Jogar assim mesmo", "Nada muda", () => "Vai na raça."]] }
+};
+function makeDils(S) {
+  const se = S.season; if (!se || (se.step || 0) >= CAL.length) return; const st = se.step || 0;
+  if ((se.dil || []).some(x => x.m === st)) return;
+  se.dilU = se.dilU || {}; se.dil = S.managers.map((m, mi) => {
+    const U = se.dilU[mi] = se.dilU[mi] || []; let L = shuffle(S, Object.keys(DIL).filter(k => !U.includes(k))); if (!L.length) { se.dilU[mi] = []; L = shuffle(S, Object.keys(DIL)); }
+    for (const k of L) { const pid = DIL[k].pid ? DIL[k].pid(S, m) : null; if (DIL[k].pid && !pid) continue; se.dilU[mi].push(k); return { mi, k, m: st, pid, st: null, res: "" }; }
+    return null;
+  }).filter(Boolean);
+  S.managers.forEach((m, mi) => { if (isBot(S, mi)) { const x = se.dil.find(d => d.mi === mi); if (x) answerDil(S, mi, Math.floor(rng(S) * DIL[x.k].ops.length)) || answerDil(S, mi, DIL[x.k].ops.length - 1); } });
+}
+function answerDil(S, mi, i) {
+  const se = S.season, x = ((se && se.dil) || []).find(d => d.mi === mi); if (!x || x.st != null || x.m !== (se.step || 0)) return false;
+  const op = DIL[x.k].ops[i], m = S.managers[mi]; if (!op) return false;
+  const c = op[3] ? dilCost(m, op[3]) : 0; if (c > m.money) return false;
+  if (x.pid && (!pl(S, x.pid) || pl(S, x.pid).c !== m.club)) { x.st = i; x.res = "O jogador já saiu do clube."; return true; }
+  if (c) m.money = r05(m.money - c);
+  x.st = i; x.res = op[2](S, m, x); return true;
 }
 /* ---------- clássico ao vivo: 1º tempo, intervalo (cada técnico muda o estilo), 2º tempo ---------- */
 const LIVE_MS = 300; // cada minuto de jogo dura 0,3 s
@@ -2816,13 +2947,14 @@ function winDone(S, mi, now) { const w = S.win; if (!w || w.done[mi]) return fal
 function checkWinDone(S, now) { const w = S.win; if (S.managers.every((m, i) => w.done[i])) { S.deadline = null; toSecondHalf(S, now); } }
 
 /* ================= FLUXO DA TEMPORADA ================= */
-function toFirstHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.season.step = S.season.step || 0; addLog(S, "Começa a temporada! Simule mês a mês pelo calendário.", "big"); }
+function toFirstHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.season.step = S.season.step || 0; addLog(S, "Começa a temporada! Simule mês a mês pelo calendário.", "big"); makeDils(S); }
 // simula até o mês "to" (índice do CAL), parando sozinho nos sorteios e fases de mata-mata
 function runSim(S, now, to) {
   const se = S.season; if (S.phase !== "sim") return false;
   if (to == null) to = se.step || 0;
   to = Math.max(to, se.step || 0);
   (se.offers || []).forEach(o => { if (!o.st) answerOffer(S, o.mi, o.id, false); });
+  if (se.step < CAL.length) (se.dil || []).forEach(x => { if (x.st == null) answerDil(S, x.mi, DIL[x.k].ops.length - 1); }); // sem resposta: fica a opção neutra
   liveFinishAll(S, now);
   if (se.step === 5 && !se.halfShown) { se.halfShown = 1; S.phase = "half"; S.ready = {}; S.deadline = null; return true; }
   if (se.step >= CAL.length) { endOfSeason(S, now); return true; }
@@ -2834,6 +2966,7 @@ function runSim(S, now, to) {
     if (se.step === 5 || se.step >= CAL.length) break; // dezembro e maio: mostra o mês (revelando aos poucos) antes do meio/fim da temporada
     if (!fast && CAL_STOP[s] && se.step <= to) break;
   } while (se.step <= to || fast);
+  if (se.step !== 5) makeDils(S); // em dezembro o dilema vem depois da janela
   S.ready = {}; S.deadline = null; return true;
 }
 function afterHalf(S, now) { if (S.settings.window && S.uni !== "semJanela") startWindow(S, now); else toSecondHalf(S, now); }
@@ -2846,7 +2979,7 @@ const RUN_PTS = { 5: 1, 6: 2, 7: 3 }; // quartas, semi, final (vice)
 const DROP = { GB1: ["GB2", 3], GB2: ["GB3", 3], GB3: ["GB4", 4], ES1: ["ES2", 3], L1: ["L2", 2], IT1: ["IT2", 3], FR1: ["FR2", 2], BRA1: ["BRA2", 4] };
 function relegated(S, cid, lg, t) { const d = DROP[lg]; if (!d || !S.season.comps[d[0]]) return false; return t.slice(-d[1]).some(r => r[0] === cid); }
 const compLabel = (S, id) => (S.season.comps[id] && S.season.comps[id].name) || (W.L[id] && W.L[id].name) || id;
-function toSecondHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.win = S.win; addLog(S, "Segunda metade da temporada: de volta ao calendário.", "big"); }
+function toSecondHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.win = S.win; addLog(S, "Segunda metade da temporada: de volta ao calendário.", "big"); makeDils(S); }
 function endOfSeason(S, now) {
   evalCards(S, "fim");
   const se = S.season; S.phase = "end"; S.ready = {}; S.deadline = null;
@@ -2990,6 +3123,8 @@ function applyAction(S, a, mi, adm, now) {
     case "train": { if (!m || !TRAIN[a.k]) return false; m.train = a.k; return true; }
     case "renew": { if (S.phase !== "summary" || !m || !m.retReq) return false; const r = m.retReq.find(x => x.pid === +a.pid); if (!r) return false; r.st = a.v ? "yes" : "no"; return true; }
     case "react": { if (!m) return false; const k = String(a.k || "").slice(0, 24); if (!k) return false; S.rn = (S.rn || 0) + 1; S.reacts = (S.reacts || []).concat({ i: S.rn, mi, k, t: now }).slice(-12); return true; }
+    case "dil": { if (S.phase !== "sim" || !m) return false; return answerDil(S, mi, a.i | 0); }
+    case "prio": { if (!m || !PRIO[a.k]) return false; m.prio = a.k; return true; }
     case "offer": { if (S.phase !== "sim" || !m) return false; return answerOffer(S, mi, a.id | 0, !!a.v); }
     case "simto": { if (!adm || S.phase !== "sim") return false; return runSim(S, now, clamp(a.to | 0, 0, CAL.length - 1)); }
     case "draw": { if (S.phase !== "draw") return false; return draftPick(S, mi, a.n | 0, now); }
@@ -3643,7 +3778,7 @@ function render() {
   const key = S ? S.phase + (S.mk && S.phase === "market" ? S.mk.stage + S.mk.round : "") + (S.season ? S.season.n : "") : "home";
   const sy = key === render.key ? window.scrollY : 0; render.key = key;
   const mb = document.querySelector(".mbox"), msy = mb ? mb.scrollTop : 0;
-  setApp(topBar() + `<main class="wrap">${body()}</main>` + rulesModal() + profModal() + (UI.qr && S ? qrModal() : "") + rankModal() + reactBar() + mobileNav());
+  setApp(topBar() + `<main class="wrap">${window.tipBar ? tipBar() : ""}${body()}</main>` + rulesModal() + profModal() + (UI.qr && S ? qrModal() : "") + rankModal() + reactBar() + mobileNav());
   if (UI.qr && S) drawQR();
   vinheta(); recordGame();
   const cn = document.querySelector(".calstrip .cal.next"); if (cn && cn.parentElement.scrollWidth > cn.parentElement.clientWidth) cn.parentElement.scrollLeft = Math.max(0, cn.offsetLeft - cn.parentElement.offsetLeft - 130);
@@ -3697,24 +3832,20 @@ function stars() { if (stars.c) return stars.c; const all = Object.values(W.P).f
 function inviteView() {
   return `<section class="invwrap"><div class="card col play invcard" id="jogar"><span class="kick">Você foi convidado</span><h2>Sala <b class="num">${esc(UI.invite)}</b></h2><label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão" autocomplete="off" enterkeyhint="go"></label><div class="f">Camisa do presidente${kitPicker(prof().av, UI.name).replace(/data-a="av"/g, 'data-a="pav"')}</div><input type="hidden" id="code" value="${esc(UI.invite)}"><button class="btn gold big" data-a="join">Entrar na sala</button><div class="err">${esc(UI.err)}</div><button class="btn sm ghost" data-a="noinv">Ver o jogo ou criar outra sala</button></div></section>`;
 }
+// onze de craques desenhado na lousa (posição em % do campo deitado)
+const HXI = [["GOL", 6, 50], ["LE", 25, 14], ["ZAG", 20, 37], ["ZAG", 20, 63], ["LD", 25, 86], ["VOL", 41, 50], ["MC", 54, 28], ["MC", 54, 72], ["PE", 77, 16], ["ATA", 85, 50], ["PD", 77, 84]];
+function homeXI() { if (homeXI.c) return homeXI.c; const A = Object.values(W.P).filter(p => p.ph).sort((a, b) => b.o - a.o), used = new Set(); return homeXI.c = HXI.map(([pos, x, y]) => { const p = A.find(q => q.pos === pos && !used.has(q.id)); if (p) used.add(p.id); return [p, x, y]; }).filter(z => z[0]); }
 function homeView() {
   if (UI.invite && !NET.code) return inviteView();
   const last = store("rfc_last"), hasLocal = !!store("rfc_local");
-  const tiers = [{ cat: "vet", shelf: 1 }, { cat: "auge", shelf: 1 }, { cat: "prom", shelf: 1 }];
-  const top = Object.values(W.P).filter(p => p.ph).sort((a, b) => b.o - a.o).slice(0, 24);
   const steps = [[ico("estadio"), "Clube", "Escolha a liga e o clube. O orçamento depende do tamanho do time.", "var(--gold)"], ["🃏", "Draft de cartas", "Missões da diretoria, dinheiro que entra ou sai e uma coringa secreta.", "var(--blue)"], [ico("setas"), "Mercado", "Uma posição por vez: vende ou mantém, depois escolha secreta.", "var(--silver)"], [ico("predio"), "Leilão", "Dois no mesmo jogador? Quem paga mais leva.", "var(--bronze)"], [ico("relogio"), "Temporada", "O mundo inteiro simulado mês a mês, com sorteios e mata-mata.", "var(--pitch)"], [ico("taca"), "Resenha", "Títulos, prêmios, missões e a roleta do azar decidem o campeão.", "var(--violet)"]];
-  return `<section class="hero2"><div class="lights"><i></i><i></i></div><div class="hcol">
-    <div class="hlogo">${MARCA}</div>
-    <h1>Pega um time ruim<br>e <em>faz ele ganhar.</em></h1>
-    <p>Cada um assume um clube da mesma liga e remonta o elenco, posição por posição. Se dois quiserem o mesmo jogador, vai a leilão. Depois a temporada é simulada inteira e, no fim, todo mundo vê quem montou o melhor time.</p>
-    <div class="row hcta"><a class="btn gold big" href="#jogar">Jogar agora</a><button class="btn big" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rank">${ico("estrela")} Ranking</button><button class="btn ghost" data-a="friends">${ico("grupo")} Amigos</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>
-    <div class="hstats"><div><b class="num">${Object.keys(W.C).length}</b><span>clubes</span></div><div><b class="num">${Object.keys(W.L).length}</b><span>ligas</span></div><div><b class="num">${(Object.keys(W.P).length / 1000).toFixed(1).replace(".", ",")} mil</b><span>jogadores</span></div><div><b class="num">FC 27</b><span>over e valores reais</span></div></div></div>
-    <div class="fan">${stars().map((p, k) => fut(p, Object.assign({ price: priceOf(S || { B0: 300 }, p) }, tiers[k]))).join("")}</div></section>
-  <div class="marquee"><div class="mtrack">${top.concat(top).map(p => `<span class="mq">${photo(p, "mqp")}<b>${esc(p.n.split(" ").slice(-1)[0])}</b><i class="num">${p.o}</i></span>`).join("")}</div></div>
-  <div class="sec"><h2>Como é uma partida</h2></div>
-  <div class="how2">${steps.map(([ic, t, d, c], k) => `<div style="--c:${c}"><span class="hn">${k + 1}</span><span class="hi">${ic}</span><b>${t}</b><span>${d}</span></div>`).join("")}</div>
-  ${UI.invite ? `<div class="flash invite" style="margin-top:18px">${ico("casa")} Você foi convidado para a sala <b>${esc(UI.invite)}</b>. Coloque seu nome abaixo e clique em <b>Entrar</b>.</div>` : ""}
-  <div class="grid2" id="jogar" style="margin-top:22px"><div class="card col play on">
+  return `<section class="hm hm-pf"><h1>Pega um time ruim e faz ele ganhar</h1>
+    <div class="lousa" aria-hidden="true"><svg class="giz" viewBox="0 0 100 50" preserveAspectRatio="none"><g class="cam"><rect x="1" y="1" width="98" height="48"/><path d="M50 1V49M1 12H15V38H1M99 12H85V38H99M1 19H6V31H1M99 19H94V31H99"/><ellipse cx="50" cy="25" rx="8" ry="8"/></g></svg>
+      <svg class="giz set" viewBox="0 0 100 50" preserveAspectRatio="none"><path pathLength="1" d="M27 8C42 2 56 3 72 7"/><path pathLength="1" d="M57 15C66 17 74 20 82 23"/><path pathLength="1" d="M79 40C84 36 86 32 86 29"/><path pathLength="1" d="M43 25C47 24 50 20 52 17"/></svg>
+      ${homeXI().map(([p, x, y], k) => `<div class="mg" style="--x:${x}%;--y:${y}%;--i:${k}">${photo(p, "")}<b class="num">${p.o}</b><span>${esc(p.n.split(" ").slice(-1)[0])}</span></div>`).join("")}</div>
+    <p>Cada um assume um clube da mesma liga e remonta o elenco, posição por posição. Se dois quiserem o mesmo jogador, vai a leilão. Depois vocês jogam a temporada e veem quem montou o melhor time.</p>
+    <div class="row pfb"><button class="btn" data-a="rules" data-k="how">Como funciona</button><button class="btn ghost" data-a="rules" data-k="cards">Todas as cartas</button><button class="btn ghost" data-a="rank">${ico("estrela")} Ranking</button><button class="btn ghost" data-a="friends">${ico("grupo")} Amigos</button></div>
+    <div class="grid2" id="jogar"><div class="card col play on">
     <div class="row"><span class="pi">${ico("grupo")}</span><div><h3>Jogar online</h3><span class="muted small">Crie uma sala e mande o código para os amigos.</span></div></div>
     <label class="f" for="nm">Seu nome<input type="text" id="nm" maxlength="16" value="${esc(UI.name)}" placeholder="Ex.: Igão"></label>
     ${window.CG_SERVER ? `<div class="row"><button class="btn gold big" data-a="create">Criar sala</button><span class="muted small">ou</span><input type="text" id="code" maxlength="4" placeholder="Código" value="${esc(UI.invite || "")}" style="max-width:130px;text-transform:uppercase"><button class="btn" data-a="join">Entrar</button></div>
@@ -3722,7 +3853,10 @@ function homeView() {
     <div class="err">${esc(UI.err)}</div></div>
   <div class="card col play"><div class="row"><span class="pi">${ico("dado")}</span><div><h3>Jogar sozinho</h3><span class="muted small">Você contra bots, tudo neste aparelho. Bom para treinar.</span></div></div>
     <div class="row" style="margin-top:auto"><button class="btn big" data-a="solo">Novo jogo solo</button>${hasLocal ? `<button class="btn ghost" data-a="resume">Continuar o jogo salvo</button>` : ""}</div></div></div>
-  <div class="feat">${[[ico("espadas"), "Clássico ao vivo", "Jogo entre amigos lance a lance"], [ico("dado"), "Roleta do azar", "Missão falhou? Gira a roleta"], [ico("lesao"), "Lesões e propostas", "O elenco vive durante a temporada"], [ico("raio"), "Modo rápido", "Uma partida em uns 20 minutos"]].map(([i, t, d]) => `<div><span>${i}</span><b>${t}</b><small>${d}</small></div>`).join("")}</div>`;
+</section>
+  <div class="sec"><h2>Como é uma partida</h2></div>
+  <div class="how2">${steps.map(([ic, t, d, c], k) => `<div style="--c:${c}"><span class="hn">${k + 1}</span><span class="hi">${ic}</span><b>${t}</b><span>${d}</span></div>`).join("")}</div>
+`;
 }
 function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t]) => `<button data-a="set" data-k="${key}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}" ${dis ? "disabled" : ""}>${t}</button>`).join("")}</div>`; }
 function lobbyView() {
@@ -4030,7 +4164,7 @@ function endView() {
     <div class="small">${sp.det.map(([t, v]) => `${esc(t)} <b class="${v >= 0 ? "ok" : "bad"}">${v >= 0 ? "+" : ""}${v}</b>`).join(" · ")}</div>
     <div class="row"><span class="muted small">Pontos da temporada</span><span class="big-n num" style="font-size:40px">${sp.p}</span></div>`); }))}
   <div class="sec"><h2>Todos os campeões pelo mundo</h2></div>${worldChamps()}
-  <div class="row" style="margin-top:14px"><button class="btn" data-a="share">📲 Compartilhar a imagem da temporada</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn" data-a="share">📲 Mandar a temporada no WhatsApp</button></div>
   ${readyBar(career(S) && !(S.settings.seasons && se.n >= S.settings.seasons) ? "Ver o resumo e a roleta" : "Ver o resultado final")}`;
 }
 const ROL_SHORT = { m5: "−5%", livre: "UFA!", m10: "−10%", craque: "CRAQUE", m15: "−15%", forca: "−2 FORÇA", m20: "−20%", semjan: "S/ JANELA", torcida: "TORCIDA", m30: "−30%", base: "JOIA", dupla: "2× −5%" };
@@ -4047,12 +4181,13 @@ function summaryView() {
   ${roleta ? `<div class="sec"><h2>Roleta do azar</h2><span class="muted small">Cada missão não cumprida gira a roleta. O castigo vale para a próxima temporada.</span></div><div class="grid3">${S.managers.filter(m => m.roleta && m.roleta.length).map(m => `<div class="card col roleta" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.name)}</b><span class="muted small">${m.roleta.length} ${plural(m.roleta.length, "giro", "giros")}</span></div>${m.roleta.map((x, k) => roletaWheel(x, S.season.n + ":" + S.managers.indexOf(m) + ":" + k)).join("")}</div>`).join("")}</div>` : ""}
   ${retireBox()}
   <div class="podium">${pod}</div>
+  ${fin ? `<div class="shtop"><button class="btn big shwa" data-a="share">Mandar o resultado no WhatsApp</button></div>` : ""}
   ${rk.length > 3 ? `<div class="card col" style="margin-top:12px">${rk.slice(3).map((m, k) => `<div class="row" style="justify-content:space-between"><span class="row"><b class="num" style="font-size:22px">${k + 4}º</b>${crest(m.club)}<b style="color:${m.color}">${esc(m.name)}</b></span><b class="num" style="font-size:22px">${m.pts}</b></div>`).join("")}</div>` : ""}
   <p class="muted small">Pontos: <b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco.</p>
   <div class="sec"><h2>Títulos</h2></div><div class="grid3">${S.managers.map(m => `<div class="card col" style="border-top:4px solid ${m.color}"><b>${esc(m.name)}</b>${m.titles.map(t => `<span class="trophy">🏆 ${esc(t.name)} ${t.y}/${String(t.y + 1).slice(2)}</span>`).join("") || `<span class="muted small">Nenhum ainda.</span>`}</div>`).join("")}</div>
   <div class="sec"><h2>Temporada a temporada</h2></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Temporada</th>${S.managers.map(m => `<th style="color:${m.color}">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>${S.hist.map(h => `<tr><td>${h.year}/${String(h.year + 1).slice(2)}</td>${h.mg.map(x => `<td class="small">${x.pos ? `${x.pos}º ${esc(W.L[x.lg] ? W.L[x.lg].name : "")}` : ""}${x.titles.length ? `<br>🏆 ${x.titles.map(esc).join(", ")}` : ""}<br><span class="muted">${x.p} pts</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
-  <div class="row" style="margin-top:14px"><button class="btn ${fin ? "gold big" : ""}" data-a="share">📲 Compartilhar o resultado (imagem para o WhatsApp)</button></div>
+  <div class="row" style="margin-top:14px"><button class="btn ${fin ? "gold big" : ""}" data-a="share">📲 Mandar o resultado no WhatsApp</button></div>
   ${fin ? `<div class="card col rematch" style="margin-top:14px"><div class="row"><h3 style="margin:0">Revanche?</h3><span class="spacer"></span><span class="muted small">${tok() ? "✓ Resultado contou no ranking" : "Entre com Discord para contar no ranking"}</span><button class="btn sm" data-a="rank">🏅 Ranking</button></div><div class="row">${S.managers.filter(m => !m.cpu).map(m => `<span class="tagw" style="--c:${m.color}">${S.rm && S.rm[m.pid] ? "✓" : "…"} ${esc(m.name)}</span>`).join("")}</div>
     <div class="row">${myIdx() >= 0 && !(S.rm && S.rm[MYPID]) ? `<button class="btn big" data-a="rematch">🔁 Quero revanche</button>` : ""}${isHost() ? `<button class="btn gold big" data-a="relobby">🔁 Começar a revanche (mesma sala e regras)</button>` : `<span class="muted small">O anfitrião começa a revanche.</span>`}</div></div>` : readyBar("Próxima temporada")}`;
 }
@@ -4211,6 +4346,8 @@ document.addEventListener("click", e => {
     case "mute": UI.mute = !UI.mute; render(); break;
     case "share": shareImage(); break;
     case "gotac": UI.view = "prancheta"; render(); window.scrollTo(0, 0); break;
+    case "dil": act({ t: "dil", i: +d.k }); break;
+    case "prio": act({ t: "prio", k: d.k }); break;
     case "offer": act({ t: "offer", id: +d.k, v: d.v === "1" }); break;
     case "live": UI.live = UI.live || {}; UI.live[d.k] = Date.now(); UI.liveOn = Date.now(); roar(false); render(); break;
     case "liveend": UI.live[d.k] = 1; render(); break;
@@ -4388,7 +4525,7 @@ function simView() {
   const pendReveal = panels.some(p => p.includes('data-a="rev1"'));
   const tabs = [["mes", "Mês"], ["copas", `Copas${pendReveal ? " •" : ""}`], ["tabela", "Tabela"], ["campeoes", "Campeões"]];
   let inner = "";
-  if (sub === "mes") inner = offersBox() + liveMatches() + `<div class="sec"><h2>${S.managers.length > 6 ? "Clubes da sala" : "Seus clubes"}</h2></div>${roomGrid("sim", S.managers.map((m, i) => clubSeasonCard(m, i)))}` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
+  if (sub === "mes") inner = decBox() + offersBox() + liveMatches() + `<div class="sec"><h2>${S.managers.length > 6 ? "Clubes da sala" : "Seus clubes"}</h2></div>${roomGrid("sim", S.managers.map((m, i) => clubSeasonCard(m, i)))}` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
   if (sub === "copas") inner = panels.length ? `<div class="grid2" style="margin-top:12px">${panels.join("")}</div>` : `<p class="muted" style="margin-top:14px">Nenhum sorteio ou jogo de copa neste mês.</p>`;
   if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
   if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
@@ -4455,7 +4592,7 @@ function rulesBody() {
   ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). É um link só: se a sala estiver cheia (20 presidentes) ou a partida já tiver começado, quem chega entra como <b>espectador</b> e assiste ao vivo. Na sala cheia, quem chega pega o lugar de um bot, se tiver. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
   ${R("var(--blue)", "2", "Draft de cartas", `<p>A ordem é sorteada e cada um vira cartas escolhendo um número. A carta embaixo do número só é sorteada na hora. <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (metade boas, metade ruins) e <b>1 coringa</b> por temporada (secreta). A <b>universal</b> vale para todos. Metade no começo e o resto no meio do mercado, com a ordem invertida. Ninguém repete carta da temporada anterior.</p>`)}
   ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
-  ${R("var(--pitch)", "4", "Temporada no calendário", `<p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
+  ${R("var(--pitch)", "4", "Temporada no calendário", `<p>Antes de cada mês você resolve um <b>dilema</b> (poupar ou ir com tudo, pagar o bicho, segurar a briga no vestiário...) e diz se a prioridade é a liga ou as copas. As chances aparecem no botão; quem não responde fica com a última opção.</p><p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva.</p><p><b>Clássico ao vivo:</b> jogo de liga entre dois presidentes da sala é jogado na hora, com todo mundo assistindo. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
   ${R("var(--violet)", "5", "Prancheta e elenco", `<p>Na aba <b>Prancheta</b>: formação (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2), estilo (pressão alta, contra-ataque, posse, retranca: um vence o outro como pedra-papel-tesoura), titulares (o time começa com os melhores; toque em dois jogadores para trocar), <b>capitão</b> (+1 de força) e <b>treino do mês</b> (finalização, defesa, físico ou jovens). Aparece o valor de cada jogador.</p><p>O <b>over muda durante a temporada</b> e o <b>potencial</b> sobe com minutos e gols. Lesões são raras; expulsão tira o jogador do próximo jogo. Clubes de fora mandam <b>propostas</b> pelos seus jogadores. Sobem <b>2 garotos da base</b> por temporada. Na carreira, veteranos de 33+ podem pedir para se aposentar: você renova pagando ou deixa ir.</p>`)}
   ${R("var(--bronze)", "6", "Pontos e castigos", `<p><b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco. Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
   ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord ou Google</b> para usar a mesma conta em qualquer aparelho (a foto da conta vem junto, se você ainda não tiver uma). Em <b>👥 Amigos</b> você tem um código e um link de amizade: quem abre o link vira seu amigo dos dois lados. Com a conta, cada partida <b>online</b> jogada até o fim entra no <b>🏅 Ranking entre amigos</b>: vitórias (terminar em 1º), títulos, pontos e aproveitamento seus, dos amigos e de quem já jogou com você. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
@@ -4474,6 +4611,19 @@ function catalogBody() {
 function rulesModal() {
   if (!UI.rules) return "";
   return `<div class="modal" data-a="rulesclose"><div class="mbox" data-stop="1"><div class="row"><div class="tabs" style="margin:0"><button class="${UI.rules !== "cards" ? "on" : ""}" data-a="rules" data-k="how">Como funciona</button><button class="${UI.rules === "cards" ? "on" : ""}" data-a="rules" data-k="cards">Todas as cartas</button></div><span class="spacer"></span><button class="btn sm" data-a="rulesclose">Fechar</button></div>${UI.rules === "cards" ? catalogBody() : rulesBody()}</div></div>`;
+}
+/* ---------- decisões do mês ---------- */
+function decBox() {
+  const se = season(), st = se.step || 0, i = myIdx(), L = (se.dil || []).filter(x => x.m === st); if (st >= CAL.length || !L.length) return "";
+  const x = L.find(d => d.mi === i), m = S.managers[i];
+  const others = L.filter(d => d.mi !== i && !S.managers[d.mi].cpu).map(d => `<span class="pill ${d.st == null ? "" : "ok"}">${esc(S.managers[d.mi].name)} ${d.st == null ? "decidindo…" : "✓"}</span>`).join("");
+  if (!x) return others ? `<div class="sec"><h2>Decisões de ${CAL[st]}</h2>${others}</div>` : "";
+  const D = DIL[x.k], pr = m.prio || "eq", cups = compsOf(S, m.club).some(c => c.kind !== "league"), now_ = (m.mods || []).filter(q => q.n === se.n && st >= q.a && st < q.b).reduce((s, q) => s + q.v, 0);
+  const fx1 = v => (v > 0 ? "+" : "−") + String(Math.abs(Math.round(v * 10) / 10)).replace(".", ",");
+  return `<div class="sec"><h2>Decisões de ${CAL[st]}</h2><span class="muted small">Valem para o próximo mês que for simulado.</span>${now_ ? `<span class="pill ${now_ > 0 ? "ok" : "bad"}">Força no mês: ${fx1(now_)}</span>` : ""}${others}</div>
+  <div class="decs"><div class="dec ${x.st == null ? "open" : "done"}"><div class="dech"><span class="deci">${D.ic}</span><div><h3>${D.n}</h3><p>${x.pid && !P(x.pid) ? "" : esc(D.d(S, x))}</p></div></div>
+    ${x.st == null ? `<div class="deco">${D.ops.map((o, k) => { const c = o[3] ? dilCost(m, o[3]) : 0; return `<button data-a="dil" data-k="${k}" ${c > m.money ? "disabled" : ""}><b>${o[0]}${c ? ` <em>${money(c)}</em>` : ""}</b><span>${c > m.money ? "Falta dinheiro. " : ""}${o[1]}</span></button>`; }).join("")}</div><p class="small muted">Sem resposta até simular o mês, vale a última opção.</p>` : `<div class="decr"><b>${D.ops[x.st][0]}</b><span>${esc(x.res)}</span></div>`}</div>
+  ${cups ? `<div class="dec prio"><h3>Onde pôr as fichas?</h3><p>Vale até você mudar.</p><div class="deco">${Object.entries(PRIO).map(([k, v]) => `<button class="${pr === k ? "on" : ""}" data-a="prio" data-k="${k}" aria-pressed="${pr === k}"><b>${v[0]}</b><span>${v[1]}</span></button>`).join("")}</div></div>` : ""}</div>`;
 }
 function offersBox(only) {
   const se = season(), i = myIdx(); let os = only || (se.offers || []).filter(o => o.m === (se.step || 0) - 1 || !o.st);
@@ -4587,9 +4737,8 @@ async function shareImage(noCrest) {
   g.fillStyle = "#6f7f9e"; g.font = f(B, 24, 700); g.textAlign = "center"; g.fillText("Joga com a gente: pranchetafc-jogo.vercel.app", W2 / 2, H2 - 44);
   let blob = null; try { blob = await new Promise(r => cv.toBlob(r, "image/png")); } catch (e) { blob = null; }
   if (!blob) return noCrest ? toast("Não deu para gerar a imagem.") : shareImage(true);
-  const file = new File([blob], "prancheta-fc-resultado.png", { type: "image/png" });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Prancheta FC" }); return; } } catch (e) { }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "prancheta-fc-resultado.png"; document.body.appendChild(a); a.click(); a.remove(); toast("Imagem salva! Manda no grupo.");
+  const W1 = S.managers.slice().sort((a, b) => b.pts - a.pts)[0];
+  shShow(blob, "prancheta-fc-resultado.png", "Prancheta FC", `🏆 Prancheta FC: ${W1.name} (${W1.team}) ${S.phase === "final" ? "venceu" : "está na frente"} com ${W1.pts} pontos!\nBora jogar? ${location.origin}`);
 }
 function liveMatches() {
   const se = season(), st = se.step || 0, seen = new Set(), list = [];
@@ -5071,7 +5220,7 @@ function needsMe() {
   if (S.phase === "draw") return S.draft && S.draft.turn === i;
   if (S.phase === "market" && mk) { if (mk.blocked && mk.blocked[i] != null) return false; if (mk.stage === "pos") return mk.chooser === i; if (mk.stage === "sell") return mk.sellTurn === i; if (mk.stage === "cat") return mk.cats[i] === undefined; if (mk.stage === "pick") return mk.picks[i] == null && (mk.style !== "cat" || !!mk.cats[i]); if (mk.stage === "auction") return mk.auc && mk.auc.who.includes(i) && !mk.auc.out[i] && mk.auc.lead !== i; if (mk.stage === "bench") return !mk.benchDone[i]; if (mk.stage === "repick") return mk.rp && mk.rp.who.includes(i) && mk.rp.picks[i] === undefined; }
   if (S.phase === "window") return S.win && !S.win.done[i];
-  if (S.phase === "sim") { const se = season(); if ((se.offers || []).some(o => o.mi === i && !o.st)) return true; if ((se.pend || []).some(p => p.st === "ht" && (me().club === p.h || me().club === p.a) && !p.sty[me().club === p.h ? "h" : "a"])) return true; }
+  if (S.phase === "sim") { const se = season(); if ((se.offers || []).some(o => o.mi === i && !o.st)) return true; if ((se.dil || []).some(x => x.mi === i && x.st == null && x.m === (se.step || 0))) return true; if ((se.pend || []).some(p => p.st === "ht" && (me().club === p.h || me().club === p.a) && !p.sty[me().club === p.h ? "h" : "a"])) return true; }
   if (["budget", "mktend", "half", "end", "summary", "sim"].includes(S.phase)) return !S.ready[i];
   return false;
 }
@@ -5192,7 +5341,7 @@ const TIPS = {
   "market:pick": "Escolha um jogador em segredo. Se outro presidente escolher o mesmo, vira leilão. Selo verde = ajuda na sua missão.",
   "market:auction": "Leilão! Dê lances até alguém desistir. Quem perde pode ter uma segunda chance com as sobras.",
   mktend: "Mercado fechado: veja como ficou cada time e quais missões foram cumpridas.",
-  sim: "A temporada anda mês a mês. Revele os resultados das copas e assista aos clássicos ao vivo. Na Prancheta você muda formação, estilo, titulares e treino.",
+  sim: "A temporada anda mês a mês. Antes de simular, resolva o dilema do mês e escolha a prioridade: isso muda os resultados. Revele os resultados das copas e assista aos clássicos ao vivo. Na Prancheta você muda formação, estilo, titulares e treino.",
   half: "Metade da temporada: a tabela é revelada de baixo pra cima. Depois abre a janela de transferências.",
   window: "Janela: até 2 reforços, sem leilão. Quem clicar primeiro leva.",
   end: "Fim da temporada: campeões, prêmios individuais, seleção do campeonato e pontos de cada presidente.",
@@ -5764,17 +5913,18 @@ function awBox(list) {
 function endBar(o) {
   o = o || {}; const h = typeof isHost === "function" && isHost();
   let aw = ""; try { aw = typeof awardsData === "function" ? awBox(awardsData()) : ""; } catch (e) { }
-  return aw + `<div class="endbar2">${h ? `<button class="btn gold big" data-a="rematch">${typeof ico === "function" ? ico("setas") : ""} Revanche</button><button class="btn" data-a="again">${esc(o.again || "Mudar as configurações")}</button>` : `<button class="btn gold big" data-a="askrematch">Pedir revanche</button><span class="small muted">o anfitrião começa com um toque</span>`}<button class="btn" data-a="sharecard">${typeof ico === "function" ? ico("balao") : ""} Compartilhar o resultado</button></div>`;
+  return aw + `<div class="endbar2">${h ? `<button class="btn gold big" data-a="rematch">${typeof ico === "function" ? ico("setas") : ""} Revanche</button><button class="btn" data-a="again">${esc(o.again || "Mudar as configurações")}</button>` : `<button class="btn gold big" data-a="askrematch">Pedir revanche</button><span class="small muted">o anfitrião começa com um toque</span>`}</div>`;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest('[data-a="rematch"],[data-a="askrematch"],[data-a="sharecard"],[data-a="sharedl"],[data-a="sharego"],[data-a="shareclose"]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-a="rematch"],[data-a="askrematch"],[data-a="sharecard"],[data-a="sharedl"],[data-a="sharego"],[data-a="shareclose"],[data-a="sharecopy"]'); if (!b) return;
   const a = b.dataset.a; e.stopPropagation(); e.preventDefault();
   if (a === "rematch" && typeof act === "function") act({ t: "rematch" });
   if (a === "askrematch" && typeof act === "function") { act({ t: "chat", txt: "🔁 Bora revanche!" }); b.disabled = true; b.textContent = "Pedido enviado"; }
   if (a === "sharecard") shareCard();
+  if (a === "sharecopy" && SHOW.card) shCopy(b);
   if (a === "shareclose") { const m = document.querySelector(".sharem"); if (m) m.remove(); }
   if (a === "sharedl" && SHOW.card) { const l = document.createElement("a"); l.href = URL.createObjectURL(SHOW.card.blob); l.download = SHOW.card.name; document.body.appendChild(l); l.click(); l.remove(); }
-  if (a === "sharego" && SHOW.card) { const f = new File([SHOW.card.blob], SHOW.card.name, { type: "image/png" }); navigator.share({ files: [f], title: SHOW.card.title, text: SHOW.card.text }).catch(() => { }); }
+  if (a === "sharego" && SHOW.card) { const f = new File([SHOW.card.blob], SHOW.card.name, { type: "image/png" }); navigator.share({ files: [f], title: SHOW.card.title, text: SHOW.card.text }).then(() => { const m = document.querySelector(".sharem"); if (m) m.remove(); }).catch(() => { }); }
 }, true);
 function shSvgImg(svg) {
   return new Promise(res => {
@@ -5783,65 +5933,91 @@ function shSvgImg(svg) {
   });
 }
 function shCssv(n, d) { const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || d; }
+/* botão de destaque logo abaixo do campeão, em toda tela final */
+function shareTop() { return `<div class="shtop"><button class="btn big shwa" data-a="sharecard">${typeof ico === "function" ? ico("balao") : ""} Mandar o resultado no WhatsApp</button></div>`; }
+// imagem do resultado (1080 × 1350): campeão, classificação, um painel próprio de cada jogo (D.art), prêmios e o endereço para jogar
 async function shareCard() {
   let D; try { D = typeof shareData === "function" ? shareData() : null; } catch (e) { D = null; }
   if (!D) return;
-  const W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
-  const paper = shCssv("--paper", "#0c0d10"), panel = shCssv("--panel", "#14161c"), ink = shCssv("--ink", "#f4f1ea"), acc = shCssv("--acc", "#f7c948"), acc2 = shCssv("--acc2", "#3fa9f5");
-  const disp = shCssv("--display", "Anton, sans-serif"), body = shCssv("--body", "Archivo, sans-serif");
+  const W = 1080, H = 1350, X = 70, IW = W - X * 2, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+  const paper = shCssv("--paper", "#0c0d10"), ink = shCssv("--ink", "#f4f1ea"), acc = D.acc || shCssv("--acc", "#f7c948"), acc2 = shCssv("--acc2", "#3fa9f5"), onAcc = D.acc ? "#fff" : shCssv("--on-acc", "#111");
+  const disp = shCssv("--display", "Anton, sans-serif"), body = shCssv("--body", "Archivo, sans-serif"), light = document.documentElement.classList.contains("light");
   try { await Promise.all([document.fonts.load(`90px ${disp}`), document.fonts.load(`700 30px ${body}`)]); } catch (e) { }
-  const light = document.documentElement.classList.contains("light");
+  const T = { ink, acc, acc2, disp, body, light, onAcc, soft: light ? "rgba(0,0,0,.09)" : "rgba(255,255,255,.1)", box: light ? "rgba(255,255,255,.78)" : "rgba(0,0,0,.38)" };
+  const tx = (t, x, y, font, col, al, a) => { c.font = font; c.fillStyle = col || ink; c.textAlign = al || "left"; c.globalAlpha = a == null ? 1 : a; c.fillText(t, x, y); c.globalAlpha = 1; };
+  const panel = (x, y, w, h, t) => { c.fillStyle = T.box; shRR(c, x, y, w, h, 24); c.fill(); if (t) { c.font = `800 21px ${body}`; tx(shClip(c, t.toUpperCase(), w - 56), x + 28, y + 40, `800 21px ${body}`, light ? ink : acc); } };
   // fundo: cor do tema, dois focos de luz, listras e granulado
   c.fillStyle = paper; c.fillRect(0, 0, W, H);
-  const g1 = c.createRadialGradient(140, 120, 0, 140, 120, 760); g1.addColorStop(0, shAl(c, acc, .33)); g1.addColorStop(1, "transparent"); c.fillStyle = g1; c.fillRect(0, 0, W, H);
-  const g2 = c.createRadialGradient(W - 80, H - 200, 0, W - 80, H - 200, 700); g2.addColorStop(0, shAl(c, acc2, .27)); g2.addColorStop(1, "transparent"); c.fillStyle = g2; c.fillRect(0, 0, W, H);
-  c.save(); c.globalAlpha = light ? .05 : .04; c.fillStyle = ink; for (let x = -H; x < W; x += 46) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x + 22 + H, H); c.lineTo(x + H, H); c.fill(); } c.restore();
-  c.save(); for (let i = 0; i < 9000; i++) { c.globalAlpha = Math.random() * .06; c.fillStyle = Math.random() < .5 ? "#000" : "#fff"; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.restore();
-  // moldura
-  c.strokeStyle = acc; c.lineWidth = 6; c.globalAlpha = .9; shRR(c, 30, 30, W - 60, H - 60, 34); c.stroke(); c.globalAlpha = 1;
-  // logo
-  const logo = await shSvgImg(D.logo); if (logo) { const lw = 430, lh = lw * (logo.height / logo.width || .48); c.drawImage(logo, (W - lw) / 2, 58, lw, lh); }
-  // faixa
-  let y = 300; c.font = `800 24px ${body}`; c.textAlign = "center"; const band = `RESULTADO FINAL  ·  ${new Date().toLocaleDateString("pt-BR")}${D.mode ? "  ·  " + D.mode.toUpperCase() : ""}`; const bw = c.measureText(band).width + 60;
-  c.fillStyle = acc; shRR(c, (W - bw) / 2, y - 34, bw, 50, 25); c.fill(); c.fillStyle = shCssv("--on-acc", "#111"); c.fillText(band, W / 2, y);
-  // troféu com a camisa do campeão
-  y = 360; shTrophy(c, W / 2, y, 1.65); const av = await shSvgImg(D.winner && D.winner.av);
-  c.save(); c.beginPath(); c.arc(W / 2, y + 92, 58, 0, Math.PI * 2); c.fillStyle = "#fffbea"; c.fill(); c.lineWidth = 6; c.strokeStyle = "#c8901a"; c.stroke(); c.clip(); if (av) c.drawImage(av, W / 2 - 50, y + 42, 100, 100); c.restore();
-  // nome do campeão
-  y = 700; c.fillStyle = ink; c.font = `400 ${shFit(c, D.winner.name.toUpperCase(), disp, 120, W - 160)}px ${disp}`; c.fillText(D.winner.name.toUpperCase(), W / 2, y);
-  c.font = `600 30px ${body}`; c.globalAlpha = .85; shWrap(c, D.reason || "", W / 2, y + 56, W - 200, 38, 2); c.globalAlpha = 1;
-  // classificação
-  y = 820; const rows = (D.rows || []).slice(0, 6), mx = Math.max(1, ...rows.map(r => +r.v || 0));
-  c.fillStyle = light ? "rgba(255,255,255,.75)" : "rgba(0,0,0,.35)"; shRR(c, 80, y, W - 160, 70 + rows.length * 66, 26); c.fill();
-  c.textAlign = "left"; c.font = `800 22px ${body}`; c.fillStyle = acc; c.fillText((D.unit ? "CLASSIFICAÇÃO · " + D.unit : "CLASSIFICAÇÃO").toUpperCase(), 116, y + 46);
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i], ry = y + 74 + i * 66;
-    c.font = `400 40px ${disp}`; c.fillStyle = i === 0 ? acc : ink; c.textAlign = "center"; c.fillText(String(i + 1), 132, ry + 38); c.textAlign = "left";
-    const im = await shSvgImg(r.av); if (im) c.drawImage(im, 166, ry, 50, 50);
-    c.font = `700 30px ${body}`; c.fillStyle = ink; c.fillText(shClip(c, r.name, 330), 232, ry + 36);
-    const bx = 580, bw2 = 250, frac = Math.max(.04, (+r.v || 0) / mx); c.fillStyle = light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)"; shRR(c, bx, ry + 14, bw2, 22, 11); c.fill(); c.fillStyle = r.color || acc; shRR(c, bx, ry + 14, bw2 * frac, 22, 11); c.fill();
-    c.font = `400 34px ${disp}`; c.fillStyle = ink; c.textAlign = "right"; c.fillText(r.label != null ? String(r.label) : String(r.v), W - 116, ry + 38); c.textAlign = "left";
+  const g1 = c.createRadialGradient(140, 120, 0, 140, 120, 820); g1.addColorStop(0, shAl(c, acc, .36)); g1.addColorStop(1, shAl(c, acc, 0)); c.fillStyle = g1; c.fillRect(0, 0, W, H);
+  const g2 = c.createRadialGradient(W - 80, H - 200, 0, W - 80, H - 200, 760); g2.addColorStop(0, shAl(c, acc2, .28)); g2.addColorStop(1, shAl(c, acc2, 0)); c.fillStyle = g2; c.fillRect(0, 0, W, H);
+  c.save(); c.globalAlpha = .045; c.fillStyle = ink; for (let x = -H; x < W; x += 46) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 22, 0); c.lineTo(x + 22 + H, H); c.lineTo(x + H, H); c.fill(); } c.restore();
+  c.save(); for (let i = 0; i < 6000; i++) { c.globalAlpha = Math.random() * .06; c.fillStyle = Math.random() < .5 ? "#000" : "#fff"; c.fillRect(Math.random() * W, Math.random() * H, 2, 2); } c.restore();
+  c.strokeStyle = acc; c.lineWidth = 6; shRR(c, 26, 26, W - 52, H - 52, 34); c.stroke();
+  // topo: logo e data
+  const logo = await shSvgImg(D.logo); if (logo) { const r = logo.height / logo.width || .48, lw = Math.min(360, 170 / r); c.drawImage(logo, X, 52, lw, lw * r); }
+  tx(new Date().toLocaleDateString("pt-BR"), W - X, 112, `800 28px ${body}`, ink, "right"); if (D.mode) { c.font = `700 24px ${body}`; tx(shClip(c, D.mode, 420), W - X, 148, `700 24px ${body}`, ink, "right", .75); }
+  // campeão
+  const av = await shSvgImg(D.winner.av), hy = 246;
+  if (D.trophy !== 0) shTrophy(c, X + 104, hy, 1.62);
+  c.save(); c.beginPath(); c.arc(X + 104, hy + 92, 60, 0, Math.PI * 2); c.fillStyle = "#fffbea"; c.shadowColor = "rgba(0,0,0,.35)"; c.shadowBlur = 18; c.fill(); c.shadowBlur = 0; c.lineWidth = 6; c.strokeStyle = D.trophy === 0 ? acc : "#c8901a"; c.stroke(); c.clip(); if (av) c.drawImage(av, X + 52, hy + 40, 104, 104); c.restore();
+  const nx = X + 244, nw = W - X - nx, kick = (D.kick || "Campeão").toUpperCase(); c.font = `800 24px ${body}`; const kw = c.measureText(kick).width + 36;
+  c.fillStyle = acc; shRR(c, nx, hy + 4, kw, 42, 21); c.fill(); tx(kick, nx + 18, hy + 34, `800 24px ${body}`, onAcc);
+  const nm = D.winner.name.toUpperCase(), ns = shFit(c, nm, disp, 104, nw); c.font = `400 ${ns}px ${disp}`; tx(shClip(c, nm, nw), nx, hy + 152, `400 ${ns}px ${disp}`, ink);
+  c.font = `600 28px ${body}`; c.fillStyle = ink; c.textAlign = "left"; c.globalAlpha = .88; shWrap(c, D.reason || "", nx, hy + 200, nw, 36, 2); c.globalAlpha = 1;
+  // classificação: linhas com barra até 6 pessoas; duas colunas quando a sala é grande
+  const all = D.rows || [], big = all.length > 6 || D.two, y = 508, foot = H - 122;
+  const cols = big ? 2 : 1, per = Math.ceil(all.length / cols), roomy = all.length <= 4 && !big, rh = big ? Math.min(56, Math.floor(400 / per)) : roomy ? 66 : all.length > 5 ? 50 : 56, ph = 62 + per * rh + 12;
+  panel(X, y, IW, ph, D.unit ? D.head || "Classificação · " + D.unit : "Classificação");
+  const mx = Math.max(1, ...all.map(r => +r.v || 0));
+  for (let i = 0; i < all.length; i++) {
+    const r = all[i], col = Math.floor(i / per), cw = IW / cols, x0 = X + col * cw, ry = y + 58 + (i % per) * rh, cy = ry + rh / 2, isz = Math.min(rh - 8, 50), x1 = x0 + cw - 28;
+    if (!D.nopos) tx(String(i + 1), x0 + 46, cy + 12, `400 ${big ? 28 : 36}px ${disp}`, i === 0 ? (light ? ink : acc) : ink, "center");
+    const ax = x0 + (D.nopos ? 26 : 72), im = await shSvgImg(r.av); if (im) c.drawImage(im, ax, cy - isz / 2, isz, isz);
+    const lb = r.label != null ? String(r.label) : String(r.v), lf = `400 ${big ? 24 : 32}px ${disp}`; c.font = lf; const lw = c.measureText(lb).width;
+    if (big) { c.fillStyle = shAl(c, r.color || acc, .24); shRR(c, x1 - lw - 20, cy - 19, lw + 32, 38, 19); c.fill(); tx(lb, x1 - 4, cy + 9, lf, ink, "right"); }
+    else tx(lb, x1, cy + 12, lf, ink, "right");
+    const nmx = ax + isz + 14, bw = big ? 0 : 240, bx = x1 - Math.max(lw, 120) - 24 - bw; c.font = `700 ${big ? 24 : 29}px ${body}`;
+    tx(shClip(c, r.name, (big ? x1 - lw - 30 : bx - 16) - nmx), nmx, cy + 10, `700 ${big ? 24 : 29}px ${body}`, ink);
+    if (!big) { c.fillStyle = T.soft; shRR(c, bx, cy - 10, bw, 20, 10); c.fill(); c.fillStyle = r.color || acc; shRR(c, bx, cy - 10, Math.max(20, bw * Math.max(0, +r.v || 0) / mx), 20, 10); c.fill(); }
   }
-  // gráfico da partida, ocupando o espaço que sobra
-  const top = y + 70 + rows.length * 66 + 28, bot = H - 120, tl = D.tl;
-  if (tl && tl.length > 1 && bot - top > 170 && typeof S !== "undefined" && S) {
-    c.fillStyle = light ? "rgba(255,255,255,.75)" : "rgba(0,0,0,.35)"; shRR(c, 80, top, W - 160, bot - top, 26); c.fill();
-    c.textAlign = "left"; c.font = `800 22px ${body}`; c.fillStyle = acc; c.fillText("COMO FOI A PARTIDA", 116, top + 44);
-    const L = 120, R = W - 120, T = top + 70, B = bot - 36, n = tl.length; let m2 = 1; tl.forEach(r => Object.values(r).forEach(v => m2 = Math.max(m2, v || 0)));
-    c.strokeStyle = light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.08)"; c.lineWidth = 2; for (let k = 0; k <= 3; k++) { const yy = T + (B - T) * k / 3; c.beginPath(); c.moveTo(L, yy); c.lineTo(R, yy); c.stroke(); }
-    S.players.forEach(p => { if (!tl.some(r => r[p.pid] != null)) return; c.strokeStyle = p.color; c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); tl.forEach((r, i) => { const xx = L + (R - L) * i / (n - 1), yy = B - (B - T) * (r[p.pid] || 0) / m2; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); }); c.stroke(); const lx = R, ly = B - (B - T) * (tl[n - 1][p.pid] || 0) / m2; c.fillStyle = p.color; c.beginPath(); c.arc(lx, ly, 9, 0, Math.PI * 2); c.fill(); });
-    c.font = `600 20px ${body}`; c.fillStyle = ink; c.globalAlpha = .6; c.textAlign = "center"; c.fillText(`${n} rodadas`, W / 2, bot - 8); c.globalAlpha = 1;
+  // painel do jogo à esquerda, prêmios à direita
+  const top = y + ph + 20, h = foot - top; let aw = (D.awards || []).slice(0, Math.max(1, Math.floor((h - 56) / 84)));
+  const tl = D.tl && D.tl.length > 1 && D.tl.some(r => Object.values(r).some(v => v > 0)) ? D.tl : null, art = D.art || (tl ? { t: "Como foi a partida", draw: (c, b, T) => shLine(c, b, T, tl) } : null);
+  if (h > 150) {
+    const aW = art && aw.length ? 390 : IW, gW = aw.length ? IW - aW - 20 : IW;
+    if (art) { panel(X, top, gW, h, art.t); c.save(); try { await art.draw(c, { x: X + 28, y: top + 60, w: gW - 56, h: h - 84 }, T); } catch (e) { console.warn("painel da imagem", e); } c.restore(); c.globalAlpha = 1; }
+    if (aw.length) {
+      const ax = X + IW - aW; panel(ax, top, aW, h, "Prêmios da partida"); const sh = Math.min(104, (h - 64) / aw.length);
+      aw.forEach((a, i) => { const ay = top + 58 + i * sh + (sh - 76) / 2; tx(a.ic, ax + 28, ay + 48, `42px ${body}`, ink); c.font = `800 18px ${body}`; tx(shClip(c, a.t.toUpperCase(), aW - 118), ax + 92, ay + 18, `800 18px ${body}`, ink, "left", .72); c.font = `400 30px ${disp}`; tx(shClip(c, a.who, aW - 118), ax + 92, ay + 49, `400 30px ${disp}`, ink); let ws = 18; do { c.font = `600 ${ws}px ${body}`; } while (c.measureText(a.why || "").width > aW - 118 && ws-- > 15); ws = Math.max(15, ws); c.font = `600 ${ws}px ${body}`; tx(shClip(c, a.why || "", aW - 118), ax + 92, ay + 73, `600 ${ws}px ${body}`, ink, "left", .8); });
+    }
   }
-  // rodapé
-  c.textAlign = "center"; c.font = `700 26px ${body}`; c.fillStyle = ink; c.globalAlpha = .75; c.fillText("Jogue com os amigos: " + location.host, W / 2, H - 70); c.globalAlpha = 1;
-  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) return;
-  const name = (D.file || "resultado") + ".png", url = URL.createObjectURL(blob);
-  SHOW.card = { blob, name, title: D.title || "Resultado", text: `${D.winner.name} venceu! ${D.reason || ""}`.trim() };
-  const canShare = navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: "image/png" })] });
+  // rodapé: convite com o endereço do jogo
+  c.fillStyle = acc; shRR(c, X, H - 104, IW, 58, 29); c.fill(); c.font = `800 27px ${body}`; tx(shClip(c, "Bora jogar? " + location.host, IW - 60), W / 2, H - 66, `800 27px ${body}`, onAcc, "center");
+  let blob = null; try { blob = await new Promise(r => cv.toBlob(r, "image/png")); } catch (e) { } if (!blob) { if (typeof toast === "function") toast("Não deu para gerar a imagem."); return; }
+  shShow(blob, (D.file || "resultado") + ".png", D.title || "Resultado", `🏆 ${D.title}: ${D.line || D.winner.name + " venceu!"}\nBora jogar? ${location.origin}`);
+}
+// mostra a imagem pronta. No celular abre a lista de apps (WhatsApp); no computador copia para colar na conversa
+function shShow(blob, name, title, text) {
+  SHOW.card = { blob, name, title, text }; const url = URL.createObjectURL(blob), mob = matchMedia("(pointer:coarse)").matches;
+  let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [new File([blob], name, { type: "image/png" })] })); } catch (e) { }
+  const cp = !mob && !!(navigator.clipboard && window.ClipboardItem), go = can && (mob || !cp);
   const old = document.querySelector(".sharem"); if (old) old.remove();
-  const m = document.createElement("div"); m.className = "sharem"; m.innerHTML = `<div class="sharebox"><img src="${url}" alt="Resultado"><div class="row">${canShare ? `<button class="btn gold big" data-a="sharego">Compartilhar</button>` : ""}<button class="btn ${canShare ? "" : "gold big"}" data-a="sharedl">Baixar a imagem</button><button class="btn ghost" data-a="shareclose">Fechar</button></div></div>`;
+  const m = document.createElement("div"); m.className = "sharem"; m.innerHTML = `<div class="sharebox"><img src="${url}" alt="Imagem do resultado"><div class="row">${go ? `<button class="btn big shwa" data-a="sharego">Mandar no WhatsApp</button>` : cp ? `<button class="btn big shwa" data-a="sharecopy">Copiar a imagem</button>` : ""}<button class="btn ${go || cp ? "" : "big shwa"}" data-a="sharedl">Baixar</button><button class="btn ghost" data-a="shareclose">Fechar</button></div><p class="shhint" role="status">${go ? "Escolha o WhatsApp na lista e depois o grupo." : cp ? "Depois é só colar na conversa do WhatsApp com Ctrl+V." : "Baixe a imagem e mande no grupo."}</p></div>`;
   m.addEventListener("click", ev => { if (ev.target === m) m.remove(); }); document.body.appendChild(m);
 }
+async function shCopy(b) {
+  const h = document.querySelector(".sharem .shhint");
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": SHOW.card.blob })]); b.textContent = "Copiada!"; if (h) h.textContent = "Agora abra o WhatsApp e cole na conversa com Ctrl+V."; }
+  catch (e) { if (h) h.textContent = "O navegador não deixou copiar. Use o botão Baixar."; }
+}
+// gráfico de linhas da partida
+function shLine(c, b, T, tl) {
+  const n = tl.length, R = b.x + b.w - 12, B = b.y + b.h - 10; let m = 1; tl.forEach(r => Object.values(r).forEach(v => m = Math.max(m, v || 0)));
+  c.strokeStyle = T.soft; c.lineWidth = 2; for (let k = 0; k <= 3; k++) { const y = b.y + (B - b.y) * k / 3; c.beginPath(); c.moveTo(b.x, y); c.lineTo(R, y); c.stroke(); }
+  const Y = v => B - (B - b.y) * Math.max(0, v || 0) / m;
+  S.players.forEach(p => { if (!tl.some(r => r[p.pid] != null)) return; c.strokeStyle = c.fillStyle = p.color; c.lineWidth = 6; c.lineJoin = c.lineCap = "round"; c.beginPath(); tl.forEach((r, i) => { const x = b.x + (R - b.x) * i / (n - 1); i ? c.lineTo(x, Y(r[p.pid])) : c.moveTo(x, Y(r[p.pid])); }); c.stroke(); c.beginPath(); c.arc(R, Y(tl[n - 1][p.pid]), 10, 0, Math.PI * 2); c.fill(); });
+}
+function shAwards() { try { return (typeof awardsData === "function" ? awardsData() : []).map(a => ({ ic: a.ic, t: a.t, why: a.why, who: (S.players.find(p => p.pid === a.pid) || {}).name })).filter(a => a.who); } catch (e) { return []; } }
 function shAl(c, col, a) { c.fillStyle = "#000"; c.fillStyle = col; const v = c.fillStyle; if (v[0] === "#") { const n = parseInt(v.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; } return v.replace(/rgba?\(([^)]*?)(,\s*[\d.]+)?\)/, (m, x) => `rgba(${x.split(",").slice(0, 3).join(",")},${a})`); }
 function shRR(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function shFit(c, t, f, max, w) { let s = max; c.font = `400 ${s}px ${f}`; while (s > 40 && c.measureText(t).width > w) { s -= 4; c.font = `400 ${s}px ${f}`; } return s; }
@@ -5865,7 +6041,12 @@ function shTrophy(c, x, y, s) {
 
 /* ==== TUTO START ==== */
 const TUTO_CFG = {"key": "tuto1_pfc", "name": "Prancheta FC", "anchor": "[data-a=\"rules\"][data-k=\"how\"]", "small": ".ghost.sm", "steps": [{"i": "📋", "t": "Modo carreira com os amigos", "d": "Cada amigo pega um clube e tenta montar o melhor time. Cada um joga no <b>próprio celular</b>."}, {"i": "💸", "t": "Mercado e leilão", "d": "Contrate, venda e dispute jogadores no leilão ao vivo. Fique de olho no <b>orçamento</b>."}, {"i": "🧠", "t": "Tática e cartas", "d": "Antes do jogo escolha formação, estilo e as cartas da rodada. Estilo certo vence o estilo do rival."}, {"i": "🏟️", "t": "Temporada ao vivo", "d": "Os jogos passam ao vivo, com intervalo para mudar o estilo. A tabela anda junto."}, {"i": "🧩", "t": "Ou jogue o Draft", "d": "No modo <b>Draft</b>, cada um escolhe jogadores e técnico em rodadas de ida e volta, e depois tem campeonato e mata-mata."}]};
-/* ==== TUTORIAL RÁPIDO (aparece na primeira visita; botão "Tutorial" para ver de novo) ==== */
+// dicas da primeira partida: aparece a primeira que ainda não foi vista e cuja condição vale agora
+// a Prancheta já tem dicas por fase (TIPS); aqui só entra a do modo Draft
+const TUTO_TIPS = [
+  { k: "dm", w: S => S.phase === "dmdraft", t: "Draft: não deixe goleiro e técnico para o fim, eles acabam rápido." }
+];
+/* ==== TUTORIAL RÁPIDO (abre pelo botão "Tutorial") ==== */
 (function () {
   const C = TUTO_CFG; let i = 0, el = null;
   const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -5889,15 +6070,26 @@ const TUTO_CFG = {"key": "tuto1_pfc", "name": "Prancheta FC", "anchor": "[data-a
   document.addEventListener("click", ev => {
     const t = ev.target.closest && ev.target.closest("[data-tu]");
     if (t) { ev.preventDefault(); ev.stopPropagation(); const a = t.dataset.tu;
-      if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
+      if (a === "tipok" || a === "tipoff") { if (a === "tipoff") LS.set(C.key + "_fim", "1"); else done(cur); cur = null; const b = t.closest(".tipbar"); if (b) b.remove(); return; } if (a === "open") return open(); if (a === "close") return close(); if (a === "next") i = Math.min(C.steps.length - 1, i + 1); if (a === "prev") i = Math.max(0, i - 1); if (a === "go") i = +t.dataset.k; return draw(); }
     if (el && el.style.display !== "none" && ev.target === el) close();
   }, true);
   document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
   // botão "Tutorial" ao lado do botão de regras
   const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
   new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
-  const home = () => { try { return typeof S === "undefined" || !S || S.phase === "lobby"; } catch (e) { return true; } };
-  window.addEventListener("load", () => { mark(); setTimeout(() => { if (!LS.get(C.key) && home() && !/[?&]embed/.test(location.search)) open(); }, 900); });
+  window.addEventListener("load", mark); // o tutorial só abre pelo botão; quem está começando recebe dicas durante a primeira partida
+  if (LS.get(C.key) && !LS.get(C.key + "_v2")) LS.set(C.key + "_fim", "1"); // já conhecia o jogo antes das dicas existirem
+  LS.set(C.key + "_v2", "1");
+  let cur = null, curAt = 0; const seen = () => { try { return JSON.parse(LS.get(C.key + "_d") || "[]"); } catch (e) { return []; } }, done = k => { const s = seen(); if (k && !s.includes(k)) LS.set(C.key + "_d", JSON.stringify(s.concat(k))); };
+  window.tipBar = () => {
+    if (LS.get(C.key + "_fim") || typeof S === "undefined" || !S || /[?&]embed/.test(location.search)) return "";
+    if (/^(final|done|dmend)$/.test(S.phase)) { if (seen().length) LS.set(C.key + "_fim", "1"); return ""; } // acabou a primeira partida
+    const sn = seen(), t = TUTO_TIPS.find(x => { try { return !sn.includes(x.k) && x.w(S, MYPID); } catch (e) { return false; } });
+    if (cur && (!t || t.k !== cur) && Date.now() - curAt > 4000) done(cur);
+    if (!t) { cur = null; return ""; }
+    if (t.k !== cur) { cur = t.k; curAt = Date.now(); }
+    return `<aside class="tipbar" aria-label="Dica da primeira partida"><span class="tipi">💡</span><p>${t.t}</p><button data-tu="tipok" type="button">Entendi</button><button data-tu="tipoff" type="button" class="off">Sem dicas</button></aside>`;
+  };
 })();
 /* ==== TUTO END ==== */
 /* EMO START · troca emojis por ícones desenhados (mesmo traço dos ícones do jogo); bandeiras viram imagem */
@@ -5915,7 +6107,7 @@ const TUTO_CFG = {"key": "tuto1_pfc", "name": "Prancheta FC", "anchor": "[data-a
     return w;
   }
   function fix(root) {
-    if (!root || root.nodeType !== 1 && root.nodeType !== 3) return;
+    if (!root || root.nodeType !== 1 && root.nodeType !== 3 || root.nodeType === 3 && !root.parentNode) return;
     const tw = document.createTreeWalker(root.nodeType === 3 ? root.parentNode : root, NodeFilter.SHOW_TEXT, { acceptNode: n => { RE.lastIndex = 0; if (!RE.test(n.nodeValue)) return NodeFilter.FILTER_REJECT; const el = n.parentElement; return !el || el.closest(SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
     const list = []; while (tw.nextNode()) list.push(tw.currentNode);
     for (const n of list) {
