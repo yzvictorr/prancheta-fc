@@ -135,12 +135,12 @@ export class Room {
     this.last[pid] = t;
     if (m.t === "hb") return;
     if (m.t === "bye") { this.bye[pid] = true; this.awayChk = 0; return; }
-    if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: this.S }); return; }
+    if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: pubS(this.S) }); return; }
     if (m.t === "in") this.intents(pid, Array.isArray(m.q) ? m.q : [m]);
   }
-  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: this.S }); ws.ok = true; }
+  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: pubS(this.S) }); ws.ok = true; }
   sendS(t) {
-    const S = this.S; this.dirty = false; this.lastS = t; S.now = t;
+    this.dirty = false; this.lastS = t; this.S.now = t; const S = pubS(this.S);
     const base = this.prevRev, df = mkDiff(this.prevS, S); this.prevS = df.next; this.prevRev = S.rev;
     if (base == null) this.all({ t: "S", S }); else this.all({ t: "Sd", base, rev: S.rev, d: df.d, del: df.del });
   }

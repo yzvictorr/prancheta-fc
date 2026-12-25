@@ -794,12 +794,12 @@ function finScale(S) { const B = S.B0 || 300; return clamp(B / 300, 0.1, 3); }
 /* ================= ESTADO DO JOGO ================= */
 const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff", "#e056fd", "#1e6bd6", "#ff6b6b", "#00e5ff", "#c6a15b", "#7ee787", "#ff9ecb", "#8d6e63"];
 const MAX_MGR = 20;
-const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, win: 90, bench: 40, ready: 120 };
+const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, win: 90, last: 50, lastres: 30, bench: 40, ready: 120 };
 function newGame(code, pid, name, mode) {
   const S = {
     code, uid: code + ":" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rev: 0, rs: (Math.random() * 2 ** 31) | 0,
     phase: "lobby", hostPid: pid, owner: pid, net: mode || "online",
-    settings: { mode: "career", seasons: 3, pick: "choose", league: "", timer: 1, window: true, universal: true, budget: "club", year0: 2026 },
+    settings: { mode: "career", seasons: 3, pick: "choose", league: "", timer: 1, window: true, lastday: true, universal: true, budget: "club", year0: 2026 },
     managers: [], log: [], chat: [], w: { rev: 0, mv: {}, n: 0, seed: (Math.random() * 2 ** 31) | 0 }, hist: [], ready: {}
   };
   addManager(S, pid, name);
@@ -1358,8 +1358,67 @@ function winBuy(S, mi, pid, sell, now) {
   if (w.buys[mi].length >= w.max) w.done[mi] = true;
   checkWinDone(S, now); return true;
 }
-function winDone(S, mi, now) { const w = S.win; if (!w || w.done[mi]) return false; w.done[mi] = true; checkWinDone(S, now); return true; }
-function checkWinDone(S, now) { const w = S.win; if (S.managers.every((m, i) => w.done[i])) { S.deadline = null; toSecondHalf(S, now); } }
+function winDone(S, mi, now) { const w = S.win; if (w && w.ld) return lastOk(S, mi, now); if (!w || w.done[mi]) return false; w.done[mi] = true; checkWinDone(S, now); return true; }
+function checkWinDone(S, now) { const w = S.win; if (S.managers.every((m, i) => w.done[i])) { S.deadline = null; startLast(S, now); } }
+
+/* ---------- último dia da janela ----------
+   Três jogadores aparecem e todo mundo dá lances fechados ao mesmo tempo. Maior lance leva e paga o que ofereceu;
+   empate: leva quem tem menos dinheiro em caixa. Quem está sem janela (roleta do azar) só assiste. */
+function startLast(S, now) {
+  const w = S.win, inn = S.managers.filter(m => !m.noWin), cash = inn.map(m => m.money).sort((a, b) => b - a), cap = cash[1] != null ? cash[1] : cash[0];
+  if (S.settings.lastday === false || !(cap >= 1)) return toSecondHalf(S, now);
+  const avoid = w.pool.map(o => o.pid), pool = [];
+  shuffle(S, MARKET_POS.filter(p => p !== "ZAG2")).forEach(pos => {
+    if (pool.length >= 3) return;
+    const ref = posRef(S, pos), min = p => r05(Math.max(0.5, p.v * 0.6)), all = candidates(S, pos, avoid).filter(p => min(p) <= cap * 0.7);
+    const good = all.filter(p => p.o > ref.max), L = (good.length ? good : all.filter(p => p.o > ref.med)).sort((a, b) => b.o - a.o).slice(0, 8);
+    if (!L.length) return; const p = pick(S, L); pool.push({ pid: p.id, pos, tier: "ultimo", price: r05(Math.max(0.5, p.v)), min: min(p) });
+  });
+  if (!pool.length) return toSecondHalf(S, now);
+  w.ld = { pool, bids: {}, ok: {}, res: null, n: S.season.n }; S.managers.forEach((m, i) => { if (m.noWin) w.ld.bids[i] = {}; });
+  S.deadline = w.deadline = dl(S, "last", now);
+  addLog(S, "Último dia da janela! Três jogadores e lances fechados: o maior leva.", "big");
+}
+function lastBid(S, mi, bids, now) {
+  const w = S.win, ld = w && w.ld, m = S.managers[mi]; if (!ld || ld.res || !m || ld.bids[mi]) return false;
+  const b = {}; let sum = 0;
+  for (const o of ld.pool) { const v = r05(+((bids || {})[o.pid]) || 0); if (v <= 0) continue; if (v < o.min) return false; b[o.pid] = v; sum += v; }
+  if (sum > m.money) return false; // a soma dos lances tem que caber no caixa
+  ld.bids[mi] = b; if (S.managers.every((x, i) => ld.bids[i])) lastResolve(S, now); return true;
+}
+function lastResolve(S, now) {
+  const w = S.win, ld = w.ld, cash = S.managers.map(m => m.money);
+  ld.res = ld.pool.map(o => {
+    const rows = shuffle(S, S.managers.map((m, i) => i)).filter(i => (ld.bids[i] || {})[o.pid]).map(i => [i, ld.bids[i][o.pid]]).sort((a, b) => b[1] - a[1] || cash[a[0]] - cash[b[0]]);
+    const p = pl(S, o.pid); if (!rows.length) { addLog(S, `Último dia: ninguém quis ${p.n}.`); return { pid: o.pid, rows, win: null, from: p.c }; }
+    const [mi, v] = rows[0], m = S.managers[mi], from = p.c;
+    m.money = r05(m.money - v); w.buys[mi].push({ pid: o.pid, price: v, slot: o.pos, pos: p.pos, nat: p.nat, age: p.age, o: p.o, from, r: 99 }); moveTo(S, o.pid, m.club);
+    addLog(S, `Último dia: ${m.team} levou ${p.n} (${p.o}) por ${fmtM(v)}.`, "buy"); return { pid: o.pid, rows, win: mi, from };
+  });
+  S.deadline = w.deadline = dl(S, "lastres", now);
+}
+function lastOk(S, mi, now) {
+  const ld = S.win.ld; if (!ld.res || ld.ok[mi]) return false; ld.ok[mi] = 1;
+  if (S.managers.every((m, i) => ld.ok[i] || isBot(S, i))) { S.deadline = null; toSecondHalf(S, now); } return true;
+}
+function botLast(S, mi, now) {
+  const m = S.managers[mi], b = {}; let left = m.money * 0.8;
+  shuffle(S, S.win.ld.pool).forEach(o => { const st = starterAt(S, mi, o.pos), g = pl(S, o.pid).o - (st ? pl(S, st).o : 50); if (g < 1 || o.min > left || rng(S) < 0.25) return; const v = r05(Math.min(left, o.min * (1 + rng(S) * Math.min(1, g / 8)))); b[o.pid] = Math.max(o.min, v); left -= b[o.pid]; });
+  if (!lastBid(S, mi, b, now)) lastBid(S, mi, {}, now);
+}
+function lastTick(S, now) {
+  const w = S.win, ld = w.ld, late = (w.deadline && now >= w.deadline) || (S.deadline && now >= S.deadline); let ch = false;
+  if (ld.res) { if (late) { S.deadline = null; toSecondHalf(S, now); return true; } return false; }
+  ld.botAt = ld.botAt || {};
+  S.managers.forEach((m, i) => { if (ld.res || ld.bids[i]) return; if (late) { lastBid(S, i, {}, now); ch = true; return; } if (!isBot(S, i)) return; if (!ld.botAt[i]) ld.botAt[i] = now + 2000 + rng(S) * 5000; else if (now >= ld.botAt[i]) { botLast(S, i, now); ch = true; } });
+  return ch;
+}
+// o que vai para os aparelhos: enquanto os lances estão abertos, só dá para saber quem já mandou
+function pubS(S) {
+  const ld = S.phase === "window" && S.win && S.win.ld; if (!ld || ld.res) return S;
+  const bids = {}; Object.keys(ld.bids).forEach(i => { bids[i] = 1; });
+  return Object.assign({}, S, { win: Object.assign({}, S.win, { ld: Object.assign({}, ld, { bids }) }) });
+}
 
 /* ================= FLUXO DA TEMPORADA ================= */
 function toFirstHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.season.step = S.season.step || 0; addLog(S, "Começa a temporada! Simule mês a mês pelo calendário.", "big"); makeDils(S); }
@@ -1508,6 +1567,7 @@ function applyAction(S, a, mi, adm, now) {
       if (v.league != null) st.league = W.L[v.league] ? v.league : "";
       if (v.timer != null) st.timer = clamp(+v.timer | 0, 0, 3);
       if (v.window != null) st.window = !!v.window;
+      if (v.lastday != null) st.lastday = !!v.lastday;
       if (v.universal != null) st.universal = !!v.universal;
       if (v.budget) st.budget = v.budget === "equal" ? "equal" : "club";
       if (v.fast != null) st.fast = !!v.fast;
@@ -1553,6 +1613,7 @@ function applyAction(S, a, mi, adm, now) {
     case "repick": { if (S.phase !== "market") return false; return mkRepick(S, mi, a.pid == null ? null : +a.pid, now); }
     case "card": return mkCard(S, mi, a.k, a.target == null ? null : +a.target, now);
     case "wbuy": { if (S.phase !== "window") return false; return winBuy(S, mi, +a.pid, !!a.sell, now); }
+    case "ldbid": { if (S.phase !== "window") return false; return lastBid(S, mi, a.b, now); }
     case "wdone": { if (S.phase !== "window") return false; return winDone(S, mi, now); }
     case "skip": { if (!adm) return false; S.deadline = now; if (S.mk) { if (S.mk.auc) S.mk.auc.deadline = now; S.mk.deadline = now; } if (S.draft) S.draft.deadline = now; if (S.win) S.win.deadline = now; return gameTick(S, now + 1) || true; }
     case "rematch": { if (!m || (S.phase !== "final" && S.phase !== "dmend")) return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
@@ -1609,6 +1670,7 @@ function gameTick(S, now) {
     case "market": ch = marketTick(S, now) || ch; break;
     case "window": {
       const w = S.win; if (!w) break;
+      if (w.ld) { ch = lastTick(S, now) || ch; break; }
       S.managers.forEach((m, i) => { if (w.done[i] || S.phase !== "window") return; if (isBot(S, i)) { if (!w.botAt) w.botAt = {}; if (!w.botAt[i]) { w.botAt[i] = now + 2000 + rng(S) * 6000; return; } if (now >= w.botAt[i]) { botWindow(S, i, now); ch = true; } } });
       if (S.phase === "window" && late(w.deadline)) { S.managers.forEach((m, i) => { if (!w.done[i]) w.done[i] = true; }); checkWinDone(S, now); ch = true; }
       break;
@@ -2004,7 +2066,7 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (false) module.exports = { mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (false) module.exports = { pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
@@ -2143,12 +2205,12 @@ export class Room {
     this.last[pid] = t;
     if (m.t === "hb") return;
     if (m.t === "bye") { this.bye[pid] = true; this.awayChk = 0; return; }
-    if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: this.S }); return; }
+    if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: pubS(this.S) }); return; }
     if (m.t === "in") this.intents(pid, Array.isArray(m.q) ? m.q : [m]);
   }
-  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: this.S }); ws.ok = true; }
+  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: pubS(this.S) }); ws.ok = true; }
   sendS(t) {
-    const S = this.S; this.dirty = false; this.lastS = t; S.now = t;
+    this.dirty = false; this.lastS = t; this.S.now = t; const S = pubS(this.S);
     const base = this.prevRev, df = mkDiff(this.prevS, S); this.prevS = df.next; this.prevRev = S.rev;
     if (base == null) this.all({ t: "S", S }); else this.all({ t: "Sd", base, rev: S.rev, d: df.d, del: df.del });
   }

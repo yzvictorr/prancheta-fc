@@ -1571,3 +1571,7 @@ html body .btn.shwa.shwa.shwa:hover{background:#3be07a!important}
 .sharebox img{max-height:70vh}
 .shhint{margin:0;color:#fff;font-size:15px;text-align:center}
 @media(max-width:480px){.shtop .btn.shwa{font-size:17px;padding:14px 16px}}
+/* último dia da janela */
+.ldg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}.ldc{display:grid;gap:10px;align-content:start;min-width:0}
+.ldb{display:grid;gap:8px;text-align:center}.ldb>b{font-size:26px}.ldk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ldk .btn{min-width:0;padding-inline:0;font-size:18px}
+.ldr{display:grid;gap:6px}.ldw{border-left:5px solid var(--c);padding-left:10px;font-size:17px}.ldr span{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.85}.ldr i,.ldr em{font-style:normal}
