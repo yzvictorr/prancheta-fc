@@ -512,6 +512,12 @@ function liveTick(S, now) {
   if (cur && cur.st === "pre") { if (!cur.autoAt) { cur.autoAt = now + ((se.pend || []).some(p => p.st === "done") ? 8000 : 20000); ch = true; } else if (now >= cur.autoAt) { liveKick(S, cur, now); ch = true; } }
   return ch;
 }
+// jogos entre presidentes que cada um assiste no próprio aparelho (copas): 30 s a mais no relógio do mês para cada um, até 4
+function watchExtra(S) {
+  const se = S.season || {}, st = (se.step || 0) - 1, seen = new Set();
+  (S.managers || []).forEach(m => ((se.fx || {})[m.club] || []).forEach(r => { if (r.m === st && !r.live && HUMAN(S, r.h) && HUMAN(S, r.a)) seen.add([r.c, r.r, r.h, r.a].join(":")); }));
+  return Math.min(4, seen.size) * 30000;
+}
 function liveFinishAll(S, now) { const se = S.season; (se.pend || []).forEach(p => { if (p.st === "pre") liveKick(S, p, 0); if (p.st === "h1" || p.st === "ht") liveSecond(S, p, now); p.st = "done"; }); if (se.fin8) closeSeason(S); if (se.half4) closeHalf(S); }
 // compatibilidade: simula até o meio (part 1) ou até o fim (part 2)
 function simPart(S, part) { const to = part === 1 ? 5 : 9; while ((S.season.step || 0) < to) { liveFinishAll(S, 0); simStep(S); } liveFinishAll(S, 0); }
@@ -1652,7 +1658,9 @@ function gameTick(S, now) {
     case "budget": case "mktend": case "half": case "end": case "summary": case "sim": {
       if (S.phase === "sim") { if (S.managers.every((m, i) => isBot(S, i))) liveFinishAll(S, now); ch = liveTick(S, now) || ch; }
       if (S.managers.every((m, i) => isBot(S, i))) break;
-      if (!S.deadline) { S.deadline = dl(S, "ready", now); ch = true; } else if (late(S.deadline)) { S.deadline = null; advance(S, now); ch = true; break; }
+      // o relógio do mês só começa depois do último clássico: ninguém perde jogo porque o tempo acabou
+      if (S.phase === "sim" && livePending(S)) { if (S.deadline) { S.deadline = null; ch = true; } }
+      else if (!S.deadline) { S.deadline = dl(S, "ready", now) + (S.phase === "sim" ? watchExtra(S) : 0); ch = true; } else if (late(S.deadline)) { S.deadline = null; advance(S, now); ch = true; break; }
       if (S.managers.some((m, i) => isBot(S, i) && !S.ready[i])) { S.managers.forEach((m, i) => { if (isBot(S, i)) S.ready[i] = true; }); ch = true; checkReady(S, now); }
       break;
     }
@@ -2064,4 +2072,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

@@ -15,6 +15,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões.
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
 5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. **Todo mês você decide**: um dilema (poupar titulares, aumento do craque, bicho, briga no vestiário, garoto da base...) com efeito em força, dinheiro ou lesões, e se a prioridade é a liga ou as copas. No meio da temporada abre a janela de transferências, que termina com o **último dia da janela**: 3 jogadores e lances fechados ao mesmo tempo (dá para desligar na sala).
+   - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes na fila e só começa a contar depois do último. Jogos de copa entre presidentes somam 30 s cada (até 4). Se todos apertarem Simular, os jogos que faltam terminam na hora.
 6. **Resenha**: títulos, prêmios individuais, seleção do campeonato e missões viram pontos. Missão não cumprida? Gira a **roleta do azar**.
 
 ## Modos

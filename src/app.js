@@ -955,6 +955,11 @@ function awardsBox() {
   const A = season().awards || []; if (!A.length) return "";
   return `<div class="sec"><h2>Prêmios individuais</h2><span class="muted small">Jogador premiado no seu time vale +1 ponto.</span></div><div class="awards">${A.map(a => { const p = P(a.pid); if (!p) return ""; const m = S.managers.find(x => x.club === a.c); return `<div class="award ${m ? "hum" : ""}" ${m ? `style="--c:${m.color}"` : ""}>${photo(p, "aph")}<div><small>${esc(a.n)}</small><b>${esc(p.n)}</b><div class="row small" style="gap:6px">${crest(a.c)} ${esc(W.C[a.c] ? W.C[a.c].short : "")}</div><div class="small muted">${esc(a.v)}</div>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)} +1</span>` : ""}</div></div>`; }).join("")}</div>`;
 }
+// durante os clássicos o relógio do mês fica parado e mostra quantos jogos ainda faltam
+function simClock() {
+  const pend = season().pend || [], left = pend.filter(p => p.st !== "done").length; if (!left) return dlEl(S.deadline);
+  return `<div class="simwait"><b class="num">${left}</b><span>${plural(left, "clássico para terminar", "clássicos para terminar")}<small>O tempo do mês só começa depois. Se todos apertarem Simular, os jogos que faltam terminam na hora.</small></span></div>`;
+}
 function simView() {
   const se = season(), st = se.step || 0, lgs = myLeagues();
   const comps = []; const seen = new Set();
@@ -970,7 +975,7 @@ function simView() {
   if (sub === "copas") inner = panels.length ? `<div class="grid2" style="margin-top:12px">${panels.join("")}</div>` : `<p class="muted" style="margin-top:14px">Nenhum sorteio ou jogo de copa neste mês.</p>`;
   if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
   if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
-  return `<div class="simhead"><div><div class="kick">${seasonLabel()} · calendário</div><h2>${st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`}</h2>${st < CAL.length ? `<p class="small muted">Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido." : ""}</p>` : ""}</div>${dlEl(S.deadline)}</div>` +
+  return `<div class="simhead"><div><div class="kick">${seasonLabel()} · calendário</div><h2>${st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`}</h2>${st < CAL.length ? `<p class="small muted">Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido." : ""}</p>` : ""}</div>${simClock()}</div>` +
   calStrip() + readyBar(st >= CAL.length ? "Encerrar a temporada" : st === 5 && !se.halfShown ? "Ver o meio da temporada" : (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`)) +
   `<div class="subtabs">${tabs.map(([k, t]) => `<button class="${sub === k ? "on" : ""}" data-a="simtab" data-k="${k}">${t}</button>`).join("")}</div>` + inner;
 }

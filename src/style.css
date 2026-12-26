@@ -1575,3 +1575,5 @@ html body .btn.shwa.shwa.shwa:hover{background:#3be07a!important}
 .ldg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0}.ldc{display:grid;gap:10px;align-content:start;min-width:0}
 .ldb{display:grid;gap:8px;text-align:center}.ldb>b{font-size:26px}.ldk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ldk .btn{min-width:0;padding-inline:0;font-size:18px}
 .ldr{display:grid;gap:6px}.ldw{border-left:5px solid var(--c);padding-left:10px;font-size:17px}.ldr span{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.85}.ldr i,.ldr em{font-style:normal}
+.simwait{display:flex;align-items:center;gap:12px;max-width:330px}.simwait>b{font-size:38px;line-height:1;color:var(--gold)}.simwait span{font-weight:700;font-size:14px;line-height:1.25}.simwait small{display:block;margin-top:3px;font-weight:500;font-size:12px;opacity:.72}
+@media (max-width:640px){.simhead:has(.simwait){flex-direction:column}.simwait{max-width:none}}
