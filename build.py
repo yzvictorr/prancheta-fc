@@ -20,6 +20,7 @@ body = f'''<script>
 {eng}
 {src('app.js')}
 {src('momento.js')}
+{src('volta.js')}
 </script></body></html>'''
 for d in ('docs', 'dist', 'server'):
     os.makedirs(os.path.join(D, d), exist_ok=True)

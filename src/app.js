@@ -202,11 +202,11 @@ function topBar() {
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
   const leave = S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : "";
   const pb = `<button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : AV({ av: prof().av, name: UI.name })}</span>${S || mob ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>`;
-  if (mob) return `<header class="top"><div class="wrap tm"><div class="brand" data-a="home">${LOGO}${S ? "" : `<span>Prancheta <b>FC</b></span>`}</div>${codeChip}
+  if (mob) return `<header class="top"><div class="wrap tm"><div class="brand" data-a="home">${LOGO}${S ? "" : `<span>Prancheta <b>FC</b></span>`}</div>${centralBt()}${codeChip}
     ${S && S.phase !== "lobby" ? `<span class="chip ph">${esc(PH_NAME[S.phase] || "")}</span>` : ""}<span class="spacer"></span>
     ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${pb}<button class="btn sm ghost" data-a="menu">☰</button></div>
     ${UI.menu ? `<div class="sheet" data-a="menuclose"><div class="sheetbox col" data-stop="1">${extras}${S && season() ? `<span class="chip">Temporada ${seasonLabel()}</span>` : ""}${leave}</div></div>` : ""}</header>`;
-  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>${codeChip}
+  return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>${centralBt()}${codeChip}
     ${S && S.phase !== "lobby" ? `<div class="steps">${STP.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
     <span class="spacer"></span>${pb}${extras}
     ${S && season() && S.phase !== "lobby" ? `<span class="chip">${seasonLabel()}</span>` : ""}

@@ -6,6 +6,8 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 🌐 **Jogar:** https://pranchetafc-jogo.vercel.app
 
+🧱 **Todos os jogos da turma:** https://central-da-resenha.vercel.app (o botão no topo da página inicial leva até lá)
+
 ## Como é uma partida
 
 1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Todos pegam um clube da mesma liga, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
