@@ -44,6 +44,9 @@ No fim da temporada, o título mais importante conquistado por um presidente da 
 
 51 presidenciais, 16 universais, 14 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
 
+## Modo claro e escuro
+Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.
+
 ## Dados
 
 56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.

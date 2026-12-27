@@ -198,14 +198,14 @@ function topBar() {
   const m = S && me(); const STP = S && S.settings.mode === "draft" ? STEPS_DM : STEPS, si = S ? STP.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
   const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b> <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px" title="Copiar o link da sala">🔗 ${mob ? "" : "Link"}</button>`}</span>` : "";
   const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
-    ${thmBtn()}
+    ${mob ? `<button class="btn sm ghost" data-a="lighttog" data-l="Modo claro / escuro">${ico(document.documentElement.classList.contains("light") ? "lua" : "sol")} Modo claro / escuro</button>` : thmBtn()}
     <button class="btn sm ghost" data-a="rules" data-k="how" title="Como funciona">${S && !mob ? "?" : "Como funciona"}</button>`;
   const leave = S ? `<button class="btn sm ${UI.leaveAsk ? "red" : "ghost"}" data-a="leave">${UI.leaveAsk ? (NET.mode === "local" ? "Sair? (o jogo fica salvo)" : "Sair? Um bot cuida do seu time") : "Sair"}</button>` : "";
   const pb = `<button class="pbtn" data-a="prof" title="Seu perfil"><span>${prof().photo ? `<img src="${prof().photo}" alt="">` : AV({ av: prof().av, name: UI.name })}</span>${S || mob ? "" : `<b>${esc(UI.name || "Perfil")}</b>`}</button>`;
   if (mob) return `<header class="top"><div class="wrap tm"><div class="brand" data-a="home">${LOGO}${S ? "" : `<span>Prancheta <b>FC</b></span>`}</div>${centralBt()}${codeChip}
     ${S && S.phase !== "lobby" ? `<span class="chip ph">${esc(PH_NAME[S.phase] || "")}</span>` : ""}<span class="spacer"></span>
-    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${pb}<button class="btn sm ghost" data-a="menu">☰</button></div>
-    ${UI.menu ? `<div class="sheet" data-a="menuclose"><div class="sheetbox col" data-stop="1">${extras}${S && season() ? `<span class="chip">Temporada ${seasonLabel()}</span>` : ""}${leave}</div></div>` : ""}</header>`;
+    ${m && m.club ? `<span class="chip">${crest(m.club)} <b>${money(m.money)}</b></span>` : ""}${pb}<button class="btn sm ghost" data-a="menu">☰</button></div></header>
+    ${UI.menu ? `<div class="sheet" data-a="menuclose"><div class="sheetbox col" data-stop="1">${extras}${S && season() ? `<span class="chip">Temporada ${seasonLabel()}</span>` : ""}${leave}</div></div>` : ""}`;
   return `<header class="top"><div class="wrap"><div class="brand" data-a="home">${LOGO}<span>Prancheta <b>FC</b></span></div>${centralBt()}${codeChip}
     ${S && S.phase !== "lobby" ? `<div class="steps">${STP.map((s, k) => `<span class="${k === si ? "on" : k < si ? "done" : ""}">${s[0]}</span>`).join("")}</div>` : ""}
     <span class="spacer"></span>${pb}${extras}
@@ -1896,13 +1896,16 @@ document.addEventListener("input", e => { if (e.target && e.target.id === "nm") 
 
 /* ---------- modo claro (guardado no aparelho) ---------- */
 (function () { try { if (localStorage.getItem("cg_light") === "1") document.documentElement.classList.add("light"); } catch (e) { } })();
+// a barra do navegador no celular acompanha o tema
+function corBarra() { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = document.documentElement.classList.contains("light") ? "#fffdf8" : "#0a0b0e"; }
+corBarra();
 function thmBtn() { const on = document.documentElement.classList.contains("light"); return `<button class="btn sm ghost icb thm" data-a="lighttog" title="${on ? "Modo escuro" : "Modo claro"}">${ico(on ? "lua" : "sol")}</button>`; }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest('[data-a="lighttog"]'); if (!b) return; e.stopPropagation(); e.preventDefault();
   const html = document.documentElement; html.classList.add("thm-anim"); const on = html.classList.toggle("light"); setTimeout(() => html.classList.remove("thm-anim"), 450);
-  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { }
+  try { localStorage.setItem("cg_light", on ? "1" : "0"); } catch (_) { } corBarra();
   html.dataset.theme = on ? "claro" : "neon";
-  document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol"); x.title = on ? "Modo escuro" : "Modo claro"; });
+  document.querySelectorAll('[data-a="lighttog"]').forEach(x => { x.innerHTML = ico(on ? "lua" : "sol") + (x.dataset.l ? " " + x.dataset.l : ""); x.title = on ? "Modo escuro" : "Modo claro"; });
 }, true);
 
 /* ---------- transição entre telas: quando a tela muda de verdade, o conteúdo entra deslizando ---------- */
@@ -2514,7 +2517,7 @@ const TUTO_TIPS = [
   }, true);
   document.addEventListener("keydown", ev => { if (!el || el.style.display === "none") return; if (ev.key === "Escape") close(); if (ev.key === "ArrowRight" && i < C.steps.length - 1) { i++; draw(); } if (ev.key === "ArrowLeft" && i) { i--; draw(); } });
   // botão "Tutorial" ao lado do botão de regras
-  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
+  const mark = () => { document.querySelectorAll(C.anchor).forEach(b => { if (b.dataset.tuok) return; b.dataset.tuok = "1"; const n = document.createElement("button"); n.className = b.className + " tuto-open"; n.dataset.tu = "open"; n.type = "button"; n.title = "Tutorial rápido"; n.innerHTML = C.small && b.matches(C.small) && !b.closest(".sheetbox") ? "🎓" : "🎓 Tutorial"; b.insertAdjacentElement("afterend", n); }); };
   new MutationObserver(mark).observe(document.documentElement, { childList: true, subtree: true });
   window.addEventListener("load", mark); // o tutorial só abre pelo botão; quem está começando recebe dicas durante a primeira partida
   if (LS.get(C.key) && !LS.get(C.key + "_v2")) LS.set(C.key + "_fim", "1"); // já conhecia o jogo antes das dicas existirem
