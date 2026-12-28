@@ -1487,7 +1487,7 @@ const ROLETA = [
 function spinRoleta(S, m) { const i = ROLETA.indexOf(wpick(S, ROLETA, x => x.w)); const r = ROLETA[i]; return { i, k: r.k, t: r.t, amt: r.f ? r05(m.budget0 * r.f) : 0 }; }
 function toSummary(S, now) {
   const se = S.season, last = !career(S) || (S.settings.seasons && se.n >= S.settings.seasons);
-  S.hist.push({ n: se.n, year: se.year, mg: S.managers.map(m => ({ club: m.club, pos: m.sp && m.sp.pos, lg: m.sp && m.sp.lg, p: m.sp ? m.sp.p : 0, titles: se.titles.filter(t => t.cid === m.club).map(t => t.name) })) });
+  S.hist.push({ n: se.n, year: se.year, mg: S.managers.map(m => ({ club: m.club, pos: m.sp && m.sp.pos, lg: m.sp && m.sp.lg, p: m.sp ? m.sp.p : 0, titles: se.titles.filter(t => t.cid === m.club).map(t => t.name) })), ch: histChamps(S) });
   // roleta do azar: cada carta presidencial não cumprida vira multa sorteada (5% a 20% do orçamento)
   if (career(S) && !last) S.managers.forEach((m, mi) => {
     m.roleta = m.pres.filter(c => c.st === "fail").map(() => spinRoleta(S, m));
@@ -1537,10 +1537,38 @@ function offseason(S, now) {
 }
 
 /* ================= AÇÕES DOS JOGADORES ================= */
+/* ---------- salvar e continuar outro dia ----------
+   Com a sala pausada o relógio não anda e nenhum bot assume time. Ao continuar, todos os prazos são empurrados pelo tempo parado. */
+const PAUSA_NAO = ["lobby", "final", "dmend"];
+function andarRelogio(o, d) {
+  for (const k in o) { const v = o[k]; if (typeof v === "number") { if (v > 1e12) o[k] = v + d; } else if (v && typeof v === "object") andarRelogio(v, d); }
+}
+function empurrarPrazos(S, d) { // seqs, conversa e saídas guardam horas de verdade: ficam como estão
+  if (!(d > 0)) return; const fora = ["seqs", "chat", "log", "away", "now", "paused", "hist"];
+  for (const k in S) { if (fora.includes(k)) continue; const v = S[k]; if (typeof v === "number") { if (v > 1e12) S[k] = v + d; } else if (v && typeof v === "object") andarRelogio(v, d); }
+}
+function pausar(S, now, by, auto) {
+  if (S.paused || PAUSA_NAO.includes(S.phase)) return false; const A = S.away || {};
+  // quem é esperado na volta: todo mundo, menos quem já tinha largado a partida há mais de 10 minutos
+  S.paused = { t: now, by: by || "", auto: auto ? 1 : 0, esp: S.managers.filter((m, i) => !m.cpu && !(typeof A[i] === "number" && now - A[i] > 6e5)).map(m => m.pid) };
+  addLog(S, auto ? "Todo mundo saiu: a partida ficou salva neste ponto." : `${by} salvou a partida para continuar outro dia.`, "big"); return true;
+}
+function retomar(S, now) { if (!S.paused) return false; empurrarPrazos(S, now - S.paused.t); S.paused = null; addLog(S, "Partida retomada de onde parou!", "big"); return true; }
+// campeões que entram no histórico: ligas, copas e supercopas dos países da sala, continentais e Mundial
+function histChamps(S) {
+  const se = S.season, lgs = [...new Set(S.managers.map(m => leagueOf(S, m.club)))], pais = new Set(lgs.map(l => W.L[l].country));
+  const de = c => c.country || (c.teams && W.C[c.teams[0]] && W.L[W.C[c.teams[0]].lg].country);
+  const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : lgs.includes(c.id) ? 2 : c.kind === "cup" ? 3 : 4;
+  return Object.values(se.comps).filter(c => c.champ && !c.hide && (c.id === "inter" || c.kind === "cont" || lgs.includes(c.id) || ((c.kind === "cup" || c.kind === "super") && pais.has(de(c))) || se.titles.some(t => t.comp === c.id)))
+    .sort((a, b) => ord(a) - ord(b)).map(c => [c.id, c.name, c.champ]);
+}
 const READY_PH = ["budget", "mktend", "half", "end", "summary", "sim"];
 function applyAction(S, a, mi, adm, now) {
   now = now || Date.now();
   const m = S.managers[mi];
+  if (a && a.t === "pause") return !!(adm && m && pausar(S, now, m.name));
+  if (a && a.t === "resume") return !!(m && S.paused && (adm || S.managers.every((x, i) => x.cpu || (S.on || "")[i] === "1")) && retomar(S, now));
+  if (S.paused && !["join", "chat", "profile", "react"].includes(a && a.t)) return false;
   if (a && typeof a.t === "string" && a.t.startsWith("dm")) { const r = dmAction(S, a, mi, adm, now); return !!r; }
   switch (a.t) {
     case "join": {
@@ -1648,6 +1676,7 @@ function advance(S, now) {
 
 /* ================= RELÓGIO: prazos e bots ================= */
 function gameTick(S, now) {
+  if (S.paused) return false;
   let ch = false; const late = d => d && now >= d;
   if (S.phase === "dmdraft") return dmTick(S, now);
   if (S.phase === "dmprep" || S.phase === "dmseason") return dmTickSeason(S, now);
@@ -2074,7 +2103,7 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (false) module.exports = { pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (false) module.exports = { pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações
@@ -2159,7 +2188,7 @@ export class Room {
     this.dirty = false; this.lastS = 0; this.lastSave = 0; this.saveDirty = false; this.loop = null; this.since = Date.now(); this.awayChk = 0;
     // o estado passa de 128 KB: é guardado em pedaços
     this.uids = {};
-    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
+    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); this.velho = true; } } catch (e) { } });
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -2186,7 +2215,7 @@ export class Room {
     }
     const d = await this.state.storage.get("acct"), who = await this.state.storage.get("who"); return new Response(JSON.stringify(d ? { ok: true, d, who } : { ok: false, who }), { headers: H });
   }
-  async alarm() { if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
+  async alarm() { if (!this.socks.size) this.autoPausa(); if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
   send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }
   all(o) { const s = JSON.stringify(o); this.socks.forEach(ws => { if (ws.ok) this.send(ws, s); }); }
   online(pid, t) {
@@ -2195,10 +2224,17 @@ export class Room {
     if (this.bye[pid]) return false;
     const c = this.closedAt[pid]; return !!c && t - c < AWAY_GRACE;
   }
+  // todo mundo saiu: a partida para onde está e espera a turma voltar, seja daqui a um minuto ou em outro dia
+  autoPausa() {
+    const S = this.S; if (!S || S.paused || !S.managers || PAUSA_NAO.includes(S.phase)) return;
+    const c = Object.values(this.closedAt), t = c.length ? Math.max(...c) : S.now || Date.now();
+    if (pausar(S, t, "", true)) this.commit();
+  }
   onMsg(ws, m) {
     const t = Date.now(); if (!m || typeof m !== "object") return;
     if (m.t === "hello") {
       const pid = String(m.pid || "").slice(0, 40); if (!pid) return;
+      if (this.velho) { this.velho = false; if (this.S && t - (this.S.now || t) > 60000) this.autoPausa(); } // a sala foi recarregada depois de um tempo parada
       ws.pid = pid; this.last[pid] = t; delete this.bye[pid]; delete this.closedAt[pid];
       if (m.tok) readToken(this.env, m.tok).then(uid => { if (uid && this.uids[pid] !== uid) { this.uids[pid] = uid; this.state.storage.put("uids", this.uids).catch(() => { }); } }).catch(() => { });
       if (m.create) {
@@ -2234,12 +2270,13 @@ export class Room {
       if (ok) changed = true;
     });
     if (changed) this.commit(); else this.saveDirty = true;
+    if (changed && q.some(it => it && it.a && it.a.t === "pause")) this.save(true);
   }
   commit() { this.S.rev = (this.S.rev || 0) + 1; this.dirty = true; this.saveDirty = true; }
   startLoop() { if (this.loop) return; this.loop = setInterval(() => this.tick(), 250); this.state.storage.setAlarm(Date.now() + 30000).catch(() => { }); }
   tick() {
     const S = this.S, t = Date.now();
-    if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.save(true); } return; }
+    if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.autoPausa(); this.save(true); } return; }
     if (!S) return;
     if ((S.phase === "final" || S.phase === "dmend") && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
     // quem está logado na mesma sala vira amigo assim que a partida começa (ex.: a galera da call do Discord)
@@ -2308,10 +2345,12 @@ export class Room {
   // quem saiu vira bot até voltar; os controles de anfitrião passam pra outro se o criador sair
   awayCheck(t) {
     const S = this.S, A = S.away = S.away || {}; let ch = false;
+    if (t - this.since > 12000 && !S.managers.some(m => !m.cpu && this.online(m.pid, t))) this.autoPausa();
+    if (S.paused && S.paused.auto && S.paused.esp.length && S.paused.esp.every(p => this.online(p, t) || !S.managers.some(m => m.pid === p))) ch = retomar(S, t) || ch; // voltou todo mundo
     S.managers.forEach((m, i) => {
       if (m.cpu) { if (A[i]) { delete A[i]; ch = true; } return; }
       const on = this.online(m.pid, t);
-      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
+      if (!on && !A[i] && !S.paused && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
       if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
     });
     const on = S.managers.map((m, i) => !m.cpu && this.online(m.pid, t) ? 1 : 0).join("");

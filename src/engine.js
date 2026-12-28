@@ -1485,7 +1485,7 @@ const ROLETA = [
 function spinRoleta(S, m) { const i = ROLETA.indexOf(wpick(S, ROLETA, x => x.w)); const r = ROLETA[i]; return { i, k: r.k, t: r.t, amt: r.f ? r05(m.budget0 * r.f) : 0 }; }
 function toSummary(S, now) {
   const se = S.season, last = !career(S) || (S.settings.seasons && se.n >= S.settings.seasons);
-  S.hist.push({ n: se.n, year: se.year, mg: S.managers.map(m => ({ club: m.club, pos: m.sp && m.sp.pos, lg: m.sp && m.sp.lg, p: m.sp ? m.sp.p : 0, titles: se.titles.filter(t => t.cid === m.club).map(t => t.name) })) });
+  S.hist.push({ n: se.n, year: se.year, mg: S.managers.map(m => ({ club: m.club, pos: m.sp && m.sp.pos, lg: m.sp && m.sp.lg, p: m.sp ? m.sp.p : 0, titles: se.titles.filter(t => t.cid === m.club).map(t => t.name) })), ch: histChamps(S) });
   // roleta do azar: cada carta presidencial não cumprida vira multa sorteada (5% a 20% do orçamento)
   if (career(S) && !last) S.managers.forEach((m, mi) => {
     m.roleta = m.pres.filter(c => c.st === "fail").map(() => spinRoleta(S, m));
@@ -1535,10 +1535,38 @@ function offseason(S, now) {
 }
 
 /* ================= AÇÕES DOS JOGADORES ================= */
+/* ---------- salvar e continuar outro dia ----------
+   Com a sala pausada o relógio não anda e nenhum bot assume time. Ao continuar, todos os prazos são empurrados pelo tempo parado. */
+const PAUSA_NAO = ["lobby", "final", "dmend"];
+function andarRelogio(o, d) {
+  for (const k in o) { const v = o[k]; if (typeof v === "number") { if (v > 1e12) o[k] = v + d; } else if (v && typeof v === "object") andarRelogio(v, d); }
+}
+function empurrarPrazos(S, d) { // seqs, conversa e saídas guardam horas de verdade: ficam como estão
+  if (!(d > 0)) return; const fora = ["seqs", "chat", "log", "away", "now", "paused", "hist"];
+  for (const k in S) { if (fora.includes(k)) continue; const v = S[k]; if (typeof v === "number") { if (v > 1e12) S[k] = v + d; } else if (v && typeof v === "object") andarRelogio(v, d); }
+}
+function pausar(S, now, by, auto) {
+  if (S.paused || PAUSA_NAO.includes(S.phase)) return false; const A = S.away || {};
+  // quem é esperado na volta: todo mundo, menos quem já tinha largado a partida há mais de 10 minutos
+  S.paused = { t: now, by: by || "", auto: auto ? 1 : 0, esp: S.managers.filter((m, i) => !m.cpu && !(typeof A[i] === "number" && now - A[i] > 6e5)).map(m => m.pid) };
+  addLog(S, auto ? "Todo mundo saiu: a partida ficou salva neste ponto." : `${by} salvou a partida para continuar outro dia.`, "big"); return true;
+}
+function retomar(S, now) { if (!S.paused) return false; empurrarPrazos(S, now - S.paused.t); S.paused = null; addLog(S, "Partida retomada de onde parou!", "big"); return true; }
+// campeões que entram no histórico: ligas, copas e supercopas dos países da sala, continentais e Mundial
+function histChamps(S) {
+  const se = S.season, lgs = [...new Set(S.managers.map(m => leagueOf(S, m.club)))], pais = new Set(lgs.map(l => W.L[l].country));
+  const de = c => c.country || (c.teams && W.C[c.teams[0]] && W.L[W.C[c.teams[0]].lg].country);
+  const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : lgs.includes(c.id) ? 2 : c.kind === "cup" ? 3 : 4;
+  return Object.values(se.comps).filter(c => c.champ && !c.hide && (c.id === "inter" || c.kind === "cont" || lgs.includes(c.id) || ((c.kind === "cup" || c.kind === "super") && pais.has(de(c))) || se.titles.some(t => t.comp === c.id)))
+    .sort((a, b) => ord(a) - ord(b)).map(c => [c.id, c.name, c.champ]);
+}
 const READY_PH = ["budget", "mktend", "half", "end", "summary", "sim"];
 function applyAction(S, a, mi, adm, now) {
   now = now || Date.now();
   const m = S.managers[mi];
+  if (a && a.t === "pause") return !!(adm && m && pausar(S, now, m.name));
+  if (a && a.t === "resume") return !!(m && S.paused && (adm || S.managers.every((x, i) => x.cpu || (S.on || "")[i] === "1")) && retomar(S, now));
+  if (S.paused && !["join", "chat", "profile", "react"].includes(a && a.t)) return false;
   if (a && typeof a.t === "string" && a.t.startsWith("dm")) { const r = dmAction(S, a, mi, adm, now); return !!r; }
   switch (a.t) {
     case "join": {
@@ -1646,6 +1674,7 @@ function advance(S, now) {
 
 /* ================= RELÓGIO: prazos e bots ================= */
 function gameTick(S, now) {
+  if (S.paused) return false;
   let ch = false; const late = d => d && now >= d;
   if (S.phase === "dmdraft") return dmTick(S, now);
   if (S.phase === "dmprep" || S.phase === "dmseason") return dmTickSeason(S, now);
@@ -2072,4 +2101,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

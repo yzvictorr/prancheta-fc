@@ -1577,3 +1577,40 @@ html body .btn.shwa.shwa.shwa:hover{background:#3be07a!important}
 .ldr{display:grid;gap:6px}.ldw{border-left:5px solid var(--c);padding-left:10px;font-size:17px}.ldr span{display:flex;justify-content:space-between;gap:8px;font-size:14px;opacity:.85}.ldr i,.ldr em{font-style:normal}
 .simwait{display:flex;align-items:center;gap:12px;max-width:330px}.simwait>b{font-size:38px;line-height:1;color:var(--gold)}.simwait span{font-weight:700;font-size:14px;line-height:1.25}.simwait small{display:block;margin-top:3px;font-weight:500;font-size:12px;opacity:.72}
 @media (max-width:640px){.simhead:has(.simwait){flex-direction:column}.simwait{max-width:none}}
+/* ==== rolagem leve: nada de lista rolando dentro da página nem fundo repintado a cada quadro ==== */
+.scroll{max-height:none!important;overflow-x:auto;overflow-y:hidden}
+.scroll.solta{overflow:visible}.scroll.solta th{top:var(--topo,58px)}
+html body,html.light body{background-attachment:scroll!important}
+body::before,html.light body::before{mix-blend-mode:normal;opacity:.035}
+@media (max-width:900px),(pointer:coarse){
+  body::before,html.light body::before{display:none}
+  body::after{animation:none}
+  .top,header.top,.mnav2,.reactbar,.dmtabs{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .top,header.top{background:#0a0b0e!important}html.light .top,html.light header.top{background:var(--paper)!important}
+  svg.kit{filter:none}
+}
+/* histórico de títulos */
+.ttls{display:grid;gap:8px}
+.ttl{display:grid;grid-template-columns:54px auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-left:6px solid var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 20%,transparent) var(--w),transparent var(--w)) no-repeat,var(--surface);border-radius:4px 12px 12px 4px}
+.ttn{font-size:46px;line-height:1;text-align:center;color:var(--gold)}
+.ttl>div>b{font-size:18px;margin-right:8px}.ttl .small+.small{display:block}.ttl ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:3px 16px;font-size:14px}
+.tanos{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start}
+.tano{border:2px solid var(--edge);border-radius:10px 4px 12px 6px;padding:12px 14px;background:var(--panel)}
+.tano header{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;justify-content:space-between;border-bottom:2px dashed var(--edge);padding-bottom:6px}
+.tano h3{margin:0;font-size:30px}.tano ul{list-style:none;margin:6px 0 0;padding:0}
+.tano li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,.8fr);gap:8px;align-items:center;padding:6px 8px;font-size:14px;border-left:4px solid transparent}
+.tano li>span{color:var(--muted)}.tano li.hum{border-left-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tano li em{grid-column:3;font-style:normal;font-size:12.5px;margin-top:-6px;color:var(--ink);opacity:.8}
+/* partida salva */
+.salva{max-width:760px;margin:16px auto}.salva h2{margin:0;font-size:clamp(30px,6vw,46px)}.salva p{margin:0}
+.quem{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.quem>div{display:flex;gap:10px;align-items:center;padding:8px 10px;border:2px dashed var(--edge);border-radius:8px;opacity:.62}
+.quem>div.on{border:2px solid var(--c);opacity:1}.quem>div>span:not([class]){flex:1;min-width:0}.quem span b,.quem span small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quem i{font-style:normal;font-weight:800;font-size:12.5px}.quem .on i{color:var(--gold)}
+.parar{justify-content:space-between;margin-top:14px;gap:12px}.parar div>span{display:block}
+.salvas{display:grid;gap:8px;text-align:left}.sv{display:flex;border:2px solid var(--edge);border-radius:10px 4px 12px 6px;overflow:hidden}
+.sv button{background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;min-height:44px}
+.sv>button:first-child{flex:1;min-width:0;display:flex;gap:12px;align-items:center;padding:10px 12px;text-align:left}.sv>button:hover{background:var(--panel2)}
+.sv span b,.sv small{display:block}.sv span b{font-size:17px}.sv small{color:var(--muted);font-size:13px}.svx .ico{width:30px;height:30px}
+.svd{border-left:2px dashed var(--edge)!important;padding:0 14px;color:var(--muted)!important}
+@media (max-width:520px){.parar{flex-direction:column;align-items:stretch}.ttl{grid-template-columns:40px auto minmax(0,1fr);padding:10px}.ttn{font-size:36px}}

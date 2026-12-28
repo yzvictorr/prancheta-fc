@@ -31,6 +31,8 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 - 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
 - 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês.
 - 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
+- 💾 **Salvar e continuar outro dia**: quem comanda a sala salva a partida, e todo mundo volta depois pela página inicial ou pelo código, com os mesmos clubes, elencos, dinheiro e títulos. O relógio para e ninguém vira bot enquanto isso. Se todo mundo sair sem salvar, a sala guarda sozinha.
+- 🥇 **Títulos**: aba com as taças de cada presidente e os campeões de cada temporada da carreira.
 - 🏅 **Ranking entre amigos** e 👥 **lista de amigos** com link de amizade.
 - 🔐 **Conta com Discord ou Google**: perfil, foto, histórico e salas em qualquer aparelho.
 - 👀 **Espectadores**: quem chega com a sala cheia ou o jogo começado assiste ao vivo.

@@ -81,7 +81,7 @@ export class Room {
     this.dirty = false; this.lastS = 0; this.lastSave = 0; this.saveDirty = false; this.loop = null; this.since = Date.now(); this.awayChk = 0;
     // o estado passa de 128 KB: é guardado em pedaços
     this.uids = {};
-    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); } } catch (e) { } });
+    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); this.velho = true; } } catch (e) { } });
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -108,7 +108,7 @@ export class Room {
     }
     const d = await this.state.storage.get("acct"), who = await this.state.storage.get("who"); return new Response(JSON.stringify(d ? { ok: true, d, who } : { ok: false, who }), { headers: H });
   }
-  async alarm() { if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
+  async alarm() { if (!this.socks.size) this.autoPausa(); if (this.socks.size) { this.startLoop(); await this.save(); await this.state.storage.setAlarm(Date.now() + 30000); } else await this.save(true); }
   send(ws, o) { try { ws.send(typeof o === "string" ? o : JSON.stringify(o)); } catch (e) { } }
   all(o) { const s = JSON.stringify(o); this.socks.forEach(ws => { if (ws.ok) this.send(ws, s); }); }
   online(pid, t) {
@@ -117,10 +117,17 @@ export class Room {
     if (this.bye[pid]) return false;
     const c = this.closedAt[pid]; return !!c && t - c < AWAY_GRACE;
   }
+  // todo mundo saiu: a partida para onde está e espera a turma voltar, seja daqui a um minuto ou em outro dia
+  autoPausa() {
+    const S = this.S; if (!S || S.paused || !S.managers || PAUSA_NAO.includes(S.phase)) return;
+    const c = Object.values(this.closedAt), t = c.length ? Math.max(...c) : S.now || Date.now();
+    if (pausar(S, t, "", true)) this.commit();
+  }
   onMsg(ws, m) {
     const t = Date.now(); if (!m || typeof m !== "object") return;
     if (m.t === "hello") {
       const pid = String(m.pid || "").slice(0, 40); if (!pid) return;
+      if (this.velho) { this.velho = false; if (this.S && t - (this.S.now || t) > 60000) this.autoPausa(); } // a sala foi recarregada depois de um tempo parada
       ws.pid = pid; this.last[pid] = t; delete this.bye[pid]; delete this.closedAt[pid];
       if (m.tok) readToken(this.env, m.tok).then(uid => { if (uid && this.uids[pid] !== uid) { this.uids[pid] = uid; this.state.storage.put("uids", this.uids).catch(() => { }); } }).catch(() => { });
       if (m.create) {
@@ -156,12 +163,13 @@ export class Room {
       if (ok) changed = true;
     });
     if (changed) this.commit(); else this.saveDirty = true;
+    if (changed && q.some(it => it && it.a && it.a.t === "pause")) this.save(true);
   }
   commit() { this.S.rev = (this.S.rev || 0) + 1; this.dirty = true; this.saveDirty = true; }
   startLoop() { if (this.loop) return; this.loop = setInterval(() => this.tick(), 250); this.state.storage.setAlarm(Date.now() + 30000).catch(() => { }); }
   tick() {
     const S = this.S, t = Date.now();
-    if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.save(true); } return; }
+    if (!this.socks.size) { if (t - Math.max(...Object.values(this.closedAt), this.since) > 15000) { clearInterval(this.loop); this.loop = null; this.autoPausa(); this.save(true); } return; }
     if (!S) return;
     if ((S.phase === "final" || S.phase === "dmend") && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
     // quem está logado na mesma sala vira amigo assim que a partida começa (ex.: a galera da call do Discord)
@@ -230,10 +238,12 @@ export class Room {
   // quem saiu vira bot até voltar; os controles de anfitrião passam pra outro se o criador sair
   awayCheck(t) {
     const S = this.S, A = S.away = S.away || {}; let ch = false;
+    if (t - this.since > 12000 && !S.managers.some(m => !m.cpu && this.online(m.pid, t))) this.autoPausa();
+    if (S.paused && S.paused.auto && S.paused.esp.length && S.paused.esp.every(p => this.online(p, t) || !S.managers.some(m => m.pid === p))) ch = retomar(S, t) || ch; // voltou todo mundo
     S.managers.forEach((m, i) => {
       if (m.cpu) { if (A[i]) { delete A[i]; ch = true; } return; }
       const on = this.online(m.pid, t);
-      if (!on && !A[i] && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
+      if (!on && !A[i] && !S.paused && S.phase !== "lobby" && t - this.since > 12000) { A[i] = t; ch = true; addLog(S, `${m.name} saiu da sala. Um bot cuida do ${m.team || "time"} até ele voltar.`); }
       if (on && A[i]) { delete A[i]; ch = true; addLog(S, `${m.name} voltou!`); }
     });
     const on = S.managers.map((m, i) => !m.cpu && this.online(m.pid, t) ? 1 : 0).join("");
