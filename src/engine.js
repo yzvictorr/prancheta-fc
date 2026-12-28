@@ -480,13 +480,23 @@ function answerDil(S, mi, i) {
 }
 /* ---------- clássico ao vivo: 1º tempo, intervalo (cada técnico muda o estilo), 2º tempo ---------- */
 const LIVE_MS = 300; // cada minuto de jogo dura 0,3 s
-const LIVE_CAP = 1e9; // todos os clássicos são jogados ao vivo, um de cada vez
+const LIVE_CAP = 1e9; // todos os clássicos são jogados ao vivo
 function halfGoals(S, h, a, o) { const [lh, la] = matchLam(S, h, a, o); return [poisson(S, lh / 2), poisson(S, la / 2)]; }
 function scorerList(S, cid, n) { const r = {}; scorers(S, cid, n, r, "x"); return r.x || []; }
-// clássicos em fila: só o primeiro que não terminou pode começar; o próximo começa sozinho depois de alguns segundos
-function liveCur(S) { return (S.season.pend || []).find(p => p.st !== "done"); }
+// clássicos ao mesmo tempo: cada clube joga um por vez. Quem tem 2 ou mais no mês espera o primeiro acabar, e o adversário espera junto
+const liveOn = p => p.st !== "done" && (p.st !== "pre" || !!p.autoAt); // chamado para o campo ou com a bola rolando
+function liveBusy(S, but) { const b = new Set(); (S.season.pend || []).forEach(p => { if (p !== but && liveOn(p)) { b.add(p.h); b.add(p.a); } }); return b; }
+function liveFree(S, p) { const b = liveBusy(S, p); return !b.has(p.h) && !b.has(p.a); }
+// chama todos os jogos com os dois clubes livres; quem ainda tem mais jogos no mês entra antes, para a rodada acabar mais cedo
+function liveCall(S, now) {
+  const pend = S.season.pend || [], wait = pend.filter(p => p.st === "pre" && !p.autoAt); if (!wait.length) return false;
+  const busy = liveBusy(S), left = {}; pend.forEach(p => { if (p.st !== "done") [p.h, p.a].forEach(c => { left[c] = (left[c] || 0) + 1; }); });
+  const w = p => Math.max(left[p.h], left[p.a]) * 100 + left[p.h] + left[p.a], dl_ = now + (pend.some(p => p.st === "done") ? 8000 : 20000); let ch = false;
+  wait.map((p, k) => [p, k]).sort((x, y) => w(y[0]) - w(x[0]) || x[1] - y[1]).forEach(([p]) => { if (busy.has(p.h) || busy.has(p.a)) return; busy.add(p.h); busy.add(p.a); p.autoAt = dl_; ch = true; });
+  return ch;
+}
 function liveKick(S, p, now) {
-  if (p.st !== "pre" || (now && liveCur(S) !== p)) return false;
+  if (p.st !== "pre" || (now && !liveFree(S, p))) return false;
   const [gh, ga] = halfGoals(S, p.h, p.a, {}); p.h1 = [gh, ga]; p.sh = scorerList(S, p.h, gh); p.sa = scorerList(S, p.a, ga);
   p.st = "h1"; p.t0 = now; p.htAt = now + 45 * LIVE_MS + 800;
   S.managers.forEach((m, i) => { if (isBot(S, i) && (m.club === p.h || m.club === p.a)) p.sty[m.club === p.h ? "h" : "a"] = pick(S, Object.keys(STY)); });
@@ -507,10 +517,9 @@ function liveTick(S, now) {
     if (p.st === "h1" && now >= p.htAt) { p.st = "ht"; p.htDl = now + 20000; ch = true; }
     if (p.st === "ht" && (now >= p.htDl || (p.sty.h && p.sty.a))) { liveSecond(S, p, now); ch = true; }
     if (p.st === "h2" && now >= p.endAt) { p.st = "done"; p.doneAt = now; ch = true; }
+    if (p.st === "pre" && p.autoAt && now >= p.autoAt && liveKick(S, p, now)) ch = true;
   });
-  const cur = liveCur(S);
-  if (cur && cur.st === "pre") { if (!cur.autoAt) { cur.autoAt = now + ((se.pend || []).some(p => p.st === "done") ? 8000 : 20000); ch = true; } else if (now >= cur.autoAt) { liveKick(S, cur, now); ch = true; } }
-  return ch;
+  return liveCall(S, now) || ch;
 }
 // jogos entre presidentes que cada um assiste no próprio aparelho (copas): 30 s a mais no relógio do mês para cada um, até 4
 function watchExtra(S) {
@@ -525,7 +534,7 @@ function stepLeague(S, c, s) {
   const r = lrng(S.season.seed ^ hash(c.id)); const rounds = roundRobin(c.teams, c.teams.length <= 24, r);
   const from = c.rd || 0, to = Math.round(rounds.length * LF[s]);
   const se = S.season, liveOK = (S.managers || []).filter((m, i) => !isBot(S, i)).length >= 1 && (S.managers || []).length > 1;
-  // todo jogo entre presidentes da sala vai ao vivo, em fila (os maiores jogos da tabela primeiro)
+  // todo jogo entre presidentes da sala vai ao vivo (os maiores jogos da tabela primeiro)
   const cand = []; if (liveOK) for (let i = from; i < to; i++) rounds[i].forEach(([h, a]) => { if (HUMAN(S, h) && HUMAN(S, a)) cand.push([i, h, a]); });
   const posOf = (() => { const t = sortTable(c.table).map(r => r[0]); return x => { const k = t.indexOf(x); return k < 0 ? 99 : k; }; })();
   const live = new Set(cand.sort((x, y) => (posOf(x[1]) + posOf(x[2])) - (posOf(y[1]) + posOf(y[2])) || x[0] - y[0]).slice(0, LIVE_CAP).map(x => x.join(":")));
@@ -2208,4 +2217,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

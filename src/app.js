@@ -146,10 +146,11 @@ function startLocal(resume) {
 function saveLocal() { if (NET.mode === "local" && S) { try { S.savedAt = now(); store("rfc_local", JSON.stringify(S)); } catch (e) { } } }
 
 /* ---------- relógios na tela ---------- */
-setInterval(() => {
+function relogios() {
   document.querySelectorAll("[data-dl]").forEach(el => { const d = +el.dataset.dl; if (!d) { el.textContent = "–"; return; } const s = Math.max(0, Math.ceil((d - now()) / 1000)); el.textContent = s > 900 ? "∞" : s; el.classList.toggle("hot", s <= 5); });
   document.querySelectorAll("[data-bar]").forEach(el => { const [d, tot] = el.dataset.bar.split(":").map(Number); const left = Math.max(0, d - now()); el.style.width = Math.min(100, 100 * left / tot) + "%"; });
-}, 250);
+}
+setInterval(relogios, 250);
 
 /* ================= PEÇAS VISUAIS ================= */
 const FLAG = { "Brasil": "br", "Argentina": "ar", "Inglaterra": "gb-eng", "Espanha": "es", "França": "fr", "Alemanha": "de", "Japão": "jp", "Colômbia": "co", "Itália": "it", "Uruguai": "uy", "Estados Unidos": "us", "Holanda": "nl", "Suécia": "se", "Sérvia": "rs", "Coreia do Sul": "kr", "Equador": "ec", "Portugal": "pt", "Paraguai": "py", "Noruega": "no", "Venezuela": "ve", "Irlanda": "ie", "Bolívia": "bo", "China": "cn", "Ucrânia": "ua", "Dinamarca": "dk", "Perú": "pe", "Polónia": "pl", "Chile": "cl", "República Checa": "cz", "Bélgica": "be", "Croácia": "hr", "México": "mx", "Austrália": "au", "Roménia": "ro", "Índia": "in", "Turquia": "tr", "Arábia Saudita": "sa", "Áustria": "at", "Israel": "il", "Hungria": "hu", "Suiça": "ch", "Grécia": "gr", "Eslováquia": "sk", "Escócia": "gb-sct", "Nigéria": "ng", "Bulgária": "bg", "Senegal": "sn", "Marrocos": "ma", "Costa do Marfim": "ci", "Gana": "gh", "Chipre": "cy", "Qatar": "qa", "Emirados Árabes Unidos": "ae", "País de Gales": "gb-wls", "Bósnia-Herzegovina": "ba", "Camarões": "cm", "Mali": "ml", "Canadá": "ca", "Argélia": "dz", "Eslovénia": "si", "Irlanda do Norte": "gb-nir", "RD do Congo": "cd", "Kosovo": "xk", "Gâmbia": "gm", "Albânia": "al", "Nova Zelândia": "nz", "Finlândia": "fi", "Islândia": "is", "Jamaica": "jm", "Montenegro": "me", "Guiné": "gn", "Geórgia": "ge", "Tunísia": "tn", "Cabo Verde": "cv", "Panamá": "pa", "Burkina Faso": "bf", "Guiné Bissau": "gw", "Angola": "ao", "Suriname": "sr", "Macedónia do Norte": "mk", "Egito": "eg", "Síria": "sy", "Moldávia": "md", "Congo": "cg", "Irão": "ir", "Costa Rica": "cr", "Curacao": "cw", "Togo": "tg", "África do Sul": "za", "Haiti": "ht", "Serra Leoa": "sl", "Palestina": "ps", "Estónia": "ee", "Gabão": "ga", "Rússia": "ru", "Iraque": "iq", "Arménia": "am", "Quénia": "ke", "Martinica": "mq", "Comores": "km", "Bielorrússia": "by", "Guadalupe": "gp", "Indonésia": "id", "Mauritânia": "mr", "República Central Africana": "cf", "Trinidad e Tobago": "tt", "Jordânia": "jo", "Zimbabué": "zw", "Uganda": "ug", "Luxemburgo": "lu", "Zâmbia": "zm", "Benim": "bj", "Madagascar": "mg", "Lituânia": "lt", "Honduras": "hn", "República Dominicana": "do", "Letónia": "lv", "Hong Kong": "hk", "Granada": "gd", "Guiana": "gy", "Libéria": "lr", "Malta": "mt", "Azerbaijão": "az", "Guiné Equatorial": "gq", "Ilhas Faroe": "fo", "Uzbequistão": "uz", "Sudão": "sd", "Líbano": "lb", "Filipinas": "ph", "Burundi": "bi", "Santa Lúcia": "lc", "Tanzânia": "tz", "Ruanda": "rw", "Níger": "ne", "El Salvador": "sv", "Malawi": "mw", "Iémen": "ye", "Eritreia": "er", "Líbia": "ly", "Malásia": "my", "Somália": "so", "Liechtenstein": "li", "Moçambique": "mz", "Chade": "td", "Guatemala": "gt", "Sudão do Sul": "ss", "Afeganistão": "af", "Porto Rico": "pr", "Paquistão": "pk", "Guiana Francesa": "gf", "Antígua e Barbuda": "ag", "Bahrain": "bh", "Taipé Chinesa": "tw", "Namíbia": "na", "Gibraltar": "gi", "Tailândia": "th", "Bangladeche": "bd", "Barbados": "bb", "Singapura": "sg", "Andorra": "ad", "Bermuda": "bm", "Cazaquistão": "kz", "Cuba": "cu", "Tajiquistão": "tj", "Botsuana": "bw", "Dominica": "dm", "Quirguistão": "kg", "Coreia do Norte": "kp", "Mongólia": "mn", "Maurícias": "mu" };
@@ -218,6 +219,7 @@ function render() {
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
   if (Math.abs(window.scrollY - sy) > 1) window.scrollTo(0, sy);
   const log = document.querySelector(".chat .msgs"); if (log) log.scrollTop = log.scrollHeight;
+  relogios(); // já desenha com o tempo certo, sem piscar
 }
 function topBar() {
   const m = S && me(); const STP = S && S.settings.mode === "draft" ? STEPS_DM : STEPS, si = S ? STP.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
@@ -794,6 +796,7 @@ document.addEventListener("click", e => {
     case "rulesclose": if (e.target.closest("[data-stop]") && !e.target.closest("button[data-a=rulesclose]")) return; UI.rules = null; render(); break;
     case "simto": act({ t: "simto", to: +d.k }); break;
     case "tslot": case "tbench": tacClick(a, d); break;
+    case "lqsee": UI.lqF = season().n + ":" + d.k; (UI.liveG = UI.liveG || {})[d.k] = 99; render(); break; // 99: não comemora de novo os gols que já saíram
     case "kickoff": act({ t: "kickoff", id: +d.k }); break;
     case "htsty": act({ t: "htsty", id: +d.k, st: d.s }); break;
     case "train": act({ t: "train", k: d.k }); break;
@@ -1253,11 +1256,19 @@ function liveMatches() {
   const pend = (se.pend || []).filter(p => p.m === st - 1 || p.st !== "done");
   S.managers.forEach(m => ((se.fx || {})[m.club] || []).forEach(r => { if (r.m !== st - 1 || r.live) return; const other = r.h === m.club ? r.a : r.h; if (!S.managers.some(x => x.club === other)) return; const k = `${se.n}:${r.c}:${r.r}:${r.h}:${r.a}`; if (seen.has(k)) return; seen.add(k); list.push([r, k]); }));
   if (!list.length && !pend.length) return "";
-  // um clássico por vez: o atual em destaque, os próximos na fila e os que já acabaram resumidos
-  const cur = pend.find(p => p.st !== "done"), done = pend.filter(p => p.st === "done"), queue = pend.filter(p => p.st !== "done" && p !== cur);
-  const mini = (p, tag) => { const r = p.res; return `<div class="lqmini ${tag}">${crest(p.h)}<b>${esc(W.C[p.h].short)}</b><span class="num">${r ? `${r.gh} x ${r.ga}` : "x"}</span><b>${esc(W.C[p.a].short)}</b>${crest(p.a)}<small class="muted">${tag === "next" ? "na fila" : "fim de jogo"}</small></div>`; };
-  return `<div class="sec"><h2>Clássicos do mês</h2><span class="muted small">Jogos entre presidentes da sala, ao vivo e um de cada vez${pend.length > 1 ? ` · ${done.length}/${pend.length} jogados` : ""}.</span></div>
+  // todos com os dois times livres jogam ao mesmo tempo: um em destaque, os outros em quadros; quem está ocupado espera
+  const mc0 = (S.managers[myIdx()] || {}).club, isMine = p => p.h === mc0 || p.a === mc0, onAir = p => p.st !== "done" && (p.st !== "pre" || !!p.autoAt);
+  const done = pend.filter(p => p.st === "done"), on = pend.filter(onAir), wait = pend.filter(p => p.st !== "done" && !onAir(p)), mineOn = on.find(isMine);
+  if (mineOn && UI.lqMine !== se.n + ":" + mineOn.id) { UI.lqMine = se.n + ":" + mineOn.id; UI.lqF = null; } // o seu jogo começou: ele vai para o destaque
+  const cur = on.find(p => se.n + ":" + p.id === UI.lqF) || mineOn || on[0] || wait[0], others = on.filter(p => p !== cur), queue = wait.filter(p => p !== cur);
+  const who = c => { const m = S.managers.find(x => x.club === c); return m ? `<i style="--c:${m.color}">${esc(m.name)}</i>` : ""; };
+  const tile = p => { const x = liveNow(p), pre = p.st === "pre", me1 = isMine(p), ask = p.st === "ht" && me1 && !p.sty[p.h === mc0 ? "h" : "a"];
+    return `<button class="lqt ${pre ? "pre" : "on"} ${x.flash ? "goal" : ""} ${me1 ? "mine" : ""}" data-a="lqsee" data-k="${p.id}" aria-label="Ver ${esc(W.C[p.h].short)} x ${esc(W.C[p.a].short)}"><span class="t">${crest(p.h)}<b>${esc(W.C[p.h].short)}</b>${who(p.h)}</span><span class="s num">${pre ? "x" : `${x.gh} x ${x.ga}`}<small>${pre ? `em ${dlEl(p.autoAt)} s` : x.flash ? "GOL!" : p.st === "ht" ? "intervalo" : x.min + "'"}</small></span><span class="t">${crest(p.a)}<b>${esc(W.C[p.a].short)}</b>${who(p.a)}</span>${ask ? `<em>Escolha o seu estilo</em>` : me1 ? `<em>Seu jogo</em>` : ""}</button>`; };
+  const hold = p => { const b = [p.h, p.a].filter(c => on.some(o => o.h === c || o.a === c)).map(c => W.C[c].short); return b.length ? `espera o ${esc(b.join(" e o "))} acabar` : "já vai começar"; };
+  const mini = (p, tag) => { const r = p.res; return `<div class="lqmini ${tag}">${crest(p.h)}<b>${esc(W.C[p.h].short)}</b><span class="num">${r ? `${r.gh} x ${r.ga}` : "x"}</span><b>${esc(W.C[p.a].short)}</b>${crest(p.a)}<small>${tag === "next" ? hold(p) : "fim de jogo"}</small></div>`; };
+  return `<div class="sec"><h2>Clássicos do mês</h2><span class="muted small">Jogos entre presidentes da sala, ao vivo e ao mesmo tempo${pend.length > 1 ? ` · ${done.length}/${pend.length} jogados` : ""}. Quem tem mais de um no mês joga um depois do outro.</span></div>
     ${cur ? `<div class="lqcur">${livePend(cur)}</div>` : ""}
+    ${others.length ? `<h3 class="lqh">Rolando agora em outros campos</h3><div class="lqts">${others.map(tile).join("")}</div>` : ""}
     ${queue.length || done.length ? `<div class="lqlist">${queue.map(p => mini(p, "next")).join("")}${done.slice().reverse().map(p => mini(p, "fim")).join("")}</div>` : ""}
     ${list.length ? (() => { const mc = (S.managers[myIdx()] || {}).club, mine = list.filter(([r]) => r.h === mc || r.a === mc), oth = list.filter(([r]) => r.h !== mc && r.a !== mc), big = list.length > 4;
       const chip = ([r]) => `<div class="lqmini fim">${crest(r.h)}<b>${esc(W.C[r.h].short)}</b><span class="num">${r.gh} x ${r.ga}</span><b>${esc(W.C[r.a].short)}</b>${crest(r.a)}</div>`;
@@ -1320,10 +1331,9 @@ function roar(big) {
     src.connect(f); f.connect(g); g.connect(A.destination); src.start();
   } catch (e) { }
 }
-function livePend(p) {
-  UI.liveG = UI.liveG || {};
-  const H = W.C[p.h], A = W.C[p.a], mh = S.managers.find(m => m.club === p.h), ma = S.managers.find(m => m.club === p.a), i = myIdx(), me_ = S.managers[i];
-  const side = me_ ? (me_.club === p.h ? "h" : me_.club === p.a ? "a" : null) : null, T = now();
+// placar, minuto e lances de um clássico neste instante
+function liveNow(p) {
+  const T = now();
   let min = 0; if (p.st === "h1") min = Math.min(45, (T - p.t0) / LIVE_MS); else if (p.st === "ht") min = 45; else if (p.st === "h2") min = Math.min(90, 45 + (T - p.t2) / LIVE_MS); else if (p.st === "done") min = 91;
   min = Math.floor(min);
   // eventos: gols do 1º tempo entre 1' e 45', do 2º entre 46' e 90'
@@ -1336,14 +1346,20 @@ function livePend(p) {
   ev.forEach(e => { const L = NARR[e.k]; if (L) e.f = L[Math.floor(rnd() * L.length)]; });
   ev.sort((a, b) => a.min - b.min);
   const seen = ev.filter(e => e.min <= min && (e.k !== "gol" || (e.min <= 45 ? p.h1 : res))), gh = seen.filter(e => e.k === "gol" && e.side === "h").length, ga = seen.filter(e => e.k === "gol" && e.side === "a").length;
-  if ((UI.liveG[p.id] || 0) < gh + ga && p.st !== "done") roar(true); UI.liveG[p.id] = gh + ga;
   const last = seen.filter(e => e.k === "gol").slice(-1)[0], flash = last && min - last.min <= 3 && p.st !== "done";
+  return { h1, min, seen, gh, ga, flash };
+}
+function livePend(p) {
+  UI.liveG = UI.liveG || {};
+  const H = W.C[p.h], A = W.C[p.a], mh = S.managers.find(m => m.club === p.h), ma = S.managers.find(m => m.club === p.a), i = myIdx(), me_ = S.managers[i];
+  const side = me_ ? (me_.club === p.h ? "h" : me_.club === p.a ? "a" : null) : null, { h1, min, seen, gh, ga, flash } = liveNow(p);
+  if ((UI.liveG[p.id] || 0) < gh + ga && p.st !== "done") roar(true); UI.liveG[p.id] = gh + ga;
   const nm = e => { const q = e.pid && P(e.pid); return q ? esc(q.n) : e.side === "h" ? esc(H.short) : esc(A.short); };
   const txt = e => (e.f || "").replace("{p}", nm(e)).replace("{t}", e.side === "h" ? esc(H.short) : esc(A.short));
   const team = (c, m, sd) => `<div class="lteam ${sd}">${crest(c, "lg")}<b>${esc(W.C[c].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}${p.sty[sd] && p.st !== "pre" ? `<small class="muted">${esc(STY[p.sty[sd]][0])}</small>` : ""}</div>`;
   const lbl = { pre: "⚔ Clássico da resenha", h1: "● 1º tempo", ht: "Intervalo", h2: "● 2º tempo", done: "Fim de jogo" }[p.st];
   let mid = "";
-  if (p.st === "pre") mid = `<button class="btn gold big" data-a="kickoff" data-k="${p.id}">▶ Dar o pontapé inicial</button><div class="small muted" style="text-align:center">O jogo é de verdade: no intervalo cada técnico escolhe o estilo do 2º tempo. Todo mundo da sala assiste junto. ${p.autoAt ? `Se ninguém der o pontapé, a bola rola sozinha em ${dlEl(p.autoAt)}.` : "A bola rola sozinha daqui a pouco."}</div>`;
+  if (p.st === "pre") mid = `<button class="btn gold big" data-a="kickoff" data-k="${p.id}">▶ Dar o pontapé inicial</button><div class="small muted" style="text-align:center">O jogo é de verdade: no intervalo cada técnico escolhe o estilo do 2º tempo. ${p.autoAt ? `Se ninguém der o pontapé, a bola rola sozinha em ${dlEl(p.autoAt)}.` : "A bola rola sozinha daqui a pouco."}</div>`;
   if (p.st === "ht") mid = `<div class="htbox"><b>Intervalo: ${h1[0]} x ${h1[1]}</b>${side ? `<div class="small">Como o seu time volta para o 2º tempo?</div><div class="stys">${Object.entries(STY).map(([k, v]) => `<button class="sty ${p.sty[side] === k ? "on" : ""}" data-a="htsty" data-k="${p.id}" data-s="${k}"><b>${v[0]}</b><span>${STY_TIP[k]}</span></button>`).join("")}</div>` : `<div class="small muted">Os técnicos estão escolhendo a estratégia do 2º tempo...</div>`}<div class="row small muted">Volta em ${dlEl(p.htDl)} s</div></div>`;
   return `<div class="live ${p.st === "done" ? "over" : p.st === "pre" ? "idle" : "on"} ${flash ? "goal" : ""}"><div class="lhead"><span class="lbadge ${["h1", "h2"].includes(p.st) ? "rec" : ""}">${lbl}</span><span class="muted small">${esc(compName(p.c))} · ${esc(p.r)}</span><span class="spacer"></span><button class="btn sm ghost" data-a="mute">${UI.mute ? "🔇" : "🔊"} Torcida</button></div>
     ${flash ? `<div class="goalbanner">GOOOOL!</div>` : ""}

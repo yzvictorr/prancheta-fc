@@ -15,7 +15,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões. Em toda rodada o jogo procura opções que cada presidente consiga pagar. Quem está com o caixa baixo ainda recebe **Oportunidades**: jogadores com 40% de desconto que só esse grupo pode levar, até 2 por mercado.
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
 5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. **Todo mês você decide**: um dilema (poupar titulares, aumento do craque, bicho, briga no vestiário, garoto da base...) com efeito em força, dinheiro ou lesões, e se a prioridade é a liga ou as copas. No meio da temporada abre a janela de transferências, que termina com o **último dia da janela**: 3 jogadores e lances fechados ao mesmo tempo (dá para desligar na sala).
-   - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes na fila e só começa a contar depois do último. Jogos de copa entre presidentes somam 30 s cada (até 4). Se todos apertarem Simular, os jogos que faltam terminam na hora.
+   - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes e só começa a contar depois do último. Todo clássico com os dois times livres começa junto; quem tem 2 ou mais no mês joga um depois do outro, e o adversário espera. Jogos de copa entre presidentes somam 30 s cada (até 4). Se todos apertarem Simular, os jogos que faltam terminam na hora.
 6. **Resenha**: títulos, prêmios individuais, seleção do campeonato e missões viram pontos. Missão não cumprida? Gira a **roleta do azar**.
 
 ## Modos
@@ -27,7 +27,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 ## Destaques
 
-- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, com escolha de estilo no intervalo.
+- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, com escolha de estilo no intervalo. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
 - 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
 - 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês.
 - 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
