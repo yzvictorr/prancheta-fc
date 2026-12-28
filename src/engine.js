@@ -699,13 +699,13 @@ const PRES = {
   nac4: { t: "mkt", txt: () => "Elenco global: contrate jogadores de 4 nacionalidades diferentes.", ok: x => new Set(x.buys.map(b => b.nat)).size >= 4 },
   noBronzeAtk: { t: "mkt", m: "one", txt: () => "Não queremos atacantes de terceira prateleira: nada de bronze em PE, PD ou centroavante.", ok: x => !x.buys.some(b => b.tier === "bronze" && ATK_POS.includes(b.pos)), live: 1 },
   noPromAtk: { t: "mkt", m: "car", txt: () => "Ataque pronto: nada de promessa no ataque (PE, PD e centroavante).", ok: x => !x.buys.some(b => b.cat === "prom" && ATK_POS.includes(b.pos)), live: 1 },
-  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas daqui pra frente.", ok: x => x.rounds.every(r => x.buys.some(b => b.r === r)), live: 1 },
+  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas daqui pra frente (pode falhar em uma).", ok: x => x.rounds.filter(r => !x.buys.some(b => b.r === r)).length <= 1, live: 1 },
   craque: { t: "mkt", txt: (L, S) => `Traga um craque: um jogador de ${cqOf(S)}+ de over.`, ok: x => x.buys.some(b => b.o >= cqOf(x.S)) },
   base: { t: "mkt", txt: () => "Aposta na base: contrate 2 jogadores com 21 anos ou menos.", ok: x => x.buys.filter(b => b.age <= 21).length >= 2 },
   vet2: { t: "mkt", txt: () => "Queremos experiência: contrate 2 jogadores com 30 anos ou mais.", ok: x => x.buys.filter(b => b.age >= 30).length >= 2 },
   cofre: { t: "mkt", txt: () => "Cofre cheio: termine o mercado com pelo menos 20% do orçamento inicial.", ok: x => x.m.money >= x.m.budget0 * 0.2 },
   gasta: { t: "mkt", txt: () => "Torra tudo: termine o mercado com menos de 5% do orçamento inicial.", ok: x => x.m.money <= x.m.budget0 * 0.05 },
-  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular nas próximas 3 rodadas.", ok: x => !x.sells.some(s => s.r <= x.c.from + 3), live: 1 },
+  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular nas próximas 3 rodadas.", ok: x => !x.sells.some(s => s.r <= x.c.from + 3 && !s.forced && !s.bench), live: 1 },
   pl2: { t: "mkt", txt: () => "Mercado inglês: contrate 2 jogadores que jogam na Inglaterra.", ok: x => x.buys.filter(b => ENG_LEAGUES.includes(W.C[b.from] ? W.C[b.from].lg : "")).length >= 2 },
   mesmaLiga: { t: "mkt", txt: () => "Conhece o campeonato: contrate 2 jogadores que já jogam na sua liga.", ok: x => x.buys.filter(b => W.C[b.from] && W.C[b.from].lg === x.lg).length >= 2 },
   ouro2: { t: "mkt", m: "one", txt: () => "Só prateleira de cima: contrate pelo menos 2 jogadores de ouro.", ok: x => x.buys.filter(b => b.tier === "ouro").length >= 2 },
@@ -721,7 +721,7 @@ const PRES = {
   semLeilao: { t: "mkt", txt: () => "Diretoria pão-dura: não entre em nenhum leilão daqui pra frente.", ok: x => !(x.mk.aucIn[x.mi] || []).some(r => r > x.c.from), live: 1 },
   vendeCaro: { t: "mkt", txt: () => "Faça caixa: venda um titular por pelo menos 10% do orçamento inicial.", ok: x => x.allSells.some(s => s.price >= x.m.budget0 * 0.1) },
   mantem: { t: "mkt", txt: () => "Identidade: termine o mercado com pelo menos 4 titulares que já eram do clube.", ok: x => x.x.ps.filter(p => (x.mk.xi0[x.mi] || []).includes(p.id)).length >= 4 },
-  superProm: { t: "mkt", m: "car", txt: () => "Queremos uma super promessa: traga uma promessa de prateleira 1.", ok: x => x.buys.some(b => b.cat === "prom" && b.shelf === 1) },
+  superProm: { t: "mkt", m: "car", txt: (L, S) => `Queremos uma super promessa: contrate alguém de até 23 anos com potencial ${cpOf(S)}+.`, ok: x => x.buys.some(b => b.age <= 23 && ((b.pot || 0) >= cpOf(x.S) || (!x.S.cp && b.shelf === 1))) },
   auge2: { t: "mkt", m: "car", txt: () => "Queremos 2 jogadores no auge para melhorar o time logo.", ok: x => x.buys.filter(b => b.cat === "auge").length >= 2 },
   vet1: { t: "mkt", m: "car", txt: () => "Voz da experiência: contrate pelo menos 1 veterano.", ok: x => x.buys.some(b => b.cat === "vet") },
   prom2: { t: "mkt", m: "car", txt: () => "Olho no futuro: contrate 2 promessas.", ok: x => x.buys.filter(b => b.cat === "prom").length >= 2 },
@@ -870,6 +870,7 @@ function toBudget(S, now) {
    No meio do mercado, as que sobraram: quem escolheu por último começa. */
 // over de "craque" muda com a liga: na Premier League é 86, no Brasileirão fica mais baixo (o que dá pra contratar de verdade)
 function cqOf(S) { return (S && S.cq) || 86; }
+function cpOf(S) { return (S && S.cp) || 85; } // potencial da "super promessa", também conforme a sala
 // jogadores que o mercado da sala consegue oferecer (cabem no bolso e não são dos clubes da sala)
 function mktReach(S) {
   const money = S.managers.map(m => m.money || 0), B = Math.max(10, Math.exp(money.reduce((s, v) => s + Math.log(Math.max(5, v)), 0) / Math.max(1, money.length)));
@@ -901,7 +902,7 @@ function adaptToUni(S) {
 }
 function buildPools(S) {
   const n = S.managers.length, mode = career(S) ? "car" : "one";
-  const R = mktReach(S); { const os = R.list.map(p => p.o).sort((a, b) => b - a); S.cq = clamp(os[Math.min(os.length - 1, 14)] || 86, 76, 86); }
+  const R = mktReach(S); { const os = R.list.map(p => p.o).sort((a, b) => b - a); S.cq = clamp(os[Math.min(os.length - 1, 14)] || 86, 76, 86); const ps = R.list.filter(p => p.age <= 23).map(p => p.pot).sort((a, b) => b - a); S.cp = clamp(ps[Math.min(ps.length - 1, 29)] || 85, 76, 88); }
   const feas = S.feas = cardFeasible(S, R);
   const presKeys = byFresh(S, "pres", Object.keys(PRES).filter(k => feas[k] !== false && (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && !(S.settings.fast && ["meio", "ataque", "defesa2"].includes(k)) && (k !== "liberta" || W.L[W.C[S.managers[0].club].lg].conf === "CONMEBOL")));
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
@@ -946,9 +947,11 @@ function draftPick(S, mi, num, now) {
   if (d.kind === "pres") {
     let k = slot.c; const have = m.pres.map(c => c.k);
     const prev = m.prevPres || [];
-    if (have.includes(k) || prev.includes(k) || have.some(h => S.pools.confl[h] === k)) { const okx = (x, pool, pv) => (!S.feas || S.feas[x] !== false) && !(S.uni === "sorteio" && NEEDS_AUC.pres.includes(x)) && !have.includes(x) && (!pv || !prev.includes(x)) && (!pool || !(S.pools.pres.some(y => y.c === x))) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && !have.some(h => S.pools.confl[h] === x) && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt");
-      let alt = Object.keys(PRES).filter(x => okx(x, 1, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 1)); if (!alt.length) alt = Object.keys(PRES).filter(x => okx(x, 0, 0)); // sala grande: pode repetir carta de outro presidente
-      if (alt.length) k = slot.c = pick(S, alt); }
+    const D = presDados(S, mi), viavel = {}, vi = x => viavel[x] === undefined ? (viavel[x] = presViable(S, mi, x, D)) : viavel[x];
+    const okx = (x, nova, pv) => !(S.uni === "sorteio" && NEEDS_AUC.pres.includes(x)) && !have.includes(x) && !have.some(h => conflita(h, x)) && (!pv || !prev.includes(x)) && (!nova || !S.pools.pres.some(y => y.c === x)) && (x !== "rival" || S.managers.length > 1) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt") && vi(x);
+    if (!okx(k, 0, 1)) { // repetida, em conflito ou impossível para este clube agora: sai outra no lugar
+      let alt = []; for (const [a, b] of [[1, 1], [0, 1], [0, 0]]) if (!alt.length) alt = byFresh(S, "pres", Object.keys(PRES).filter(x => okx(x, a, b)));
+      if (alt.length) k = slot.c = alt[Math.floor(rng(S) * Math.min(6, alt.length))]; }
     const c = { k, st: null, from: S.mk ? S.mk.round : 0, base: Math.round(xiStats(S, m.club).avg * 10) / 10 };
     if (k === "rival") { const others = S.managers.map((x, i) => i).filter(i => i !== mi); m.rival = pick(S, others); }
     m.pres.push(c); markSeen(S, "pres", k); addLog(S, `${m.name} tirou a presidencial nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
@@ -1011,7 +1014,7 @@ function choosePos(S, pos, now) {
   const mk = S.mk; if (mk.stage !== "pos" || !mk.left.includes(pos)) return false;
   if (pos === "ZAG2" && mk.left.includes("ZAG")) pos = "ZAG";
   mk.pos = pos; mk.left.splice(mk.left.indexOf(pos), 1); mk.round++;
-  mk.opts = marketOptions(S, realPos(pos));
+  mk.baixo = caixaBaixo(S); mk.opts = marketOptions(S, realPos(pos));
   mk.stage = "sell"; nextSeller(S, now);
   addLog(S, `Rodada ${mk.round}: ${POS_NAME[realPos(pos)]}${pos === "ZAG2" ? " (2º zagueiro)" : ""}.`, "big");
   return true;
@@ -1028,7 +1031,7 @@ function candidates(S, pos, avoid) {
   (W.byPos[pos] || []).forEach(id => { if (seen.has(id)) return; const p = pl(S, id); if (!p || p.ret || hum.has(p.c) || p.age > 35) return; all.push(p); });
   return all;
 }
-function marketOptions(S, pos, avoid) {
+function marketOptions(S, pos, avoid, semOp) {
   const mk = S.mk, B = mk.B, maxM = Math.max(...S.managers.map(m => m.money)), ref = posRef(S, pos);
   const all = candidates(S, pos, avoid); const out = [], used = new Set(), N = Math.max(3, S.managers.length);
   const top = Math.max(1, Math.min(maxM * 0.95, B * 0.55));
@@ -1066,6 +1069,7 @@ function marketOptions(S, pos, avoid) {
     });
   }
   cardBias(S, out, all, used, pos);
+  if (!semOp) oportunidades(S, out, all, used);
   out.forEach(o => mk.seen.push(o.pid));
   return out;
 }
@@ -1079,14 +1083,14 @@ const PF = {
   camisa9: (p, x) => x.pos === "ATA", lateral: (p, x) => x.pos === "LD" || x.pos === "LE", zaga: (p, x) => x.pos === "ZAG",
   base: p => p.age <= 21, vet2: p => p.age >= 30, pl2: p => ENG(p.c), mesmaLiga: (p, x) => W.C[p.c] && W.C[p.c].lg === x.lg,
   ouro2: (p, x, o) => o.tier === "ouro", bomba: (p, x, o) => o.price >= x.m.budget0 * 0.25,
-  superProm: (p, x, o) => o.cat === "prom" && o.shelf === 1, auge2: (p, x, o) => o.cat === "auge", vet1: (p, x, o) => o.cat === "vet", prom2: (p, x, o) => o.cat === "prom",
+  superProm: (p, x) => p.age <= 23 && p.pot >= cpOf(x.S), auge2: (p, x, o) => o.cat === "auge", vet1: (p, x, o) => o.cat === "vet", prom2: (p, x, o) => o.cat === "prom",
   ucl: p => p.tt && p.tt.u, mundo: p => p.tt && p.tt.w, liberta: p => p.tt && p.tt.b, selecao: p => p.tt && (p.tt.w || p.tt.e || p.tt.a), liga2: p => p.tt && p.tt.l, multi: p => p.tt && p.tt.l >= 5,
   goleiro: (p, x) => x.pos === "GOL", defesa2: (p, x) => DEF_POS.includes(x.pos), meio: (p, x) => MID_POS.includes(x.pos), ataque: (p, x) => ATK_POS.includes(x.pos)
 };
 const PBAD = { semTitulo: p => p.tt && p.tt.l, noBronzeAtk: (p, x, o) => o.tier === "bronze" && ATK_POS.includes(x.pos), noPromAtk: (p, x, o) => o.cat === "prom" && ATK_POS.includes(x.pos), economia: (p, x, o) => o.price > x.m.budget0 * 0.25 };
 const PNEED = { garimpo: 2, sulam2: 2, br2: 2, base: 2, vet2: 2, pl2: 2, mesmaLiga: 2, liga2: 2, auge2: 2, prom2: 2, ouro2: 2, pais: 3, nac4: 4 };
 // short names para a marcação nas cartas de jogador
-const PSHORT = { gringo: "estrangeiro", sub23: "até 23 anos", garimpo: "garimpo barato", camisa9: "centroavante", lateral: "lateral", zaga: "zagueiro", pais: "jogador do país", pais1: "jogador do país", sulam: "sul-americano", sulam2: "sul-americano", afr: "africano", br2: "brasileiro", nac4: "nacionalidade nova", craque: "craque 86+", base: "jovem até 21", vet2: "experiente 30+", pl2: "joga na Inglaterra", mesmaLiga: "joga na sua liga", ouro2: "prateleira de ouro", bomba: "contratação bomba", superProm: "super promessa", auge2: "jogador no auge", vet1: "veterano", prom2: "promessa", ucl: "campeão da Champions", mundo: "campeão do mundo", liberta: "campeão da Libertadores", selecao: "campeão por seleção", liga2: "campeão nacional", multi: "5+ ligas", goleiro: "goleiro novo", defesa2: "defesa nova", meio: "meio-campo novo", ataque: "ataque novo", semTitulo: "tem título de liga", noBronzeAtk: "bronze no ataque", noPromAtk: "promessa no ataque", economia: "acima de 25% do orçamento" };
+const PSHORT = { gringo: "estrangeiro", sub23: "até 23 anos", garimpo: "garimpo barato", camisa9: "centroavante", lateral: "lateral", zaga: "zagueiro", pais: "jogador do país", pais1: "jogador do país", sulam: "sul-americano", sulam2: "sul-americano", afr: "africano", br2: "brasileiro", nac4: "nacionalidade nova", craque: "craque 86+", base: "jovem até 21", vet2: "experiente 30+", pl2: "joga na Inglaterra", mesmaLiga: "joga na sua liga", ouro2: "prateleira de ouro", bomba: "contratação bomba", superProm: "potencial alto", auge2: "jogador no auge", vet1: "veterano", prom2: "promessa", ucl: "campeão da Champions", mundo: "campeão do mundo", liberta: "campeão da Libertadores", selecao: "campeão por seleção", liga2: "campeão nacional", multi: "5+ ligas", goleiro: "goleiro novo", defesa2: "defesa nova", meio: "meio-campo novo", ataque: "ataque novo", semTitulo: "tem título de liga", noBronzeAtk: "bronze no ataque", noPromAtk: "promessa no ataque", economia: "acima de 25% do orçamento" };
 function cardMarks(S, mi, o) {
   const m = S.managers[mi]; if (!m || !o || !S.mk) return [];
   const p = pl(S, o.pid); if (!p) return [];
@@ -1097,25 +1101,127 @@ function cardMarks(S, mi, o) {
   });
   return out;
 }
-// toda carta de jogador aparece obrigatoriamente no mercado em algum momento (e mais vezes se precisar de mais de um)
+/* ---------- opções garantidas ----------
+   1) cada carta pendente ganha opções que servem para ela E cabem no bolso de quem tem a carta;
+   2) todo presidente encontra pelo menos 2 jogadores que consegue pagar, um deles melhor que o titular;
+   3) quem está com o caixa baixo tem Oportunidades: preço 40% menor, só para esse grupo. */
+const CARD_POS = { goleiro: ["GOL"], camisa9: ["ATA"], lateral: ["LD", "LE"], zaga: ["ZAG"], defesa2: DEF_POS, meio: MID_POS, ataque: ATK_POS };
+function presNeed(k) { return k === "defesa2" ? 2 : PNEED[k] || 1; }
+function presGot(k, x) {
+  if (k === "nac4") return new Set(x.buys.map(b => b.nat)).size;
+  if (k === "defesa2") return x.buys.filter(b => DEF_POS.includes(b.slot)).length;
+  if (CARD_POS[k]) return PRES[k].ok(x) ? 1 : 0;
+  return x.buys.filter(b => { try { return PF[k](pl(x.S, b.pid) || b, Object.assign({}, x, { pos: b.slot, buys: x.buys.filter(y => y !== b) }), b); } catch (e) { return false; } }).length;
+}
 function cardBias(S, out, all, used, pos) {
-  const mk = S.mk; if (!out.length) return;
-  const roundsLeft = mk.left.length + 1;
-  S.managers.forEach((m, mi) => m.pres.forEach(c => {
-    const f = PF[c.k]; if (c.st || c.uni || !f || ["goleiro", "defesa2", "meio", "ataque", "camisa9", "lateral", "zaga", "garimpo", "ouro2", "bomba", "superProm", "auge2", "vet1", "prom2"].includes(c.k)) return;
-    const need = PNEED[c.k] || 1; c.seen = c.seen || 0;
-    let x; try { x = Object.assign(cardCtx(S, mi, c), { pos }); } catch (e) { return; }
-    if (out.some(o => { try { return f(pl(S, o.pid), x, o); } catch (e) { return false; } })) { c.seen++; return; }
-    const owed = need + 1 - c.seen; // aparece pelo menos need+1 vezes
-    if (owed <= 0) return;
-    if (owed < roundsLeft && rng(S) > Math.max(0.35, owed / roundsLeft)) return; // ainda dá tempo: sorteia a rodada
-    const k = Math.floor(rng(S) * out.length), o = out[k], ref = pl(S, o.pid);
-    const ageOk = p => !o.cat || (o.cat === "vet" ? p.age >= 30 : o.cat === "auge" ? p.age >= 24 && p.age <= 29 : p.age <= 23);
-    let c2 = [];
-    for (const [d, mul] of [[3, 1.6], [6, 2.5], [12, 5]]) { c2 = all.filter(p => !used.has(p.id) && ageOk(p) && p.o >= ref.o - d && p.v <= ref.v * mul + 3 && (() => { try { return f(p, x, o); } catch (e) { return false; } })()); if (c2.length) break; }
-    if (!c2.length) return;
-    const p = c2.sort((a, b) => b.o - a.o)[0]; used.add(p.id); o.pid = p.id; o.price = priceOf(S, p, o.tier === "bronze" ? "bronze" : o.tier); c.seen++;
+  const mk = S.mk; if (!out.length) return; const n = S.managers.length, rl = mk.left.length + 1, prot = new Set(), cheio = out.length + Math.ceil(n / 2) + 3;
+  const maxM = Math.max(...S.managers.map(m => m.money)), top = Math.max(1, Math.min(maxM * 0.95, mk.B * 0.55)), slot = mk.pos || pos;
+  const ageOk = (o, p) => !o.cat || (o.cat === "vet" ? p.age >= 30 : o.cat === "auge" ? p.age >= 24 && p.age <= 29 : p.age <= 23);
+  const catDe = p => p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom";
+  const st = S.managers.map((m, i) => { const id = starterAt(S, i, slot), p = id && pl(S, id); return p ? p.o : 50; });
+  const ctx = S.managers.map((m, i) => m.pres.filter(c => !c.st && !c.uni).map(c => { try { return { c, x: Object.assign(cardCtx(S, i, c), { pos }) }; } catch (e) { return null; } }).filter(Boolean));
+  const ruim = (mi, p, o) => ctx[mi].some(({ c, x }) => { try { return PBAD[c.k] && PBAD[c.k](p, x, o); } catch (e) { return false; } });
+  // garante uma opção que passa em f e custa até lim para o presidente mi (troca uma que ninguém precisa ou acrescenta)
+  const garante = (mi, f, lim, qtd, minO) => {
+    const serve = (p, o) => o.price <= lim && p.o >= minO && !ruim(mi, p, o) && f(p, o);
+    const tem = out.filter(o => serve(pl(S, o.pid), o)); tem.sort((a, b) => prot.has(b) - prot.has(a)).slice(0, qtd).forEach(o => prot.add(o));
+    for (let falta = qtd - tem.length; falta > 0; falta--) {
+      const novo = p => ({ pid: p.id, tier: "bronze", cat: mk.style === "cat" ? catDe(p) : undefined, price: priceOf(S, p, "") });
+      const c = all.filter(p => !used.has(p.id) && p.v <= Math.min(top, lim) && serve(p, novo(p))).sort((a, b) => b.o - a.o || a.v - b.v).slice(0, 8); if (!c.length) return false;
+      const p = pick(S, c), o = novo(p); used.add(p.id); if (o.cat === undefined) delete o.cat;
+      const livres = out.filter(x => !prot.has(x) && ageOk(x, p)), nc = x => out.filter(y => y.cat === x.cat).length;
+      const vai = livres.length && (mk.style !== "cat" || nc(livres[0]) > 2) ? pick(S, livres) : null;
+      if (vai) out[out.indexOf(vai)] = o; else if (out.length < cheio) out.push(o); else return false;
+      prot.add(o);
+    }
+    return true;
+  };
+  const fila = S.managers.map((m, i) => i).sort((a, b) => S.managers[a].money - S.managers[b].money);
+  // cartas: quem tem menos rodadas para cumprir passa na frente
+  const ped = []; fila.forEach(mi => ctx[mi].forEach(({ c, x }) => {
+    const f = PF[c.k]; if (!f || c.k === "ouro2") return; const falta = presNeed(c.k) - presGot(c.k, x); if (falta <= 0) return;
+    const P = CARD_POS[c.k]; if (P && !P.includes(pos)) return; if (P && (c.k === "meio" || c.k === "ataque") && x.allBuys.some(b => b.slot === pos)) return;
+    ped.push({ mi, c, x, f, falta, folga: P ? 0 : rl - falta });
   }));
+  ped.sort((a, b) => a.folga - b.folga).forEach(({ mi, c, x, f, falta, folga }) => {
+    if (folga > 2 && rng(S) > Math.max(0.55, (falta + 1) / rl)) return; // ainda dá tempo: sorteia a rodada
+    const din = S.managers[mi].money, F = (p, o) => { try { return !!f(p, x, o); } catch (e) { return false; } }, q = CARD_POS[c.k] ? 2 : 1;
+    let ok = false; for (const [lim, mo] of [[din * (falta > 1 ? 0.5 : 0.8), st[mi] - 3], [din * 0.95, st[mi] - 8], [din * 0.95, 0]]) if (!ok) ok = garante(mi, F, lim, q, mo);
+    if (ok) c.seen = (c.seen || 0) + 1;
+  });
+  // bolso: do mais pobre para o mais rico
+  fila.forEach(mi => { const din = S.managers[mi].money; if (din < 0.5) return; for (const mo of [st[mi] + 2, st[mi] + 1, st[mi] - 1]) if (garante(mi, () => true, din * 0.7, 1, mo)) break; garante(mi, () => true, din * 0.95, 2, st[mi] - 4); });
+  // arruma as prateleiras de novo
+  if (mk.style === "cat") {
+    const ord = c => c === "prom" ? (a, b) => { const x = pl(S, a.pid), y = pl(S, b.pid); return (y.pot + y.o) - (x.pot + x.o); } : (a, b) => { const x = pl(S, a.pid), y = pl(S, b.pid); return y.o - x.o || x.v - y.v; };
+    const nova = []; Object.keys(CATS).forEach(c => { const g = out.filter(o => o.cat === c).sort(ord(c)); g.forEach((o, i) => { o.shelf = i + 1; o.tier = ["ouro", "prata", "bronze"][Math.min(2, Math.floor(i * 3 / g.length))]; nova.push(o); }); });
+    out.splice(0, out.length, ...nova);
+  } else {
+    out.sort((a, b) => pl(S, b.pid).v - pl(S, a.pid).v || pl(S, b.pid).o - pl(S, a.pid).o); const nO = Math.ceil(out.length / 3), nP = Math.ceil((out.length - nO) / 2);
+    out.forEach((o, i) => { o.tier = i < nO ? "ouro" : i < nO + nP ? "prata" : "bronze"; o.shelf = i + 1; });
+  }
+  out.forEach(o => { o.price = priceOf(S, pl(S, o.pid), o.tier === "bronze" ? "bronze" : ""); });
+}
+// caixa baixo: menos da metade do dinheiro de um presidente médio da sala, ou quase nada para o mercado; no máximo 2 oportunidades por mercado
+const OP_MAX = 2, OP_DESC = 0.6;
+function caixaBaixo(S) {
+  const mk = S.mk, v = S.managers.map(m => m.money).sort((a, b) => a - b), med = v[Math.floor(v.length / 2)];
+  return S.managers.map((m, i) => i).filter(i => (S.managers[i].money < med * 0.5 || S.managers[i].money < mk.B * 0.1) && ((mk.opU || {})[i] || 0) < OP_MAX);
+}
+function podeOp(S, mi, o) { return !o || !o.op || ((S.mk && S.mk.baixo) || []).includes(mi); }
+function oportunidades(S, out, all, used) {
+  const mk = S.mk, L = (mk.baixo || []).slice().sort((a, b) => S.managers[a].money - S.managers[b].money); if (!L.length) return;
+  const q = Math.min(4, Math.ceil(L.length / 2) + 1), n0 = out.length;
+  for (let k = 0; k < q; k++) {
+    const mi = L[Math.floor(k * L.length / q)], din = S.managers[mi].money, id = starterAt(S, mi, mk.pos), cur = id ? pl(S, id).o : 50, pr = p => din < 1 && p.v < Math.max(3, mk.B * 0.02) ? 0 : r05(Math.max(0.5, priceOf(S, p, "") * OP_DESC));
+    const fx = [[24, 29], [16, 23], [30, 35]][(mk.round + k) % 3]; // varia a idade: não só veterano barato
+    let c = []; for (const [mo, l, livre] of [[cur + 1, 0.8, 0], [cur + 3, 0.6, 1], [cur + 1, 0.8, 1], [cur - 2, 1, 1], [0, 1, 1]]) { c = all.filter(p => !used.has(p.id) && (livre || (p.age >= fx[0] && p.age <= fx[1])) && p.o >= mo && p.v <= mk.B * 0.2 && pr(p) <= din * l); if (c.length) break; }
+    if (!c.length) continue;
+    const p = pick(S, c.sort((a, b) => b.o - a.o || a.v - b.v).slice(0, 6)); used.add(p.id);
+    const o = { pid: p.id, tier: "bronze", op: 1, de: priceOf(S, p, ""), price: pr(p) }; if (mk.style === "cat") o.cat = p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom";
+    o.shelf = (o.cat ? out.filter(x => x.cat === o.cat).length : out.length) + 1; out.push(o);
+  }
+  if (mk.style === "cat" && out.length > n0) { const g = Object.keys(CATS).flatMap(c => out.filter(o => o.cat === c)); out.splice(0, out.length, ...g); }
+}
+/* ---------- dá para cumprir? ----------
+   Antes de entregar uma presidencial, confere com o clube, o dinheiro e as posições que ainda faltam no mercado. */
+const CONFLITO = [["liga2", "semTitulo"], ["multi", "semTitulo"], ["ucl", "semTitulo"], ["mundo", "semTitulo"], ["cofre", "gasta"], ["cofre", "reform"], ["economia", "bomba"], ["economia", "craque"], ["jovem", "vet2"], ["leilao", "semLeilao"], ["fiel", "vende1"], ["fiel", "vendeCaro"], ["mantem", "reform"], ["prom2", "noPromAtk"]];
+const conflita = (a, b) => CONFLITO.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+function presDados(S, mi) {
+  const m = S.managers[mi], on = S.mk && !S.mk.done, left = on ? S.mk.left : S.settings.fast ? FAST_POS : MARKET_POS, x = cardCtx(S, mi, { from: on ? S.mk.round : 0 }); if (!on) Object.assign(x, { allBuys: [], buys: [], allSells: [] });
+  const B = Math.max(10, Math.exp(S.managers.reduce((s, q) => s + Math.log(Math.max(5, q.money)), 0) / S.managers.length)), top = Math.max(1, Math.min(Math.max(...S.managers.map(q => q.money)) * 0.95, B * 0.55));
+  const cache = {}, vagas = left.map(pos => { const rp = realPos(pos), id = starterAt(S, mi, pos), p = id && pl(S, id), cur = p ? p.o : 50; return { pos: rp, st: p || null, cur, cand: (cache[rp] = cache[rp] || candidates(S, rp).filter(q => q.v <= Math.min(top, m.money * 0.95))).filter(q => q.o >= cur - 8) }; });
+  return { m, x, left, vagas, B, on, n: left.length, xs: xiStats(S, m.club) };
+}
+function presViable(S, mi, k, D) {
+  const { m, x, vagas, n } = D, d = PRES[k], b0 = m.budget0 || 1, din = m.money, tem = (...P) => vagas.filter(v => P.includes(v.pos) && v.cand.length > 1).length, ja = p => x.allBuys.some(b => b.slot === p);
+  if (d.t === "fim") return !["copa", "cont"].includes(k) || compsOf(S, m.club).some(c => c.kind === "cup" || (k === "cont" && c.kind === "cont"));
+  switch (k) {
+    case "goleiro": return !ja("GOL") && tem("GOL") > 0;
+    case "camisa9": return !ja("ATA") && tem("ATA") > 0;
+    case "lateral": return !ja("LD") && !ja("LE") && tem("LD", "LE") > 0;
+    case "zaga": return !ja("ZAG") && tem("ZAG") > 0;
+    case "defesa2": return tem(...DEF_POS) >= 3;
+    case "meio": case "ataque": { const P = CARD_POS[k]; return P.every(p => ja(p) || tem(p)) && P.filter(p => !ja(p)).length >= 2 && din >= b0 * 0.15; }
+    case "noBronzeAtk": case "noPromAtk": return vagas.filter(v => ATK_POS.includes(v.pos)).length >= 2;
+    case "reform": return n <= 6 && n >= 3 && din >= b0 * 0.3 && vagas.every(v => v.cand.filter(p => p.v <= din / n).length > 1);
+    case "fiel": return n >= 3;
+    case "leilao": return S.managers.length > 1 && n >= 4 && din >= b0 * 0.15;
+    case "semLeilao": return S.managers.length > 1;
+    case "cofre": return din >= b0 * 0.3;
+    case "gasta": return din > b0 * 0.1;
+    case "ouro2": return n >= 4 && din >= D.B * 0.7;
+    case "vende1": return !x.allSells.length && vagas.some(v => v.st);
+    case "vendeCaro": return !x.allSells.some(s => s.price >= b0 * 0.1) && vagas.filter(v => v.st && sellPrice(S, v.st) >= b0 * 0.1).length >= 2;
+    case "mantem": return !D.on || D.xs.ps.filter(p => (S.mk.xi0[mi] || []).includes(p.id)).length >= 5;
+    case "jovem": return D.xs.age <= 26 + n * 0.3;
+    case "media1": case "media3": { // soma o que dá para melhorar gastando por igual nas posições que faltam (metade disso já tem que bastar)
+      const g = vagas.reduce((s, v) => s + Math.max(0, v.cand.reduce((a, p) => p.v <= din / n * 1.3 + (v.st ? v.st.v * 0.9 : 0) && p.o > a ? p.o : a, 0) - v.cur), 0); return g / 11 >= (k === "media1" ? 1 : 3) * 1.8; }
+  }
+  const f = PF[k]; if (!f) return true; const need = presNeed(k); if (k === "nac4" || k === "pais") { if (n < 8) return false; } else if (need > 1 && n < 4) return false;
+  const lim = need > 1 ? din / need : din * 0.9; let ok = 0;
+  for (const v of vagas) { const X = Object.assign({}, x, { pos: v.pos }); let c = 0; for (const p of v.cand) { const o = { pid: p.id, price: priceOf(S, p, ""), tier: "", cat: p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom" }; try { if (o.price <= lim && f(p, X, o) && ++c > 1) break; } catch (e) { } } if (c > 1) ok++; }
+  return ok >= need + (n > need + 1 ? 1 : 0);
 }
 function priceOf(S, p, tier) { let v = Math.max(0.5, p.v); if (S.uni === "infl") v *= 1.2; if (S.uni === "liquida" && tier === "bronze") v *= 0.7; if (S.uni === "luxo" && v > (S.B0 || 100) * 0.25) v *= 1.1; return r05(v); }
 function sellPrice(S, p, valor) { let k = S.uni === "venda" ? 1 : 0.9; if (valor) k = 1.5; return r05(Math.max(0.5, p.v * k)); }
@@ -1164,7 +1270,7 @@ function moveTo(S, pid, cid) { S.w.mv[pid] = cid; S.w.rev++; }
 function catsAvail(S) { const mk = S.mk; return Object.keys(CATS).filter(c => mk.opts.some(o => o.cat === c)); }
 function mkCat(S, mi, cat, now) {
   const mk = S.mk; if (mk.stage !== "cat" || mk.blocked[mi] != null || mk.cats[mi] !== undefined) return false;
-  if (cat) { const os = mk.opts.filter(o => o.cat === cat); if (!os.length || !os.some(o => o.price <= S.managers[mi].money)) return false; }
+  if (cat) { const os = mk.opts.filter(o => o.cat === cat); if (!os.length || !os.some(o => o.price <= S.managers[mi].money && podeOp(S, mi, o))) return false; }
   mk.cats[mi] = cat || null;
   if (S.managers.every((m, i) => mk.cats[i] !== undefined || mk.blocked[i] != null)) {
     mk.stage = "pick"; mk.deadline = dl(S, "pick", now); S.deadline = mk.deadline;
@@ -1180,7 +1286,7 @@ function mkPick(S, mi, i, fl, now) {
   const mk = S.mk; if (mk.stage !== "pick" || mk.blocked[mi] != null || mk.picks[mi] != null) return false;
   const opts = optsFor(S, mi); if (i !== -1 && !opts[i]) return false;
   fl = fl || {};
-  if (i !== -1) { let price = opts[i].price; if (fl.desc) price = r05(price * 0.7); if (price > S.managers[mi].money + 1e-9) return false; } // sem dinheiro: bloqueado
+  if (i !== -1) { if (!podeOp(S, mi, opts[i])) return false; let price = opts[i].price; if (fl.desc) price = r05(price * 0.7); if (price > S.managers[mi].money + 1e-9) return false; } // sem dinheiro: bloqueado
   ["semd", "desc", "dobro"].forEach(k => { if (fl[k] && i !== -1 && useCor(S, mi, k)) { mk.flags[mi] = Object.assign({}, mk.flags[mi], { [k]: true }); } });
   mk.picks[mi] = i; checkPickDone(S, now); return true;
 }
@@ -1204,7 +1310,8 @@ function buy(S, mi, o, price, how) {
   const m = S.managers[mi], mk = S.mk; if (mk.flags[mi] && mk.flags[mi].desc && !how) price = r05(price * 0.7);
   price = Math.min(price, m.money); m.money = r05(m.money - price); const p = pl(S, o.pid);
   const out = mk.pos ? starterAt(S, mi, mk.pos) : null;
-  moveTo(S, o.pid, m.club); mk.buys[mi].push({ pid: o.pid, tt: p.tt, price, tier: o.tier, cat: o.cat, shelf: o.shelf, r: mk.round, pos: p.pos, slot: mk.pos ? realPos(mk.pos) : p.pos, nat: p.nat, age: p.age, o: p.o, from: p.c });
+  moveTo(S, o.pid, m.club); mk.buys[mi].push({ pid: o.pid, tt: p.tt, price, tier: o.tier, cat: o.cat, shelf: o.shelf, r: mk.round, pos: p.pos, slot: mk.pos ? realPos(mk.pos) : p.pos, nat: p.nat, age: p.age, o: p.o, pot: p.pot, from: p.c });
+  if (o.op) { mk.opU = mk.opU || {}; mk.opU[mi] = (mk.opU[mi] || 0) + 1; }
   if (mk.res) mk.res.buys.push([mi, o.pid, price]);
   addLog(S, `${m.team} contratou ${p.n} (${p.o}${o.cat ? ", " + CATS[o.cat].toLowerCase() : o.tier ? ", " + o.tier : ""}) por ${fmtM(price)}.`, "buy");
 }
@@ -1264,7 +1371,7 @@ function mkInfl(S, mi) {
 function mkRepick(S, mi, pid, now) {
   const mk = S.mk, rp = mk.rp; if (!rp || mk.stage !== "repick" || !rp.who.includes(mi) || rp.picks[mi] !== undefined) return false;
   if (pid != null && !rp.left.includes(pid)) return false;
-  if (pid != null) { const o = findOpt(S, pid); if (o.price > S.managers[mi].money) return false; if (!["free", "dobro"].includes(mk.lost[mi]) && !useCor(S, mi, "chance")) return false; }
+  if (pid != null) { const o = findOpt(S, pid); if (o.price > S.managers[mi].money || !podeOp(S, mi, o)) return false; if (!["free", "dobro"].includes(mk.lost[mi]) && !useCor(S, mi, "chance")) return false; }
   rp.picks[mi] = pid; if (rp.who.every(i => rp.picks[i] !== undefined)) resolveRepick(S, now);
   return true;
 }
@@ -1277,10 +1384,10 @@ function resolveRepick(S, now) {
 }
 function finishRound(S, now) {
   const mk = S.mk; mk.stage = "result"; mk.deadline = now + 7000; S.deadline = mk.deadline;
-  mk.opts.forEach(o => { if (!mk.res.buys.some(b => b[1] === o.pid)) S.season.pool.push(Object.assign({ pos: realPos(mk.pos) }, o)); });
+  mk.opts.forEach(o => { if (!o.op && !mk.res.buys.some(b => b[1] === o.pid)) S.season.pool.push(Object.assign({ pos: realPos(mk.pos) }, o)); });
   // quem vendeu e não contratou fica com o reserva
   mk.res.subs = {}; S.managers.forEach((m, i) => { if (mk.sells[i].some(s => s.r === mk.round) && !mk.res.buys.some(b => b[0] === i)) mk.res.subs[i] = starterAt(S, i, mk.pos) || null; });
-  mk.log.push({ r: mk.round, pos: mk.pos, opts: mk.opts, picks: mk.res.picks, cats: mk.res.cats, buys: mk.res.buys });
+  mk.log.push({ r: mk.round, blk: Object.keys(mk.blocked).map(Number), pos: mk.pos, opts: mk.opts, picks: mk.res.picks, cats: mk.res.cats, buys: mk.res.buys });
   checkLiveCards(S);
 }
 function mkCard(S, mi, k, target, now) {
@@ -1293,7 +1400,7 @@ function mkCard(S, mi, k, target, now) {
   if (k === "espiao") { if (!["pick", "cat"].includes(mk.stage) || !T || target === mi || mk.spy[mi] != null) return false; if (!useCor(S, mi, "espiao")) return false; mk.spy[mi] = target; addLog(S, `${S.managers[mi].name} mandou um espião...`, "cor"); return true; }
   if (k === "olheiro") {
     if (mk.stage !== "pick" || mk.extra[mi] || mk.picks[mi] != null || mk.blocked[mi] != null) return false;
-    const ex = marketOptions(S, realPos(mk.pos), mk.opts.map(o => o.pid)).filter(o => o.price <= S.managers[mi].money && (mk.style !== "cat" || o.cat === mk.cats[mi]));
+    const ex = marketOptions(S, realPos(mk.pos), mk.opts.map(o => o.pid), true).filter(o => o.price <= S.managers[mi].money && (mk.style !== "cat" || o.cat === mk.cats[mi]));
     if (!ex.length) return false; if (!useCor(S, mi, "olheiro")) return false;
     const o = ex.sort((a, b) => pl(S, b.pid).o - pl(S, a.pid).o)[0]; o.tier = "olheiro"; o.cat = mk.cats[mi] || o.cat; mk.extra[mi] = o; addLog(S, `${S.managers[mi].name} acionou o olheiro e tem uma opção secreta.`, "cor"); return true;
   }
@@ -1306,7 +1413,7 @@ function cardCtx(S, mi, c) {
   const from = c.from || 0, allBuys = (mk.buys[mi] || []).concat((S.win && S.win.buys && S.win.buys[mi]) || []);
   const table = se && se.comps[lg] && se.comps[lg].table ? sortTable(se.comps[lg].table) : [];
   const pos = table.findIndex(r => r[0] === m.club) + 1;
-  return { S, m, mi, c, mk, se, lg, L: W.L[lg], buys: allBuys.filter(b => b.r > from), allBuys, sells: (mk.sells[mi] || []).filter(s => s.r > from), allSells: mk.sells[mi] || [], x: xiStats(S, m.club), rounds: mk.log.filter(l => l.r > from).map(l => l.r), table, pos, n: table.length, row: table[pos - 1] };
+  return { S, m, mi, c, mk, se, lg, L: W.L[lg], buys: allBuys.filter(b => b.r > from), allBuys, sells: (mk.sells[mi] || []).filter(s => s.r > from), allSells: mk.sells[mi] || [], x: xiStats(S, m.club), rounds: mk.log.filter(l => l.r > from && !(l.blk || []).includes(mi)).map(l => l.r), table, pos, n: table.length, row: table[pos - 1] };
 }
 function checkLiveCards(S) { S.managers.forEach((m, i) => m.pres.forEach(c => { if (c.st || c.uni || !PRES[c.k] || !PRES[c.k].live) return; if (!PRES[c.k].ok(cardCtx(S, i, c))) c.st = "fail"; })); }
 function endMarket(S, now) {
@@ -1730,7 +1837,7 @@ function marketTick(S, now) {
   } else if (mk.stage === "auction") ch = auctionTick(S, now);
   else if (mk.stage === "sorteio") { const d = mk.drw; if (d && now >= d.at) { buy(S, d.w, findOpt(S, d.pid), d.price, "auc"); d.who.filter(i => i !== d.w).forEach(i => mk.lost[i] = mk.lost[i] || "chance"); (mk.res.draws = mk.res.draws || []).push({ pid: d.pid, who: d.who, w: d.w }); addLog(S, `Sorteio: ${pl(S, d.pid).n} vai pro ${S.managers[d.w].team}.`, "auc"); mk.drw = null; nextAuction(S, now); ch = true; } }
   else if (mk.stage === "repick") {
-    S.managers.forEach((m, i) => { const rp = mk.rp; if (!rp || !rp.who.includes(i) || rp.picks[i] !== undefined) return; if (isBot(S, i)) { const best = rp.left.map(pid => findOpt(S, pid)).filter(o => o.price <= m.money * 0.6 && (mk.lost[i] !== "chance" || hasCor(S, i, "chance"))).sort((a, b) => pl(S, b.pid).o - pl(S, a.pid).o)[0]; mkRepick(S, i, best ? best.pid : null, now); ch = true; } else if (late(mk.deadline)) { mkRepick(S, i, null, now); ch = true; } });
+    S.managers.forEach((m, i) => { const rp = mk.rp; if (!rp || !rp.who.includes(i) || rp.picks[i] !== undefined) return; if (isBot(S, i)) { const best = rp.left.map(pid => findOpt(S, pid)).filter(o => o.price <= m.money * 0.6 && podeOp(S, i, o) && (mk.lost[i] !== "chance" || hasCor(S, i, "chance"))).sort((a, b) => pl(S, b.pid).o - pl(S, a.pid).o)[0]; mkRepick(S, i, best ? best.pid : null, now); ch = true; } else if (late(mk.deadline)) { mkRepick(S, i, null, now); ch = true; } });
   } else if (mk.stage === "result") { if (late(mk.deadline)) { nextRound(S, now); ch = true; } }
   return ch;
 }
@@ -1758,7 +1865,7 @@ function botBest(S, mi, opts, sold) {
   const mk = S.mk, m = S.managers[mi], st = starterAt(S, mi, mk.pos), sp = st ? pl(S, st) : null;
   const cur = sp ? sp.o : 50, cash = m.money + (sold && sp ? sellPrice(S, sp) : 0), budget = Math.max(cash * 0.6, cash * 2.4 / roundsLeft(S));
   const ok = [];
-  opts.forEach(o => { const p = pl(S, o.pid); const gain = p.o - cur; if (o.price > cash || o.price > budget * 1.15) return; const marks = cardMarks(S, mi, o); const v = gain * 2 - o.price / Math.max(10, mk.B) * 6 + (p.age <= 21 ? (p.pot - p.o) / 5 : 0) + marks.filter(x => x.good).length * 3 - marks.filter(x => !x.good).length * 6 + rng(S) * 4; if (gain >= (sold ? 1 : 2) && v > 0) ok.push([o, v]); });
+  opts.forEach(o => { const p = pl(S, o.pid); const gain = p.o - cur; if (!podeOp(S, mi, o) || o.price > cash || o.price > budget * 1.15) return; const marks = cardMarks(S, mi, o); const v = gain * 2 - o.price / Math.max(10, mk.B) * 6 + (p.age <= 21 ? (p.pot - p.o) / 5 : 0) + marks.filter(x => x.good).length * 3 - marks.filter(x => !x.good).length * 6 + rng(S) * 4; if (gain >= (sold ? 1 : 2) && v > 0) ok.push([o, v]); });
   if (!ok.length) return null;
   // não vai sempre no melhor: sorteia entre os bons, com peso pela vontade
   ok.sort((a, b) => b[1] - a[1]); const top = ok.slice(0, 4);
@@ -1772,13 +1879,13 @@ function botSell(S, mi, now) {
   if (!mkSell(S, mi, v, v && hasCor(S, mi, "valor"), now)) mkSell(S, mi, !v, false, now) || (mk.sell[mi] = false, nextSeller(S, now));
 }
 function botCat(S, mi, now) {
-  const mk = S.mk, sold = !!mk.sell[mi], b = botBest(S, mi, mk.opts, false) || (sold ? mk.opts.filter(o => o.price <= S.managers[mi].money).sort((x, y) => pl(S, y.pid).o - pl(S, x.pid).o)[0] : null);
+  const mk = S.mk, sold = !!mk.sell[mi], b = botBest(S, mi, mk.opts, false) || (sold ? mk.opts.filter(o => o.price <= S.managers[mi].money && podeOp(S, mi, o)).sort((x, y) => pl(S, y.pid).o - pl(S, x.pid).o)[0] : null);
   mkCat(S, mi, b ? b.cat : null, now);
 }
 function botPick(S, mi, now) {
   const mk = S.mk, m = S.managers[mi], opts = optsFor(S, mi), sold = !!mk.sell[mi];
   let b = botBest(S, mi, opts, false);
-  if (!b && (sold || mk.style === "cat")) { const aff = opts.filter(o => o.price <= m.money).sort((x, y) => pl(S, y.pid).o - pl(S, x.pid).o).slice(0, 3); b = aff.length ? pick(S, aff) : null; }
+  if (!b && (sold || mk.style === "cat")) { const aff = opts.filter(o => o.price <= m.money && podeOp(S, mi, o)).sort((x, y) => pl(S, y.pid).o - pl(S, x.pid).o).slice(0, 3); b = aff.length ? pick(S, aff) : null; }
   const i = b ? opts.indexOf(b) : -1; const fl = {};
   if (i >= 0 && hasCor(S, mi, "semd") && b.shelf === 1 && rng(S) < 0.5) fl.semd = true;
   if (i >= 0 && hasCor(S, mi, "desc") && b.price > m.money * 0.25) fl.desc = true;
@@ -2101,4 +2208,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

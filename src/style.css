@@ -1614,3 +1614,9 @@ body::before,html.light body::before{mix-blend-mode:normal;opacity:.035}
 .sv span b,.sv small{display:block}.sv span b{font-size:17px}.sv small{color:var(--muted);font-size:13px}.svx .ico{width:30px;height:30px}
 .svd{border-left:2px dashed var(--edge)!important;padding:0 14px;color:var(--muted)!important}
 @media (max-width:520px){.parar{flex-direction:column;align-items:stretch}.ttl{grid-template-columns:40px auto minmax(0,1fr);padding:10px}.ttn{font-size:36px}}
+/* oportunidade: opção com desconto para quem está com o caixa baixo */
+.optag{display:inline-block;font-size:12px;font-weight:800;line-height:1.25;padding:4px 9px;border:2px dashed var(--edge);border-radius:6px;margin:2px 0;color:var(--muted)}
+.optag.eu{border-color:var(--gold);color:var(--gold)}
+.catcol .optag{margin:-2px 0 6px 52px}
+.opde{display:block;font-size:12px;opacity:.75;text-decoration:line-through}
+.pc.oport{outline:3px dashed var(--gold);outline-offset:-5px}

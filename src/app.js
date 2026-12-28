@@ -166,19 +166,21 @@ const CAT_NAME = { vet: "Veterano", auge: "Auge", prom: "Promessa" };
 // carta de jogador estilo FUT
 function fut(p, o, x) {
   x = x || {}; if (!p) return "";
-  const cls = o ? (o.cat || o.tier) : "atual";
-  const label = x.label || (o ? (o.tier === "olheiro" ? "Olheiro · só você" : o.tier === "adicional" ? "Adicional" : o.cat ? `${CAT_NAME[o.cat]} · ${o.shelf}` : o.tier) : "Seu titular");
+  const cls = o ? (o.cat || o.tier) + (o.op ? " oport" : "") : "atual";
+  const label = x.label || (o ? (o.op ? "Oportunidade" : o.tier === "olheiro" ? "Olheiro · só você" : o.tier === "adicional" ? "Adicional" : o.cat ? `${CAT_NAME[o.cat]} · ${o.shelf}` : o.tier) : "Seu titular");
   const marks = o && o.pid ? marksHTML(o) : "";
   return `<div class="pc ${cls} ${x.cls || ""} ${marks.includes("good") ? "helps" : ""}" ${x.style ? `style="${x.style}"` : ""}>
     <div class="head"><span class="shelf">${esc(label)}</span>${o && o.shelf ? `<span class="shnum">${o.shelf}</span>` : ""}</div>
     <div class="mid"><div class="stat"><span class="ovr">${p.o}</span><span class="pos">${p.pos}</span>${flag(p.nat)}${crest(p.c)}</div>${photo(p, "photo")}</div>
     <div class="nm">${esc(p.n)}</div>
     <div class="meta"><span>${p.age} anos</span><span>· ${esc(W.C[p.c] ? W.C[p.c].short : "")}</span></div>
-    ${titBadges(p, 3)}${marks}
+    ${titBadges(p, 3)}${opTag(o)}${marks}
     <div class="bars"><span>Potencial<b>${p.pot}</b></span><span>Valor<b>${money(p.v)}</b></span></div>
-    ${x.price != null ? `<div class="price num">${money(x.price)}${x.priceNote ? `<small>${x.priceNote}</small>` : ""}</div>` : o && !x.noPrice ? `<div class="price num">${money(o.price)}</div>` : ""}
+    ${x.price != null ? `<div class="price num">${x.price || !o || !o.op ? money(x.price) : "De graça"}${x.priceNote ? `<small>${x.priceNote}</small>` : opDe(o)}</div>` : o && !x.noPrice ? `<div class="price num">${o.price || !o.op ? money(o.price) : "De graça"}${opDe(o)}</div>` : ""}
     ${x.foot || ""}</div>`;
 }
+function opDe(o) { return o && o.op ? `<small class="opde">era ${money(o.de)}</small>` : ""; }
+function opTag(o, era) { if (!o || !o.op) return ""; const i = myIdx(), eu = i >= 0 && podeOp(S, i, o); return `<div class="optag ${eu ? "eu" : ""}">${eu ? "Oportunidade para você" : "Só para quem está com o caixa baixo"}${era ? ` · era ${money(o.de)}` : ""}</div>`; }
 function miniP(p, right, k) { return `<div class="mini" ${k ? `style="--k:${k}"` : ""}>${photo(p, "")}<div><b>${esc(p.n)}</b><div class="small muted row" style="gap:6px">${flag(p.nat)}${p.age} anos · ${esc(W.C[p.c] ? W.C[p.c].short : "")} · pot ${p.pot}</div></div><div style="text-align:right"><div class="o num">${p.o}</div>${right || ""}</div></div>`; }
 const PITCH_XY = [[50, 89], [85, 70], [63, 75], [37, 75], [15, 70], [50, 58], [72, 44], [28, 44], [17, 22], [83, 22], [50, 14]];
 function pitch(cid, newIds) {
@@ -433,7 +435,7 @@ function optionsPreview() { const mk = S.mk; return `<div class="sec" style="mar
 /* ---------- revelação da tabela: som e confete ---------- */
 function catColumns(i) {
   const mk = S.mk, m = i >= 0 ? S.managers[i] : null;
-  return `<div class="grid3">${Object.keys(CATS).map(c => { const os = mk.opts.filter(o => o.cat === c); const can = m && os.some(o => o.price <= m.money); return `<div class="catcol ${c}"><h3>${CATS[c]} <span class="muted small">${os.length} opções</span></h3>${os.map(o => miniP(P(o.pid), `<div class="small num" style="font-size:15px">${money(o.price)}</div>`) + marksHTML(o, true)).join("")}
+  return `<div class="grid3">${Object.keys(CATS).map(c => { const os = mk.opts.filter(o => o.cat === c); const can = m && os.some(o => o.price <= m.money && podeOp(S, i, o)); return `<div class="catcol ${c}"><h3>${CATS[c]} <span class="muted small">${os.length} opções</span></h3>${os.map(o => miniP(P(o.pid), `<div class="small num" style="font-size:15px">${o.price || !o.op ? money(o.price) : "De graça"}</div>`) + opTag(o, 1) + marksHTML(o, true)).join("")}
     ${i >= 0 && mk.stage === "cat" && mk.cats[i] === undefined && mk.blocked[i] == null ? `<button class="btn ${can ? "gold" : ""}" data-a="cat" data-c="${c}" ${os.length && can ? "" : "disabled"}>${can ? `Ir em ${CATS[c]}` : "Sem dinheiro"}</button>` : ""}</div>`; }).join("")}</div>`;
 }
 // presidencial: missão da diretoria, com progresso
@@ -460,9 +462,9 @@ function shelves(i) {
   const mk = S.mk, opts = i >= 0 ? optsFor(S, i) : mk.opts, done = i >= 0 && mk.picks[i] != null, m = i >= 0 ? S.managers[i] : null;
   return `<div class="cards three">${opts.map((o, k) => {
     let price = o.price; if (i >= 0 && UI.flags.desc) price = Math.round(price * 0.7 * 2) / 2;
-    const can = m && price <= m.money && !done && mk.stage === "pick", fs = flipStyle(k);
+    const libre = !m || podeOp(S, i, o), can = m && libre && price <= m.money && !done && mk.stage === "pick", fs = flipStyle(k);
     if (o.tier === "olheiro" && hideSecret()) return secretBox("Opção secreta do olheiro");
-    return fut(P(o.pid), o, { price, style: fs, cls: (fs ? "flipin " : "") + (hideSecret() ? "" : done && mk.picks[i] === k ? "sel" : done ? "dim" : ""), foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : "🔒 Sem dinheiro"}</button>` : "" });
+    return fut(P(o.pid), o, { price, style: fs, cls: (fs ? "flipin " : "") + (hideSecret() ? "" : done && mk.picks[i] === k ? "sel" : done ? "dim" : ""), foot: m && mk.stage === "pick" && !done ? `<button class="btn ${can ? "gold" : ""}" data-a="pick" data-i="${k}" ${can ? "" : "disabled"}>${can ? `Escolher ${o.shelf || k + 1}` : libre ? "🔒 Sem dinheiro" : "🔒 Só caixa baixo"}</button>` : "" });
   }).join("")}</div>`;
 }
 function auctionStage(i) {
@@ -501,7 +503,7 @@ function repickStage(i) {
   if (rp.picks[i] !== undefined) return `<div class="flash">Feito. Esperando...</div>`;
   const m = S.managers[i]; const why = mk.lost[i] === "free" ? "Alguém usou Jogador sem disputa no seu jogador: pode pegar uma das que sobraram." : mk.lost[i] === "dobro" ? "Contratação dupla: pode levar mais um." : "Você perdeu o jogador. Use a Segunda chance para levar uma das que sobraram.";
   return `<div class="card col"><h3>Segunda chance</h3><p class="muted small" style="margin:0">${why}</p>
-   <div class="cards three">${opts.map(o => fut(P(o.pid), o, { foot: `<button class="btn ${o.price <= m.money ? "gold" : ""}" data-a="repick" data-p="${o.pid}" ${o.price <= m.money ? "" : "disabled"}>${o.price <= m.money ? "Levar" : "🔒 Sem dinheiro"}</button>` })).join("")}</div>
+   <div class="cards three">${opts.map(o => fut(P(o.pid), o, { foot: `<button class="btn ${o.price <= m.money && podeOp(S, i, o) ? "gold" : ""}" data-a="repick" data-p="${o.pid}" ${o.price <= m.money && podeOp(S, i, o) ? "" : "disabled"}>${!podeOp(S, i, o) ? "🔒 Só caixa baixo" : o.price <= m.money ? "Levar" : "🔒 Sem dinheiro"}</button>` })).join("")}</div>
    <button class="btn" data-a="repick" data-p="">Não quero</button></div>`;
 }
 function resultStage(i) {

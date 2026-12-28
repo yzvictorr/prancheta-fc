@@ -12,7 +12,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Todos pegam um clube da mesma liga, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
 2. **Draft de cartas**: cada presidente tira 2 cartas presidenciais (missões da diretoria), 2 financeiras (dinheiro que entra ou sai) e 1 coringa secreta por temporada. A carta universal vale para todos.
-3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões.
+3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões. Em toda rodada o jogo procura opções que cada presidente consiga pagar. Quem está com o caixa baixo ainda recebe **Oportunidades**: jogadores com 40% de desconto que só esse grupo pode levar, até 2 por mercado.
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
 5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. **Todo mês você decide**: um dilema (poupar titulares, aumento do craque, bicho, briga no vestiário, garoto da base...) com efeito em força, dinheiro ou lesões, e se a prioridade é a liga ou as copas. No meio da temporada abre a janela de transferências, que termina com o **último dia da janela**: 3 jogadores e lances fechados ao mesmo tempo (dá para desligar na sala).
    - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes na fila e só começa a contar depois do último. Jogos de copa entre presidentes somam 30 s cada (até 4). Se todos apertarem Simular, os jogos que faltam terminam na hora.
@@ -45,6 +45,8 @@ No fim da temporada, o título mais importante conquistado por um presidente da 
 ## Cartas
 
 51 presidenciais, 16 universais, 14 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
+
+Antes de entregar uma missão, o jogo confere o clube, o dinheiro e as posições que ainda faltam: no meio do mercado não sai carta de trocar uma posição que já passou. Enquanto a missão está aberta, o mercado traz jogadores que servem para ela e cabem no bolso de quem tem a carta. Outro presidente ainda pode disputar o mesmo jogador.
 
 ## Modo claro e escuro
 Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.
