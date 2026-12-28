@@ -293,6 +293,46 @@ function allocate(S, quotas, ncomp, size) {
   return out;
 }
 
+/* Vagas continentais, como na vida real: quem ganhou uma copa entra pela copa e não gasta vaga da liga. A vaga da tabela desce para o próximo que ainda não tem.
+   CONMEBOL: campeões da Libertadores e da Sul-Americana, da Copa do Brasil e da Copa Argentina abrem +1 vaga na Libertadores para o país. Nos outros países, o campeão da copa usa uma das vagas do país.
+   UEFA: campeões da Champions e da Europa League vão à Champions, e o da Conference à Europa League; só abre vaga a mais se ele não se classificou pela liga. O campeão da copa nacional usa uma vaga de Europa League do país.
+   O número de times de cada copa é fixo: cada vaga a mais sai do país com menos força na lista CEDE (de preferência sem presidente da sala).
+   ord(país) = clubes da 1ª divisão na ordem da tabela. Devolve out (clubes de cada copa) e by (por que cada campeão entrou). */
+const SPOT = {
+  UEFA: { q: UEFA_Q, ids: ["ucl", "uel", "uecl"], size: [36, 36, 36], cede: [["Sérvia", "Ucrânia", "Grécia", "Dinamarca", "Noruega"], ["Eslováquia", "Hungria", "Bulgária", "Chipre", "Israel"], []] },
+  CONMEBOL: { q: CONMEBOL_Q, ids: ["lib", "sula"], size: [32, 32], cede: [["Paraguai", "Chile", "Uruguai", "Equador", "Colômbia"], []] }
+};
+function contSpots(S, conf, champs, ord) {
+  const X = SPOT[conf], K = X.ids.length, memo = {}, O = c => memo[c] || (memo[c] = ord(c)), by = [], open = {};
+  const n = {}, hold = {}; X.q.forEach(q => { n[q[0]] = q.slice(1, 1 + K); hold[q[0]] = X.ids.map(() => []); });
+  const land = c => { const L = W.L[leagueClubsLg(S, c)]; return L && n[L.country] ? L.country : null; };
+  const add = (k, c, from, extra) => { const p = c != null && W.C[c] ? land(c) : null; if (!p) return; if (extra) n[p][k]++; if (extra || !from.startsWith("cup:")) open[p] = 1; if (!hold[p][k].includes(c)) hold[p][k].push(c); by.push({ c, k, country: p, from, extra: !!extra }); };
+  const ct = (champs && champs.cont) || {}, cups = (champs && champs.cup) || {};
+  if (conf === "CONMEBOL") { ["lib", "sula"].forEach(id => add(0, ct[id], id, 1)); X.q.forEach(q => { if (cups[q[0]]) add(0, cups[q[0]], "cup:" + q[0], q[0] === "Brasil" || q[0] === "Argentina"); }); }
+  else {
+    const top = (c, k) => { const p = land(c), q = p && X.q.find(x => x[0] === p); return !!q && O(p).slice(0, k).includes(c); }, quo = c => (X.q.find(x => x[0] === land(c)) || [0, 0, 0, 0]);
+    ["ucl", "uel"].forEach(id => { const c = ct[id]; if (c) add(0, c, id, !top(c, quo(c)[1])); }); const c = ct.uecl; if (c) add(1, c, "uecl", !top(c, quo(c)[1] + quo(c)[2]));
+    X.q.forEach(q => { if (cups[q[0]]) add(1, cups[q[0]], "cup:" + q[0], 0); });
+  }
+  const base = {}; X.q.forEach(q => { base[q[0]] = q.slice(1, 1 + K); });
+  for (let k = 0; k < K; k++) {
+    let over = X.q.reduce((s, q) => s + n[q[0]][k] - base[q[0]][k], 0); const hum = new Set((S.managers || []).map(m => W.C[m.club] && land(m.club)));
+    [p => !open[p] && !hum.has(p), p => !open[p], () => true].forEach(ok => X.cede[k].forEach(p => { if (over > 0 && ok(p) && n[p][k] > 0 && n[p][k] >= base[p][k]) { n[p][k]--; over--; } }));
+  }
+  const used = new Set(), out = X.ids.map(() => []), put = (k, c) => { used.add(c); out[k].push(c); };
+  for (let k = 0; k < K; k++) {
+    X.q.forEach(q => {
+      const p = q[0]; let left = n[p][k]; const H = hold[p][k].filter(c => !used.has(c));
+      H.forEach(c => { if (left > 0) { put(k, c); left--; } else if (k + 1 < K) hold[p][k + 1].unshift(c); }); // sem vaga aqui: entra na copa seguinte
+      while (left-- > 0) { const c = O(p).find(x => !used.has(x)); if (c == null) break; put(k, c); }
+    });
+    // país com poucos clubes: completa com os próximos da fila dos outros
+    let qi = 0, g = 0; while (out[k].length < X.size[k] && g++ < 500) { const c = O(X.q[qi++ % X.q.length][0]).find(x => !used.has(x)); if (c != null) put(k, c); }
+    while (out[k].length > X.size[k]) used.delete(out[k].pop());
+  }
+  return { ids: X.ids, out, by };
+}
+
 /* ---------- monta a temporada ---------- */
 const CONT = {
   ucl: { name: "Champions League", conf: "UEFA", fmt: "swiss", short: "UCL" }, uel: { name: "Europa League", conf: "UEFA", fmt: "swiss", short: "UEL" }, uecl: { name: "Conference League", conf: "UEFA", fmt: "swiss", short: "UECL" },
@@ -309,16 +349,10 @@ function newSeason(S) {
   // copas nacionais (todas as divisões do país)
   Object.entries(W.countryLeagues).forEach(([country, lgs]) => { const teams = [].concat(...lgs.map(lg => leagueClubs(S, lg))); if (teams.length < 4) return; const id = "cup:" + country; se.comps[id] = { id, name: W.L[lgs[0]].cup, kind: "cup", country, teams, ko: [], alive: teams.slice() }; });
   // continentais
-  const [ucl, uel, uecl] = allocate(S, UEFA_Q, 3, [36, 36, 36]);
-  const [lib, sula] = allocate(S, CONMEBOL_Q, 2, [32, 32]);
+  const ch = prev && prev.champs, ord = c => { const lg = topLeague(c); return lg ? lastOrder(S, lg) : []; };
+  const [ucl, uel, uecl] = contSpots(S, "UEFA", ch, ord).out, [lib, sula] = contSpots(S, "CONMEBOL", ch, ord).out;
   const [ccc] = allocate(S, CONCACAF_Q, 1, [16]);
   const acl = allocate(S, AFC_Q.map(q => [q[0], q[1]]), 1, [24])[0];
-  // campeão da copa nacional ganha vaga: Europa League (UEFA) ou Libertadores (CONMEBOL)
-  if (prev && prev.champs) Object.entries(prev.champs.cup || {}).forEach(([country, c]) => {
-    const conf = W.L[topLeague(country)] && W.L[topLeague(country)].conf; if (!c || W.L[leagueClubsLg(S, c)] && W.L[leagueClubsLg(S, c)].tier !== 1) return;
-    if (conf === "UEFA" && !ucl.includes(c) && !uel.includes(c)) { [uecl].forEach(a => { const k = a.indexOf(c); if (k >= 0) a.splice(k, 1); }); uel.pop(); uel.unshift(c); }
-    if (conf === "CONMEBOL" && !lib.includes(c)) { const k = sula.indexOf(c); if (k >= 0) sula.splice(k, 1); lib.pop(); lib.unshift(c); }
-  });
   [["ucl", ucl], ["uel", uel], ["uecl", uecl], ["lib", lib], ["sula", sula], ["ccc", ccc], ["acl", acl]].forEach(([id, teams]) => { if (teams.length >= 8) se.comps[id] = Object.assign({ id, kind: "cont", teams, ko: [] }, CONT[id]); });
   // supercopas (a partir da 2ª temporada): campeão da liga x campeão da copa
   if (prev && prev.champs) se.supers = prev.champs;
@@ -569,8 +603,8 @@ function stepCup(S, c, s) {
     c.alive = d.byes.concat(ties.map(t => t.w));
   }
   if (c.alive.length === 1 && !c.champ) { c.champ = c.alive[0]; reach(S, c.champ, c.id, "Campeão", 8); }
-  // sorteio da próxima fase (só guarda onde interessa)
-  c.next = c.alive.length > 1 && (human() || c.alive.length <= 8) ? drawCup(S, c) : null;
+  // sorteio da próxima fase (só guarda onde interessa). Mês sem jogo da copa não refaz o sorteio: o confronto já definido continua valendo
+  c.next = c.next || (c.alive.length > 1 && (human() || c.alive.length <= 8) ? drawCup(S, c) : null);
 }
 const KO_PAIRS = al => { const p = []; for (let i = 0; i < al.length; i += 2) p.push([al[i], al[i + 1]]); return p; };
 function stepCont(S, c, s) {
@@ -2217,4 +2251,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

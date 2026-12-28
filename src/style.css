@@ -145,7 +145,8 @@ input:focus,select:focus{border-color:var(--gold);outline:none}
 .tbl td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tbl tr.hum td{background:color-mix(in srgb,var(--c) 15%,transparent)}
 .tbl tr.hidden td{filter:blur(6px);opacity:.45}
-.tbl tr.z1 td:first-child{box-shadow:inset 4px 0 0 var(--blue)} .tbl tr.z2 td:first-child{box-shadow:inset 4px 0 0 var(--vet)} .tbl tr.z3 td:first-child{box-shadow:inset 4px 0 0 var(--pitch)} .tbl tr.zr td:first-child{box-shadow:inset 4px 0 0 var(--red)}
+.vagas{display:grid;gap:6px;margin-top:8px}.vagas>div{display:flex;gap:8px;align-items:center}.vagas .row{gap:4px 14px;flex-wrap:wrap}.vagas .row span{display:inline-flex;align-items:center;gap:6px}.vagas i{width:10px;height:10px;border-radius:2px;flex:none}.vagas .crest{width:22px;height:22px}
+.tbl tr.z1 td:first-child{box-shadow:inset 4px 0 0 var(--blue)} .tbl tr.z2 td:first-child{box-shadow:inset 4px 0 0 var(--vet)} .tbl tr.z3 td:first-child{box-shadow:inset 4px 0 0 #19c37d} .tbl tr.zr td:first-child{box-shadow:inset 4px 0 0 var(--red)}
 .o{font:900 19px var(--display);color:var(--gold)}
 .scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .posb{display:inline-block;min-width:36px;text-align:center;font-size:11px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--surface2);border:1px solid var(--line)}
