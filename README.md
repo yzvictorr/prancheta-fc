@@ -35,7 +35,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 - 🔐 **Conta com Discord ou Google**: perfil, foto, histórico e salas em qualquer aparelho.
 - 👀 **Espectadores**: quem chega com a sala cheia ou o jogo começado assiste ao vivo.
 - 🎥 **Modo streamer**: esconde o código da sala e as escolhas secretas.
-- 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar.
+- 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar. No Modo Draft, a imagem traz quem foi campeão, o placar da final, o time titular no campo, o craque, quem fez mais gols e a colocação de todo mundo.
 
 ## Momentos grandes
 No fim da temporada, o título mais importante conquistado por um presidente da sala aparece em tela cheia, com o escudo do clube no troféu 3D. O campeão da resenha também ganha a sua cena. Um toque pula.

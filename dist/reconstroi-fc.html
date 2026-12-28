@@ -5764,8 +5764,76 @@ function dmEndView() {
   const se = S.dms, c = se.champ, m = dmM(c), co = dmCoach(S, c), top = Object.entries(se.goals).sort((a, b) => b[1] - a[1])[0];
   return `<section class="dmchamp" style="--c:${m.color}"><div class="dmtro">🏆</div><small>CAMPEÃO · ${esc(DM_POOLS[S.dm.pool].n)} (draft)</small><div class="row" style="justify-content:center">${dmAv(c, "xl")}<h2>${esc(m.team)}</h2></div><p>${esc(m.name)}${co ? ` · técnico ${esc(co.n)}` : ""}</p>
     <div class="row" style="justify-content:center">${top ? `<span class="pill">Artilheiro: <b>${esc(dmPP(+top[0]).n)}</b> (${top[1]} gols)</span>` : ""}<button class="btn gold" data-a="rematch">Quero revanche</button>${isHost() ? `<button class="btn" data-a="relobby">Voltar ao vestiário</button>` : ""}</div></section>
+    <div class="shtop"><button class="btn big shwa" data-a="dmshare">${typeof ico === "function" ? ico("balao") : ""} Mandar o resultado no WhatsApp</button></div>
     <div class="side" style="margin-top:14px"><div class="col">${dmAwardsBox(true)}${S.dms.lastLive ? `<div class="card col"><h3>A final</h3>${S.dms.lastLive.games.map(g => dmLiveCard(g)).join("")}</div>` : ""}<div class="card col"><h3>Time campeão</h3>${dmPitch(c)}</div>${dmBracket()}${se.groups.map((g, gi) => dmTableHTML(gi, se.groups.length > 1 ? "Grupo " + "ABCD"[gi] : "Classificação")).join("")}</div><div class="col">${dmArtTable(10)}${chatBox()}</div></div>`;
 }
+
+/* ---- imagem do draft para compartilhar: campeão, placar da final, time campeão no campo, destaques e colocação de todo mundo ---- */
+function dmClassif() { // colocação geral: primeiro quem foi mais longe no mata-mata, depois a campanha da fase de grupos ou da liga
+  const se = S.dms, fase = {}, camp = {}; se.groups.forEach((g, gi) => dmTable(S, gi).forEach(r => { camp[r[0]] = r; }));
+  (se.ko ? se.ko.res : []).forEach((R, k) => R.forEach(r => { fase[r.h] = Math.max(fase[r.h] || 0, k + 1); fase[r.a] = Math.max(fase[r.a] || 0, k + 1); })); if (se.champ != null) fase[se.champ] = 99;
+  const nK = se.ko ? se.ko.res.length : 0, pt = i => { const r = camp[i]; return r ? r[2] * 3 + r[3] : 0; }, sg = i => camp[i] ? camp[i][5] - camp[i][6] : 0, gp = i => camp[i] ? camp[i][5] : 0;
+  return S.managers.map((m, i) => i).sort((a, b) => (fase[b] || 0) - (fase[a] || 0) || pt(b) - pt(a) || sg(b) - sg(a) || gp(b) - gp(a)).map(i => ({ i, pts: pt(i), f: fase[i] === 99 ? "Campeão" : fase[i] === nK ? "Vice" : fase[i] === nK - 1 ? "Semifinal" : fase[i] ? "Quartas" : se.groups.length > 1 ? "Fase de grupos" : "Fase de liga" }));
+}
+function dmCampanha(i) { const t = { j: 0, v: 0, e: 0, d: 0, gp: 0, gc: 0 }; S.dms.res.forEach(r => { if (r.h !== i && r.a !== i) return; const c = r.h === i, g = c ? r.gh : r.ga, s = c ? r.ga : r.gh; t.j++; t.gp += g; t.gc += s; t[g > s ? "v" : g < s ? "d" : "e"]++; }); return t; }
+async function dmShareImage() {
+  if (UI.dmImg || !S || !S.dms || S.dms.champ == null) return; UI.dmImg = 1; toast("Montando a imagem...");
+  try { await dmDesenha(); } catch (e) { console.warn("imagem do draft", e); toast("Não deu para gerar a imagem."); } UI.dmImg = 0;
+}
+async function dmDesenha() {
+  const se = S.dms, ci = se.champ, m = dmM(ci), co = dmCoach(S, ci), cor = m.color, { xi, slots } = dmXI(S, ci), XY = FXY[S.dm.teams[ci].tac.f] || FXY["433"], rk = dmClassif(), resto = rk.slice(1), cp = dmCampanha(ci), A = dmAwards(S), cra = A && A.craque, own = dmOwner();
+  const art = Object.entries(se.goals).sort((a, b) => b[1] - a[1])[0], fin = se.res.filter(r => r.st === "K").slice(-1)[0];
+  const X0 = 54, WW = 1080, CW = WW - X0 * 2, PY = 650, PH = 760, RY = PY + PH + 34, cols = resto.length > 4 ? 2 : 1, rh = 66, linhas = Math.ceil(resto.length / cols), HH = RY + 54 + linhas * rh + 116;
+  const cv = document.createElement("canvas"); cv.width = WW; cv.height = HH; const c = cv.getContext("2d"), disp = '"Anton","Arial Narrow",sans-serif', body = '"Archivo",Arial,sans-serif', ouro = "#f7c948";
+  try { await Promise.all([document.fonts.load(`60px ${disp}`), document.fonts.load(`700 30px ${body}`)]); } catch (e) { }
+  const foto = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.crossOrigin = "anonymous"; const to = setTimeout(() => res(null), 5000); im.onload = () => { clearTimeout(to); res(im); }; im.onerror = () => { clearTimeout(to); res(null); }; im.src = src; });
+  const url = p => !p ? null : p.img ? `https://img.a.transfermarkt.technology/portrait/big/${p.img}?i=1` : p.ph ? `https://img.a.transfermarkt.technology/portrait/big/${p.id}-${p.ph}.jpg?i=1` : null, AVS = {}, FT = {};
+  await Promise.all([...S.managers.map(async (q, i) => { AVS[i] = await shSvgImg(AV(q)); }), ...[...new Set([...xi, cra && cra.id, art && +art[0]].filter(Boolean))].map(async id => { FT[id] = await foto(url(dmPP(id))); })]);
+  const fTec = await foto(co && co.img ? `https://img.a.transfermarkt.technology/portrait/big/${co.img}?i=1` : null), silh = await shSvgImg(decodeURIComponent(DM_SIL_URL.split(",").slice(1).join(",")));
+  const tx = (t, x, y, f, col, al, w) => { c.font = f; c.fillStyle = col || "#fff"; c.textAlign = al || "left"; c.fillText(w ? shClip(c, t, w) : t, x, y); };
+  const F = (s, w) => w ? `${w} ${s}px ${body}` : `400 ${s}px ${disp}`;
+  const caixa = (x, y, w, h, r, f, st) => { c.fillStyle = f; shRR(c, x, y, w, h, r); c.fill(); if (st) { c.strokeStyle = st; c.lineWidth = 2; c.stroke(); } };
+  const rosto = (im, x, y, r, borda, q) => { // foto redonda; retrato do Transfermarkt é mais alto que largo, então corta pelo topo
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = "#dfe6ee"; c.shadowColor = "rgba(0,0,0,.5)"; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fill(); c.shadowColor = "transparent"; c.clip();
+    if (im) { const L = Math.min(im.width, im.height); c.drawImage(im, (im.width - L) / 2, 0, L, L, x - r, y - r, r * 2, r * 2); } else { c.fillStyle = "#18304f"; c.fillRect(x - r, y - r, r * 2, r * 2); if (silh) c.drawImage(silh, x - r, y - r, r * 2, r * 2); }
+    c.restore(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.lineWidth = q || 5; c.strokeStyle = borda; c.stroke(); };
+  // fundo: noite de estádio, com a cor do campeão subindo e dois refletores
+  const bg = c.createLinearGradient(0, 0, 0, HH); bg.addColorStop(0, "#0d1a33"); bg.addColorStop(.5, "#081022"); bg.addColorStop(1, "#04070f"); c.fillStyle = bg; c.fillRect(0, 0, WW, HH);
+  const g1 = c.createRadialGradient(200, 330, 0, 200, 330, 760); g1.addColorStop(0, shAl(c, cor, .5)); g1.addColorStop(1, shAl(c, cor, 0)); c.fillStyle = g1; c.fillRect(0, 0, WW, 1200);
+  [[-40, .22], [WW + 40, .3]].forEach(([x, a], k) => { const s = k ? -1 : 1; for (let i = 0; i < 3; i++) { const g = c.createLinearGradient(x, 0, x + s * 620, 620); g.addColorStop(0, `rgba(255,244,205,${a * .5})`); g.addColorStop(1, "rgba(255,244,205,0)"); c.fillStyle = g; c.beginPath(); c.moveTo(x, -20); c.lineTo(x + s * (300 + i * 170), 640); c.lineTo(x + s * (400 + i * 170), 640); c.closePath(); c.fill(); } });
+  c.save(); for (let i = 0; i < 90; i++) { const x = Math.random() * WW, y = 130 + Math.random() * 480; if (x > 330 && y > 180 && y < 460) continue; c.save(); c.translate(x, y); c.rotate(Math.random() * 3); c.globalAlpha = .35 + Math.random() * .4; c.fillStyle = [ouro, cor, "#ffffff"][i % 3]; c.fillRect(0, 0, 6 + Math.random() * 9, 5); c.restore(); } c.restore();
+  // topo
+  const logo = await shSvgImg(LOGO.replace("<svg ", '<svg width="200" height="200" ')); if (logo) c.drawImage(logo, X0, 40, 84, 84);
+  tx("PRANCHETA", X0 + 100, 100, F(50)); const lw = c.measureText("PRANCHETA ").width; tx("FC", X0 + 100 + lw, 100, F(50), ouro);
+  tx(`Draft · ${DM_POOLS[S.dm.pool].n}`, WW - X0, 78, F(28, 800), "#fff", "right"); tx(`${S.managers.length} times · ${new Date().toLocaleDateString("pt-BR")}`, WW - X0, 112, F(23, 600), "#b8c4da", "right");
+  // campeão
+  shTrophy(c, X0 + 128, 196, 2.05); const nx = X0 + 292, nw = WW - X0 - nx;
+  c.font = F(26, 800); const kt = "CAMPEÃO DO DRAFT", kw = c.measureText(kt).width + 40; caixa(nx, 188, kw, 46, 23, ouro); tx(kt, nx + 20, 220, F(26, 800), "#0b1220");
+  const nome = m.team.toUpperCase(), fs = shFit(c, nome, disp, 112, nw); tx(nome, nx, 352, F(fs), "#fff", "left", nw);
+  if (AVS[ci]) c.drawImage(AVS[ci], nx, 374, 74, 74); tx(m.name, nx + 90, 407, F(32, 800), "#fff", "left", nw - 90); tx(`${cp.v}V ${cp.e}E ${cp.d}D · ${cp.gp} gols feitos, ${cp.gc} sofridos`, nx + 90, 442, F(25, 600), "#d5deec", "left", nw - 90);
+  // placar da final
+  if (fin) { const y = 486, h = 128; caixa(X0, y, CW, h, 26, "rgba(3,8,18,.72)", "rgba(247,201,72,.55)"); const mid = WW / 2, lado = (i, e) => { const q = dmM(i), s = e ? -1 : 1, bx = mid + s * 122, w = CW / 2 - 122 - 96; if (AVS[i]) c.drawImage(AVS[i], e ? X0 + 18 : WW - X0 - 82, y + 32, 64, 64); tx(q.team, bx, y + 62, F(30, 800), i === ci ? ouro : "#fff", e ? "right" : "left", w); tx(q.name, bx, y + 94, F(23, 600), "#b8c4da", e ? "right" : "left", w); };
+    lado(fin.h, true); lado(fin.a, false); tx("FINAL", mid, y + 30, F(19, 800), "#b8c4da", "center"); tx(`${fin.gh} x ${fin.ga}`, mid, y + 92, F(58), "#fff", "center"); const ob = fin.p ? `pênaltis ${fin.p[0]} a ${fin.p[1]}` : fin.et ? "na prorrogação" : ""; if (ob) tx(ob, mid, y + 117, F(19, 700), ouro, "center"); }
+  // campo com o time campeão
+  const PW = 640; c.save(); shRR(c, X0, PY, PW, PH, 26); c.clip(); for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? "#17784a" : "#1c8a55"; c.fillRect(X0, PY + PH * i / 8, PW, PH / 8 + 1); }
+  const lz = c.createRadialGradient(X0 + PW / 2, PY + PH * .42, 60, X0 + PW / 2, PY + PH * .5, PH * .72); lz.addColorStop(0, "rgba(255,255,255,.14)"); lz.addColorStop(1, "rgba(0,20,10,.5)"); c.fillStyle = lz; c.fillRect(X0, PY, PW, PH);
+  c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 3; const cx = X0 + PW / 2; c.strokeRect(X0 + 18, PY + 18, PW - 36, PH - 36); c.beginPath(); c.moveTo(X0 + 18, PY + PH / 2); c.lineTo(X0 + PW - 18, PY + PH / 2); c.stroke(); c.beginPath(); c.arc(cx, PY + PH / 2, 78, 0, Math.PI * 2); c.stroke(); [PY + 18, PY + PH - 128].forEach(y => c.strokeRect(cx - 150, y, 300, 110)); c.restore();
+  c.strokeStyle = shAl(c, cor, .9); c.lineWidth = 5; shRR(c, X0, PY, PW, PH, 26); c.stroke();
+  xi.forEach((id, k) => { const p = id && dmPP(id), x = X0 + 58 + (PW - 116) * XY[k][0] / 100, y = PY + 6 + (PH - 74) * (k ? XY[k][1] * .97 : 95) / 100, r = 42; rosto(p ? FT[id] : null, x, y, r, "#fff", 4); if (!p) return;
+    const ov = String(fitOvr(p, slots[k])); caixa(x + r - 20, y - r - 4, 40, 32, 9, ouro); tx(ov, x + r, y - r + 21, F(22), "#0b1220", "center");
+    const nm = p.n.split(" ").slice(-1)[0]; c.font = F(20, 800); const w = Math.min(138, c.measureText(nm).width + 22); caixa(x - w / 2, y + r - 7, w, 31, 9, "#0b1526"); tx(nm, x, y + r + 16, F(20, 800), "#fff", "center", w - 12); });
+  // destaques à direita
+  const RX = X0 + PW + 22, RW = CW - PW - 22, dest = [cra && { t: "Craque do campeonato", im: FT[cra.id], n: dmPP(cra.id).n, a: dmM(cra.mi).team, v: `nota ${cra.avg.toFixed(1)}` }, art && { t: "Artilheiro", im: FT[art[0]], n: dmPP(+art[0]).n, a: own[art[0]] != null ? dmM(own[art[0]]).team : "", v: `${art[1]} ${art[1] === 1 ? "gol" : "gols"}` }, co && { t: "Técnico campeão", im: fTec, n: co.n, a: m.team, v: "" }].filter(Boolean), dh = (PH - (dest.length - 1) * 18) / (dest.length || 1);
+  dest.forEach((d, k) => { const y = PY + k * (dh + 18), mx = RX + RW / 2, o = (dh - 236) / 2; caixa(RX, y, RW, dh, 24, "rgba(255,255,255,.07)", "rgba(255,255,255,.16)"); tx(d.t.toUpperCase(), mx, y + o + 26, F(19, 800), ouro, "center", RW - 24); rosto(d.im, mx, y + o + 96, 54, ouro, 4); tx(d.n, mx, y + o + 184, F(26, 800), "#fff", "center", RW - 24); tx([d.v, d.a].filter(Boolean).join(" · "), mx, y + o + 215, F(20, 600), "#c3cfe2", "center", RW - 24); });
+  // colocação dos outros
+  if (resto.length) { tx("COLOCAÇÃO", X0, RY + 26, F(30), ouro); const gw = (CW - (cols - 1) * 16) / cols;
+    resto.forEach((r, j) => { const x = X0 + Math.floor(j / linhas) * (gw + 16), y = RY + 46 + (j % linhas) * rh, q = dmM(r.i); caixa(x, y, gw, rh - 10, 15, "rgba(255,255,255,.07)"); caixa(x, y, 8, rh - 10, 4, q.color); tx(`${j + 2}º`, x + 44, y + 38, F(27), j === 0 ? "#dbe4f0" : "#9fb0cc", "center"); if (AVS[r.i]) c.drawImage(AVS[r.i], x + 78, y + 7, 42, 42);
+      c.font = F(19, 700); const fw = c.measureText(r.f).width; tx(r.f, x + gw - 18, y + 35, F(19, 700), "#c3cfe2", "right"); const tw = gw - 134 - fw - 36; tx(q.team, x + 132, y + 26, F(22, 800), "#fff", "left", tw); tx(q.name, x + 132, y + 47, F(18, 600), "#b8c4da", "left", tw); }); }
+  caixa(X0, HH - 84, CW, 54, 27, ouro); tx("Monte o seu time: pranchetafc-jogo.vercel.app", WW / 2, HH - 48, F(26, 800), "#0b1220", "center");
+  const blob = await new Promise(r => cv.toBlob(r, "image/png")); if (!blob) throw new Error("sem imagem");
+  shShow(blob, "prancheta-fc-draft.png", "Prancheta FC", `🏆 Draft do Prancheta FC: ${m.team} (${m.name}) é campeão!\nBora jogar? ${location.origin}`);
+}
+document.addEventListener("click", e => { const el = e.target.closest && e.target.closest('[data-a="dmshare"]'); if (el) dmShareImage(); });
 
 /* ---- jogo ao vivo (semifinal e final) ---- */
 function dmLiveCard(g, L) {
