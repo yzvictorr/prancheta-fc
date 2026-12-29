@@ -16,8 +16,9 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
 5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. **Todo mês você decide**: um dilema (poupar titulares, aumento do craque, bicho, briga no vestiário, garoto da base...) com efeito em força, dinheiro ou lesões, e se a prioridade é a liga ou as copas. No meio da temporada abre a janela de transferências, que termina com o **último dia da janela**: 3 jogadores e lances fechados ao mesmo tempo (dá para desligar na sala).
    - **Vagas nas copas**: o campeão da Libertadores, da Sul-Americana, da Copa do Brasil ou da Copa Argentina entra na próxima Libertadores e abre +1 vaga para o país. Se ele já estava na zona de classificação, a vaga da tabela desce para o próximo sem vaga, e as da Sul-Americana descem junto. Na Europa, os campeões da Champions e da Europa League vão à Champions, o da Conference à Europa League, e o da copa nacional usa uma vaga de Europa League do país. A tabela mostra as vagas e quem entrou por título (`contSpots`, em `src/engine.js`).
+   - **Tabela da Champions, Europa League e Conference**: aparece inteira, com a posição real de cada clube e as cores de quem vai direto às oitavas (1º ao 8º), ao playoff (9º ao 24º) ou sai (25º em diante).
    - **Sorteio das copas**: o confronto sorteado vale até o jogo, mesmo nos meses em que a copa não tem rodada.
-   - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes e só começa a contar depois do último. Todo clássico com os dois times livres começa junto; quem tem 2 ou mais no mês joga um depois do outro, e o adversário espera. Jogos de copa entre presidentes somam 30 s cada (até 4). Se todos apertarem Simular, os jogos que faltam terminam na hora.
+   - **Relógio do mês**: fica parado enquanto houver clássico entre presidentes e só começa a contar depois do último. Todo clássico com os dois times livres começa junto; quem tem 2 ou mais no mês joga um depois do outro, e o adversário espera. Se todos apertarem Simular, os jogos que faltam terminam na hora.
 6. **Resenha**: títulos, prêmios individuais, seleção do campeonato e missões viram pontos. Missão não cumprida? Gira a **roleta do azar**.
 
 ## Modos
@@ -29,9 +30,10 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 ## Destaques
 
-- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, com escolha de estilo no intervalo. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
+- 🏆 **Copa espera o clássico**: os outros resultados da fase, o próximo sorteio e a fase seguinte só saem quando o último clássico daquela copa acaba. No modo rápido, a simulação para no mês em que houver clássico de copa.
+- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, na liga e nas copas (fase de grupos, mata-mata com ida e volta, prorrogação e pênaltis, finais e supercopas), com escolha de estilo no intervalo, secreta até a bola voltar a rolar. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
 - 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
-- 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês.
+- 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês, de over, potencial e valor, para o mundo inteiro: clubes da sala, clubes do computador e jogadores do mercado. A carta mostra ▲ ou ▼ com quanto o over mudou.
 - 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
 - 💾 **Salvar e continuar outro dia**: quem comanda a sala salva a partida, e todo mundo volta depois pela página inicial ou pelo código, com os mesmos clubes, elencos, dinheiro e títulos. O relógio para e ninguém vira bot enquanto isso. Se todo mundo sair sem salvar, a sala guarda sozinha.
 - 🥇 **Títulos**: aba com as taças de cada presidente e os campeões de cada temporada da carreira.
