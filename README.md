@@ -48,9 +48,35 @@ No fim da temporada, o título mais importante conquistado por um presidente da 
 
 ## Cartas
 
-51 presidenciais, 16 universais, 14 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
+114 presidenciais, 27 universais, 18 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
+
+- **Sem carta de graça nem impossível**: as metas de fim de temporada só saem para clubes em que elas são um desafio, conforme a força do elenco na liga. "Título" é para os mais fortes, "não cair" é para os mais fracos.
+- **Contagem ao vivo**: cada missão mostra quanto falta (2/3 no mercado, 5/7 vitórias fora, melhor série). Missão que sai no meio do mercado avisa a partir de qual rodada conta.
+- **O que vale é o momento da compra**: clube, liga, over e títulos que o jogador tinha quando foi contratado.
+- Metas de "não faça tal coisa" também pedem contratações, então ficar parado não cumpre.
+- Coringa **Perdão da diretoria**: a primeira missão não cumprida é perdoada, sem perder pontos e sem roleta do azar.
+
+### Títulos ganhos na carreira 🏆
+Quem estava no elenco do campeão leva a taça para o currículo, em qualquer clube do mundo: liga, copa nacional, continentais e Mundial. A taça aparece dourada na carta do jogador, com "nesta carreira", e passa a contar para as missões. Um jogador sem liga na vida real que foi campeão na temporada 1 já serve para "contrate um campeão de liga" na temporada 2.
+
+### Potencial até 99
+O potencial muda a cada temporada, conforme minutos, gols e a fase do jogador, e agora vai até 99. O over acompanha: numa carreira longa, alguns craques chegam lá.
+
+Testes: `node tests/test_cartas.js` e `node tests/test_titulos.js`.
 
 Antes de entregar uma missão, o jogo confere o clube, o dinheiro e as posições que ainda faltam: no meio do mercado não sai carta de trocar uma posição que já passou. Enquanto a missão está aberta, o mercado traz jogadores que servem para ela e cabem no bolso de quem tem a carta. Outro presidente ainda pode disputar o mesmo jogador.
+
+## Orçamento e dinheiro guardado 💶
+Na carreira, o orçamento de cada temporada soma receita do clube, colocação na liga, títulos e copas, mais o que sobrou no caixa. Tudo parte de uma **referência da sala**: a média dos orçamentos iniciais, com reajuste de 5% por temporada (até 50%). Ela não depende do caixa de ninguém, então o dinheiro não se multiplica sozinho.
+
+A **sobra** passa para a temporada seguinte até metade da referência (`FP.sobra`, em `src/engine.js`). O que passar disso se perde. A tela de orçamentos mostra a conta e o limite. Carreiras salvas antes desta regra se ajustam na virada. Teste: `node tests/test_orcamento.js`.
+
+## Mercado das próximas temporadas 🔎
+- Cada presidente encontra, em cada posição, pelo menos 3 jogadores melhores que o titular dele e que cabem no bolso, sempre que existirem. Se não existir nenhum, aparecem promessas ou substitutos mais novos.
+- Quem apareceu no mercado passado pode voltar, se ainda melhora o time de alguém.
+- **Revelações**: na virada, em posições nas quais quase ninguém no mundo supera os titulares da sala, alguns jogadores de outros clubes sobem 1 ou 2 pontos acima do melhor titular (até 95). Aparecem na tela de orçamentos.
+
+Teste: `node tests/test_mercado.js`.
 
 ## Modo claro e escuro
 Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.

@@ -58,8 +58,9 @@ function evoOf(S, id) {
   const b = W.P[id] || (S.w.youth && S.w.youth[id]), p = b && pl(S, id), n = S.w.n || 0; if (!p) return 0;
   return S.w.mo ? p.o - evolve(S, b, n).o : n && (b.y0 == null || n > b.y0) ? p.o - evolve(S, b, n - 1).o : 0;
 }
+const OVR_MAX = 99; // teto de over e de potencial
 function evolve(S, b, n) {
-  let o = b.o, pot = b.pot + ((S.w.potb && S.w.potb[b.id]) || 0) + worldPot(S, b), age = b.age, ret = 0;
+  let o = b.o, pot = Math.min(OVR_MAX, b.pot + ((S.w.potb && S.w.potb[b.id]) || 0) + worldPot(S, b)), age = b.age, ret = 0;
   if (b.y0 != null) n -= b.y0; // garoto da base: evolui a partir da temporada em que subiu
   // com a temporada em andamento, calcula também o over da próxima (next), numa volta só
   const at = Math.max(0, n), end = S.w.mo ? at + 1 : at; let now = at ? null : { o, pot, age, ret };
@@ -68,7 +69,7 @@ function evolve(S, b, n) {
     let d;
     if (age <= 21) d = 2 + Math.floor(r * 5); else if (age <= 24) d = Math.floor(r * 5); else if (age <= 28) d = Math.floor(r * 4) - 1;
     else if (age <= 30) d = Math.floor(r * 4) - 2; else if (age <= 32) d = -Math.floor(r * 4); else d = -1 - Math.floor(r * 5);
-    if (d > 0) d = Math.min(d, Math.max(0, pot - o)); o = clamp(o + d, 40, 95); if (o > pot) pot = o;
+    if (d > 0) d = Math.min(d, Math.max(0, pot - o)); o = clamp(o + d, 40, OVR_MAX); if (o > pot) pot = o;
     if (!ret && age >= 35 && hrand(S.w.seed || 1, b.id, "r" + k) < 0.3 * (age - 34)) ret = k;
     if (k === at) now = { o, pot, age, ret };
   }
@@ -77,12 +78,12 @@ function evolve(S, b, n) {
 function pl(S, id) {
   const C = cache(S), memo = C.pl || (C.pl = {});
   if (memo[id] !== undefined) return memo[id];
-  let b = W.P[id] || (S.w.youth && S.w.youth[id]), p, rgo = null, e;
+  let b = W.P[id] || (S.w.youth && S.w.youth[id]), p, rgo = null, regIni = 0, e;
   if (!b && id >= REGEN) { // garoto da base que subiu no lugar de quem se aposentou
     const old = W.P[id - REGEN]; if (!old) return (memo[id] = null);
     const e = evolve(S, old, S.w.n || 0); if (!e.ret) return (memo[id] = null);
     const r = hrand(S.w.seed || 1, id, "g"), lv = clubLevel(S, old.c);
-    const yrs = (S.w.n || 0) - e.ret; const age = 18 + yrs;
+    const yrs = (S.w.n || 0) - e.ret; regIni = e.ret; const age = 18 + yrs;
     const o0 = Math.round(lv - 14 + r * 8), pot = Math.round(lv - 2 + r * 10);
     const o = Math.min(pot, o0 + yrs * 3); rgo = Math.round((Math.min(pot, o0 + yrs * 3 + 3) - o) * (S.w.mo || 0) / 9);
     b = { id, n: regenName(old, r), c: old.c, pos: old.pos, age, nat: old.nat, o, pot: Math.max(o, pot), v: valueFor(o, age), fc: 0, foot: old.foot, regen: 1 };
@@ -99,7 +100,8 @@ function pl(S, id) {
   else if (p.ret && S.w.keep && S.w.keep[id]) p = Object.assign({}, p, { ret: 0 });
   // evolução dentro da temporada, para o mundo inteiro (sala antiga no meio da temporada: vale o que estava guardado até virar o mês)
   const bo = rgo != null ? rgo + ((S.w.bplus && S.w.bplus[id]) || 0) : S.w.mo == null && S.w.boost && S.w.boost[id] != null ? S.w.boost[id] : monthO(S, b, e);
-  if (bo) { const o = clamp(p.o + bo, 40, 95); p = Object.assign({}, p, { o, pot: Math.max(p.pot, o), v: r05(Math.max(0.05, p.v * Math.exp(0.13 * (o - p.o))) * 10) / 10 }); }
+  if (bo) { const o = clamp(p.o + bo, 40, OVR_MAX); p = Object.assign({}, p, { o, pot: Math.max(p.pot, o), v: r05(Math.max(0.05, p.v * Math.exp(0.13 * (o - p.o))) * 10) / 10 }); }
+  const tg = S.w.tit && titJogo(S, id, b, regIni); if (tg) { const tt = Object.assign({}, p.tt); for (const k in tg) tt[k] = (tt[k] || 0) + tg[k]; p = Object.assign({}, p, { tt, tg }); }
   return (memo[id] = p);
 }
 function ageMul(a) { return a <= 21 ? 1.25 : a <= 24 ? 1.15 : a <= 28 ? 1 : a <= 30 ? 0.8 : a <= 32 ? 0.55 : 0.3; }
@@ -483,7 +485,7 @@ function modOf(S, cid) {
   if (k && m.prio && m.prio !== "eq") v += m.prio === k ? 1.2 : -1.2;
   return v;
 }
-function injOf(S, m) { const se = S.season; return (m.injm || []).reduce((k, x) => x.n === se.n && se.cm >= x.a && se.cm < x.b ? k * x.k : k, 1); }
+function injOf(S, m) { const se = S.season; return (m.injm || []).reduce((k, x) => x.n === se.n && se.cm >= x.a && se.cm < x.b ? k * x.k : k, S.uni === "prep" ? 0.5 : S.uni === "insano" ? 2 : 1); }
 function addMod(S, m, v, from, n) { const st = S.season.step || 0; (m.mods = m.mods || []).push({ n: S.season.n, v, a: st + from, b: st + from + n }); }
 function addInj(S, m, k, n) { const st = S.season.step || 0; (m.injm = m.injm || []).push({ n: S.season.n, k, a: st, b: st + n }); }
 function dilCost(m, f) { return r05(Math.max(0.5, (m.budget0 || m.money || 10) * f)); }
@@ -830,20 +832,20 @@ const PRES = {
   sulam2: { t: "mkt", txt: () => "Raça sul-americana: contrate 2 sul-americanos.", ok: x => x.buys.filter(b => SULAM.includes(b.nat)).length >= 2 },
   afr: { t: "mkt", txt: () => "Contrate pelo menos um jogador africano.", ok: x => x.buys.some(b => AFRICA.includes(b.nat)) },
   br2: { t: "mkt", txt: () => "Traga 2 brasileiros para o elenco.", ok: x => x.buys.filter(b => b.nat === "Brasil").length >= 2 },
-  nac4: { t: "mkt", txt: () => "Elenco global: contrate jogadores de 4 nacionalidades diferentes.", ok: x => new Set(x.buys.map(b => b.nat)).size >= 4 },
-  noBronzeAtk: { t: "mkt", m: "one", txt: () => "Não queremos atacantes de terceira prateleira: nada de bronze em PE, PD ou centroavante.", ok: x => !x.buys.some(b => b.tier === "bronze" && ATK_POS.includes(b.pos)), live: 1 },
-  noPromAtk: { t: "mkt", m: "car", txt: () => "Ataque pronto: nada de promessa no ataque (PE, PD e centroavante).", ok: x => !x.buys.some(b => b.cat === "prom" && ATK_POS.includes(b.pos)), live: 1 },
-  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas daqui pra frente (pode falhar em uma).", ok: x => x.rounds.filter(r => !x.buys.some(b => b.r === r)).length <= 1, live: 1 },
+  nac4: { t: "mkt", txt: () => "Elenco global: contrate jogadores de 5 nacionalidades diferentes.", ok: x => new Set(x.buys.map(b => b.nat)).size >= 5 },
+  noBronzeAtk: { t: "mkt", m: "one", txt: () => "Ataque de primeira: contrate pelo menos 1 atacante (PE, PD ou centroavante), e nenhum de bronze.", quebra: x => x.buys.some(b => b.tier === "bronze" && ATK_POS.includes(b.slot)), ok: x => x.buys.some(b => ATK_POS.includes(b.slot)), live: 1 },
+  noPromAtk: { t: "mkt", m: "car", txt: () => "Ataque pronto: contrate pelo menos 1 atacante (PE, PD ou centroavante), e nenhum da categoria Promessas.", quebra: x => x.buys.some(b => b.cat === "prom" && ATK_POS.includes(b.slot)), ok: x => x.buys.some(b => ATK_POS.includes(b.slot)), live: 1 },
+  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas daqui pra frente (pode falhar em uma).", quebra: x => x.rounds.filter(r => !x.buys.some(b => b.r === r)).length > 1, ok: () => true, live: 1 },
   craque: { t: "mkt", txt: (L, S) => `Traga um craque: um jogador de ${cqOf(S)}+ de over.`, ok: x => x.buys.some(b => b.o >= cqOf(x.S)) },
   base: { t: "mkt", txt: () => "Aposta na base: contrate 2 jogadores com 21 anos ou menos.", ok: x => x.buys.filter(b => b.age <= 21).length >= 2 },
   vet2: { t: "mkt", txt: () => "Queremos experiência: contrate 2 jogadores com 30 anos ou mais.", ok: x => x.buys.filter(b => b.age >= 30).length >= 2 },
   cofre: { t: "mkt", txt: () => "Cofre cheio: termine o mercado com pelo menos 20% do orçamento inicial.", ok: x => x.m.money >= x.m.budget0 * 0.2 },
-  gasta: { t: "mkt", txt: () => "Torra tudo: termine o mercado com menos de 5% do orçamento inicial.", ok: x => x.m.money <= x.m.budget0 * 0.05 },
-  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular nas próximas 3 rodadas.", ok: x => !x.sells.some(s => s.r <= x.c.from + 3 && !s.forced && !s.bench), live: 1 },
-  pl2: { t: "mkt", txt: () => "Mercado inglês: contrate 2 jogadores que jogam na Inglaterra.", ok: x => x.buys.filter(b => ENG_LEAGUES.includes(W.C[b.from] ? W.C[b.from].lg : "")).length >= 2 },
-  mesmaLiga: { t: "mkt", txt: () => "Conhece o campeonato: contrate 2 jogadores que já jogam na sua liga.", ok: x => x.buys.filter(b => W.C[b.from] && W.C[b.from].lg === x.lg).length >= 2 },
+  gasta: { t: "mkt", txt: () => "Torra tudo: termine o mercado com menos de 10% do orçamento inicial.", ok: x => x.m.money < x.m.budget0 * 0.1 },
+  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular nas próximas 5 rodadas.", quebra: x => x.sells.some(s => s.r <= x.c.from + 5 && !s.forced && !s.bench), ok: () => true, live: 1 },
+  pl2: { t: "mkt", txt: () => "Mercado inglês: contrate 2 jogadores que jogam na Inglaterra.", ok: x => x.buys.filter(b => ENG_LEAGUES.includes(leagueOf(x.S, b.from))).length >= 2 },
+  mesmaLiga: { t: "mkt", txt: () => "Conhece o campeonato: contrate 2 jogadores que já jogam na sua liga.", ok: x => x.buys.filter(b => leagueOf(x.S, b.from) === x.lg).length >= 2 },
   ouro2: { t: "mkt", m: "one", txt: () => "Só prateleira de cima: contrate pelo menos 2 jogadores de ouro.", ok: x => x.buys.filter(b => b.tier === "ouro").length >= 2 },
-  economia: { t: "mkt", txt: () => "Pé no freio: nenhuma contratação acima de 25% do orçamento inicial daqui pra frente.", ok: x => !x.buys.some(b => b.price > x.m.budget0 * 0.25), live: 1 },
+  economia: { t: "mkt", txt: () => "Pé no freio: faça pelo menos 2 contratações, e nenhuma acima de 25% do orçamento inicial.", quebra: x => x.buys.some(b => b.price > x.m.budget0 * 0.25), ok: x => x.buys.length >= 2, live: 1 },
   bomba: { t: "mkt", txt: () => "Contratação bomba: faça uma contratação de pelo menos 25% do orçamento inicial.", ok: x => x.buys.some(b => b.price >= x.m.budget0 * 0.25) },
   media3: { t: "mkt", txt: () => "Time mais forte: suba a média do time titular em pelo menos 3 pontos.", ok: x => x.x.avg >= (x.c.base || 0) + 3 },
   jovem: { t: "mkt", txt: () => "Time jovem: termine o mercado com média de idade dos titulares até 26 anos.", ok: x => x.x.age <= 26 },
@@ -851,9 +853,9 @@ const PRES = {
   meio: { t: "mkt", txt: () => "Troque o meio-campo inteiro: contrate volante, meio-campo e meia.", ok: x => MID_POS.every(p => x.allBuys.some(b => b.slot === p)) },
   ataque: { t: "mkt", txt: () => "Troque o trio de ataque: contrate ponta esquerda, ponta direita e centroavante.", ok: x => ATK_POS.every(p => x.allBuys.some(b => b.slot === p)) },
   goleiro: { t: "mkt", txt: () => "Paredão: contrate um goleiro novo.", ok: x => x.allBuys.some(b => b.slot === "GOL") },
-  leilao: { t: "mkt", txt: () => "Ganhe pelo menos um leilão daqui pra frente.", ok: x => (x.mk.aucWon[x.mi] || []).some(r => r > x.c.from) },
-  semLeilao: { t: "mkt", txt: () => "Diretoria pão-dura: não entre em nenhum leilão daqui pra frente.", ok: x => !(x.mk.aucIn[x.mi] || []).some(r => r > x.c.from), live: 1 },
-  vendeCaro: { t: "mkt", txt: () => "Faça caixa: venda um titular por pelo menos 10% do orçamento inicial.", ok: x => x.allSells.some(s => s.price >= x.m.budget0 * 0.1) },
+  leilao: { t: "mkt", txt: () => "Ganhe pelo menos um leilão.", ok: x => (x.mk.aucWon[x.mi] || []).some(r => r > x.c.from) },
+  semLeilao: { t: "mkt", txt: () => "Diretoria pão-dura: faça pelo menos 2 contratações sem dar nenhum lance em leilão.", quebra: x => ((x.mk.aucBid || {})[x.mi] || []).some(r => r > x.c.from), ok: x => x.buys.length >= 2, live: 1 },
+  vendeCaro: { t: "mkt", txt: () => "Faça caixa: venda um titular por pelo menos 10% do orçamento inicial.", ok: x => x.allSells.some(s => !s.bench && s.price >= x.m.budget0 * 0.1) },
   mantem: { t: "mkt", txt: () => "Identidade: termine o mercado com pelo menos 4 titulares que já eram do clube.", ok: x => x.x.ps.filter(p => (x.mk.xi0[x.mi] || []).includes(p.id)).length >= 4 },
   superProm: { t: "mkt", m: "car", txt: (L, S) => `Queremos uma super promessa: contrate alguém de até 23 anos com potencial ${cpOf(S)}+.`, ok: x => x.buys.some(b => b.age <= 23 && ((b.pot || 0) >= cpOf(x.S) || (!x.S.cp && b.shelf === 1))) },
   auge2: { t: "mkt", m: "car", txt: () => "Queremos 2 jogadores no auge para melhorar o time logo.", ok: x => x.buys.filter(b => b.cat === "auge").length >= 2 },
@@ -863,32 +865,119 @@ const PRES = {
   mundo: { t: "mkt", txt: () => "Traga um campeão do mundo (Copa do Mundo).", ok: x => x.buys.some(b => b.tt && b.tt.w) },
   liberta: { t: "mkt", txt: () => "Traga um campeão da Libertadores.", ok: x => x.buys.some(b => b.tt && b.tt.b) },
   selecao: { t: "mkt", txt: () => "Campeão por seleção: traga quem já ganhou Copa do Mundo, Euro ou Copa América.", ok: x => x.buys.some(b => b.tt && (b.tt.w || b.tt.e || b.tt.a)) },
-  liga2: { t: "mkt", txt: () => "Mentalidade vencedora: traga 2 jogadores que já foram campeões nacionais.", ok: x => x.buys.filter(b => b.tt && b.tt.l).length >= 2 },
+  liga2: { t: "mkt", txt: () => "Mentalidade vencedora: traga 3 jogadores que já foram campeões nacionais.", ok: x => x.buys.filter(b => b.tt && b.tt.l).length >= 3 },
   multi: { t: "mkt", txt: () => "Colecionador de taças: traga um jogador com 5 ou mais títulos de liga.", ok: x => x.buys.some(b => b.tt && b.tt.l >= 5) },
-  semTitulo: { t: "mkt", txt: () => "Fome de vencer: nenhuma contratação pode ter título de liga nacional.", ok: x => !x.buys.some(b => b.tt && b.tt.l), live: 1 },
-  gringo: { t: "mkt", txt: (L) => `Gringo no elenco: contrate um jogador de fora do país da liga (${L ? L.country : ""}).`, ok: x => x.buys.some(b => b.nat !== natOf(x.L.country)) },
+  semTitulo: { t: "mkt", txt: () => "Fome de vencer: faça pelo menos 2 contratações, e nenhuma pode ter título de liga nacional.", quebra: x => x.buys.some(b => b.tt && b.tt.l), ok: x => x.buys.length >= 2, live: 1 },
+  gringo: { t: "mkt", txt: (L) => `Legião estrangeira: contrate 3 jogadores de fora do país da liga (${L ? L.country : ""}).`, ok: x => x.buys.filter(b => b.nat !== natOf(x.L.country)).length >= 3 },
   sub23: { t: "mkt", txt: () => "Sangue novo: contrate pelo menos 1 jogador com 23 anos ou menos.", ok: x => x.buys.some(b => b.age <= 23) },
   garimpo: { t: "mkt", txt: () => "Garimpo: faça 2 contratações de até 6% do orçamento inicial cada.", ok: x => x.buys.filter(b => b.price <= x.m.budget0 * 0.06).length >= 2 },
   camisa9: { t: "mkt", txt: () => "Camisa 9: contrate um centroavante.", ok: x => x.allBuys.some(b => b.slot === "ATA") },
   lateral: { t: "mkt", txt: () => "Lateral de seleção: contrate um lateral (direito ou esquerdo).", ok: x => x.allBuys.some(b => b.slot === "LD" || b.slot === "LE") },
   zaga: { t: "mkt", txt: () => "Xerife: contrate um zagueiro.", ok: x => x.allBuys.some(b => b.slot === "ZAG") },
-  vende1: { t: "mkt", txt: () => "Renovação: venda pelo menos um titular durante o mercado.", ok: x => x.allSells.length >= 1 },
+  vende1: { t: "mkt", txt: () => "Renovação: venda pelo menos um titular durante o mercado.", ok: x => x.allSells.some(s => !s.bench) },
   media1: { t: "mkt", txt: () => "Time mais forte: suba a média do time titular em pelo menos 1 ponto.", ok: x => x.x.avg >= (x.c.base || 0) + 1 },
   saldo: { t: "fim", txt: () => "Termine a liga com saldo de gols positivo.", ok: x => x.row && x.row[5] > x.row[6] },
-  vitorias: { t: "fim", txt: () => "Vença pelo menos metade dos jogos da liga.", ok: x => x.row && x.row[2] * 2 >= x.row[1] },
+  vitorias: { t: "fim", txt: () => "Vença pelo menos 45% dos jogos da liga.", ok: x => x.row && x.row[2] >= x.row[1] * 0.45 },
   semZ4: { t: "fim", txt: () => "Fuja do rebaixamento: termine fora das 4 últimas posições da liga.", ok: x => x.pos > 0 && x.pos <= x.n - 4 },
-  titulo: { t: "fim", txt: () => "Ganhe pelo menos um título na temporada.", ok: x => x.se.titles.some(t => t.cid === x.m.club) },
+  titulo: { t: "fim", txt: () => "Ganhe pelo menos um título na temporada.", ok: x => (x.se.titles || Object.values(x.se.comps).filter(c => c.champ).map(c => ({ cid: c.champ }))).some(t => t.cid === x.m.club) },
   top4: { t: "fim", txt: () => "Termine entre os 4 primeiros da liga.", ok: x => x.pos > 0 && x.pos <= 4 },
   metade: { t: "fim", txt: () => "Termine na metade de cima da tabela.", ok: x => x.pos > 0 && x.pos <= Math.ceil(x.n / 2) },
-  cont: { t: "fim", txt: () => "Chegue às quartas da continental (sem continental: chegue à semi da copa nacional).", ok: x => { const R = x.se.reach[x.m.club] || {}; const k = Object.keys(R).find(k => CONT[k]); if (k) return R[k][1] >= 5; const cup = Object.keys(R).find(k => k.startsWith("cup:")); return !!cup && R[cup][1] >= 6; } },
-  copa: { t: "fim", txt: () => "Chegue pelo menos às quartas da copa nacional.", ok: x => { const R = x.se.reach[x.m.club] || {}; const cup = Object.keys(R).find(k => k.startsWith("cup:")); return !!cup && R[cup][1] >= 5; } },
-  artil: { t: "fim", txt: () => "Tenha um jogador com 15+ gols na temporada.", ok: x => roster(x.S, x.m.club).some(pid => (x.se.goals[pid] || 0) >= 15) },
-  gols: { t: "fim", txt: () => "Ataque avassalador: termine a liga com mais de 1,8 gol por jogo.", ok: x => x.row && x.row[5] > x.row[1] * 1.8 },
-  defesa: { t: "fim", txt: () => "Muralha: sofra menos de 1 gol por jogo na liga.", ok: x => x.row && x.row[6] < x.row[1] },
+  cont: { t: "fim", txt: () => "Chegue às quartas de final da competição continental.", ok: x => melhorFase(x, k => CONT[k]) >= 5 },
+  copa: { t: "fim", txt: () => "Chegue pelo menos às quartas da copa nacional.", ok: x => melhorFase(x, k => k.startsWith("cup:")) >= 5 },
+  artil: { t: "fim", txt: () => "Tenha um jogador com 20+ gols na temporada.", ok: x => (golsDe(x)[0] || 0) >= 20 },
+  gols: { t: "fim", txt: () => "Ataque avassalador: termine a liga com pelo menos 1,6 gol por jogo.", ok: x => x.row && x.row[5] >= x.row[1] * 1.6 },
+  defesa: { t: "fim", txt: () => "Muralha: sofra no máximo 1,1 gol por jogo na liga.", ok: x => x.row && x.row[6] <= x.row[1] * 1.1 },
   rival: { t: "fim", txt: (L, S, m) => `Termine a liga na frente do ${m && m.rival != null && S.managers[m.rival] ? S.managers[m.rival].team : "rival sorteado"}.`, ok: x => { const r = x.S.managers[x.m.rival]; if (!r) return true; const t = x.table.map(r => r[0]); const a = t.indexOf(x.m.club), b = t.indexOf(r.club); return b < 0 || a < b; } }
 };
+// melhor fase alcançada (5 quartas, 6 semi, 7 final, 8 campeão) nas competições que passam no filtro
+function melhorFase(x, f) { return Math.max(0, ...Object.entries((x.se.reach || {})[x.m.club] || {}).filter(([k]) => f(k)).map(([, v]) => v[1])); }
+function jogosDe(x, liga) { return ((x.se.fx || {})[x.m.club] || []).filter(r => !liga || r.c === x.lg).map(r => { const casa = r.h === x.m.club, gp = casa ? r.gh : r.ga, gc = casa ? r.ga : r.gh, g = r.p ? (casa ? r.p[0] > r.p[1] : r.p[1] > r.p[0]) : gp > gc; return { casa, gp, gc, v: g, d: !g && (gp < gc || !!r.p), adv: casa ? r.a : r.h }; }); }
+function golsDe(x) { return roster(x.S, x.m.club).map(id => (x.se.goals || {})[id] || 0).sort((a, b) => b - a); }
+const totTit = t => Object.values(t || {}).reduce((a, b) => a + b, 0);
+const CARD_POS = { goleiro: ["GOL"], camisa9: ["ATA"], lateral: ["LD", "LE"], zaga: ["ZAG"], defesa2: DEF_POS, meio: MID_POS, ataque: ATK_POS, corrE: ["LE", "PE"], corrD: ["LD", "PD"], espinha: ["GOL", "ZAG", "VOL", "MC", "ATA"] };
+/* ---------- regiões, para as cartas de nacionalidade ---------- */
+const NORDICO = ["Dinamarca", "Noruega", "Suécia", "Finlândia", "Islândia"], IBERICO = ["Espanha", "Portugal"], PLATINO = ["Argentina", "Uruguai"], ESCOLA = ["França", "Alemanha", "Itália", "Holanda"];
+const ASIA = ["Japão", "Coreia do Sul", "Irão", "Arábia Saudita", "Austrália", "Uzbequistão", "China", "Qatar", "Iraque", "Emirados Árabes Unidos", "Indonésia", "Jordânia", "Índia"], NORTE = ["Estados Unidos", "México", "Canadá", "Jamaica", "Costa Rica", "Panamá", "Honduras", "Curaçau", "Haiti", "Guatemala", "El Salvador"];
+const LESTE = ["Croácia", "Sérvia", "Polónia", "Ucrânia", "República Checa", "Eslováquia", "Roménia", "Hungria", "Bósnia-Herzegovina", "Eslovénia", "Albânia", "Kosovo", "Montenegro", "Bulgária", "Geórgia", "Rússia", "Macedónia do Norte"], TOP5 = ["GB1", "ES1", "IT1", "L1", "FR1"];
+const ligaDe = (S, c) => leagueOf(S, c);
+/* "Contrate N que..." : [quantos, selo curto, texto, teste(jogador, contexto, opção)]. O teste vale para o selo verde, para as opções
+   do mercado e para a conferência no fim. x.cur = over do titular da posição antes da contratação. */
+const QTD = {
+  nordico: [1, "nórdico", "Frieza nórdica: contrate um jogador da Dinamarca, Noruega, Suécia, Finlândia ou Islândia.", p => NORDICO.includes(p.nat)],
+  iberico: [2, "ibérico", "Conexão ibérica: contrate 2 jogadores da Espanha ou de Portugal.", p => IBERICO.includes(p.nat)],
+  platino: [2, "argentino ou uruguaio", "Garra platina: contrate 2 jogadores da Argentina ou do Uruguai.", p => PLATINO.includes(p.nat)],
+  asia: [1, "da Ásia ou Austrália", "Mercado do Oriente: contrate um jogador da Ásia ou da Austrália.", p => ASIA.includes(p.nat)],
+  norte: [1, "da América do Norte ou Central", "Sonho americano: contrate um jogador da América do Norte ou Central.", p => NORTE.includes(p.nat)],
+  leste: [1, "do Leste Europeu", "Escola do Leste: contrate um jogador do Leste Europeu.", p => LESTE.includes(p.nat)],
+  escola: [2, "escola europeia", "Escola europeia: contrate 2 jogadores da França, Alemanha, Itália ou Holanda.", p => ESCOLA.includes(p.nat)],
+  canhoto: [2, "canhoto", "Time de canhotos: contrate 2 jogadores canhotos.", p => p.foot === "e"],
+  ambi: [1, "chuta com os dois pés", "Os dois pés: contrate um jogador ambidestro.", p => p.foot === "a"],
+  potencial: [2, "pode crescer 6+", "Diamante bruto: contrate 2 jogadores com potencial pelo menos 6 pontos acima do over.", p => p.pot - p.o >= 6],
+  flor: [3, "de 25 a 28 anos", "Flor da idade: contrate 3 jogadores de 25 a 28 anos.", p => p.age >= 25 && p.age <= 28],
+  joia: [1, "até 21 e melhor que o titular", "Joia pronta: contrate um jogador de até 21 anos melhor que o seu titular da posição.", (p, x) => p.age <= 21 && p.o > (x.cur == null ? 99 : x.cur)],
+  melhor3: [3, "melhor que o titular", "Reforço de verdade: faça 3 contratações melhores que o seu titular da posição.", (p, x) => p.o > (x.cur == null ? 99 : x.cur)],
+  achado: [1, "bom e barato", "Achado do ano: contrate alguém melhor que o seu titular por até 5% do orçamento inicial.", (p, x, o) => p.o > (x.cur == null ? 99 : x.cur) && o.price <= x.m.budget0 * 0.05],
+  peso2: [2, "15%+ do orçamento", "Dois nomes de peso: faça 2 contratações de pelo menos 15% do orçamento inicial cada.", (p, x, o) => o.price >= x.m.budget0 * 0.15],
+  grife: [2, "de liga grande", "Grife europeia: contrate 2 jogadores que jogam na 1ª divisão da Inglaterra, Espanha, Itália, Alemanha ou França.", (p, x) => TOP5.includes(ligaDe(x.S, p.c)), { se: x => !TOP5.includes(x.lg) }],
+  segunda: [1, "joga na 2ª divisão ou abaixo", "Olho na Segundona: contrate um jogador que joga abaixo da 1ª divisão.", (p, x) => { const L = W.L[ligaDe(x.S, p.c)]; return !!L && L.tier > 1; }],
+  rota: [2, "joga fora da Europa", "Rota alternativa: contrate 2 jogadores que jogam fora da Europa.", (p, x) => { const L = W.L[ligaDe(x.S, p.c)]; return !!L && L.conf !== "UEFA"; }, { se: x => x.L.conf === "UEFA" }],
+  vitrine: [2, "de clube em continental", "Vitrine continental: contrate 2 jogadores de clubes que disputam uma competição continental nesta temporada.", (p, x) => emContinental(x.S, p.c), { m: "car" }],
+  uefa: [1, "campeão de outra continental", "Taça continental: traga um campeão da Liga Europa, da Conference ou da Sul-Americana.", p => p.tt && (p.tt.x || p.tt.k || p.tt.s)],
+  mundial: [1, "campeão mundial de clubes", "Dono do mundo: traga um campeão mundial de clubes.", p => p.tt && p.tt.m],
+  taca3: [2, "3+ taças", "Sala de troféus: contrate 2 jogadores com 3 ou mais taças na carreira.", p => totTit(p.tt) >= 3],
+  semTaca: [2, "sem nenhuma taça", "Em busca da primeira: contrate 2 jogadores que nunca ganharam nenhuma taça.", p => !totTit(p.tt)],
+  copaNac: [1, "campeão de copa nacional", "Rei de copas: contrate um campeão de copa nacional desta carreira.", p => p.tg && p.tg.c, { se: x => x.se.n > 1, m: "car" }],
+  embalo: [2, "ganhou taça nesta carreira", "Embalados: contrate 2 jogadores que ganharam alguma taça durante esta carreira.", p => !!p.tg, { se: x => x.se.n > 1, m: "car" }],
+  doCampeao: [1, "do atual campeão", "Tirar do campeão: contrate um jogador de um clube que foi campeão nacional na temporada passada.", (p, x) => { const T = x.S.w.tit && x.S.w.tit[(x.S.w.n || 0) - 1]; return !!T && (T[p.c] || "").includes("l"); }, { se: x => x.se.n > 1, m: "car" }]
+};
+function emContinental(S, cid) { const C = cache(S); if (!C.cont || C.contN !== (S.season && S.season.n)) { C.contN = S.season && S.season.n; C.cont = new Set(Object.values((S.season && S.season.comps) || {}).filter(c => c.kind === "cont").flatMap(c => c.teams || [])); } return C.cont.has(cid); }
+Object.entries(QTD).forEach(([k, [n, , txt, , ex]]) => { PRES[k] = Object.assign({ t: "mkt", txt: () => txt, ok: x => presGot(k, x) >= n }, ex || {}); });
+// metas que não são "contrate N que..."
+Object.assign(PRES, {
+  duplaNac: { t: "mkt", txt: () => "Dupla entrosada: contrate 2 jogadores do mesmo país.", ok: x => presGot("duplaNac", x) >= 2 },
+  ligas3: { t: "mkt", txt: () => "Olheiros pelo mundo: contrate jogadores de 5 ligas diferentes.", ok: x => presGot("ligas3", x) >= 5 },
+  geracoes: { t: "mkt", m: "car", txt: () => "Três gerações: contrate pelo menos 1 veterano, 1 jogador no auge e 1 promessa.", ok: x => presGot("geracoes", x) >= 3 },
+  corrE: { t: "mkt", txt: () => "Corredor esquerdo novo: contrate lateral esquerdo e ponta esquerda.", ok: x => presGot("corrE", x) >= 2 },
+  corrD: { t: "mkt", txt: () => "Corredor direito novo: contrate lateral direito e ponta direita.", ok: x => presGot("corrD", x) >= 2 },
+  espinha: { t: "mkt", txt: () => "Espinha dorsal: contrate em 3 destas posições: goleiro, zagueiro, volante, meio-campo e centroavante.", ok: x => presGot("espinha", x) >= 3 },
+  vende3: { t: "mkt", txt: () => "Barca: venda pelo menos 3 titulares durante o mercado.", ok: x => x.allSells.filter(s => !s.bench).length >= 3 },
+  vendeVet: { t: "mkt", txt: () => "Passagem de bastão: venda um titular de 29 anos ou mais.", ok: x => x.allSells.some(s => !s.bench && (pl(x.S, s.pid) || { age: 0 }).age >= 29) },
+  contas: { t: "mkt", txt: () => "Contas em dia: faça 2 contratações e receba com vendas pelo menos metade do que gastar no mercado.", ok: x => x.allBuys.length >= 2 && x.allSells.reduce((s, b) => s + b.price, 0) >= x.allBuys.reduce((s, b) => s + b.price, 0) * 0.5 },
+  cirurgico: { t: "mkt", txt: () => "Mercado cirúrgico: faça de 2 a 4 contratações, nem mais nem menos.", quebra: x => x.buys.length > 4, ok: x => x.buys.length >= 2, live: 1 },
+  quatro: { t: "mkt", txt: () => "Mercado agitado: faça pelo menos 4 contratações.", ok: x => x.buys.length >= 4 },
+  cascudo: { t: "mkt", txt: () => "Time cascudo: termine o mercado com média de idade dos titulares de pelo menos 28 anos.", ok: x => x.x.age >= 28 },
+  final: { t: "fim", txt: () => "Chegue a uma final: copa nacional ou competição continental.", ok: x => melhorFase(x, k => CONT[k] || k.startsWith("cup:")) >= 7 },
+  copaSemi: { t: "fim", txt: () => "Chegue à semifinal da copa nacional.", ok: x => melhorFase(x, k => k.startsWith("cup:")) >= 6 },
+  classico: { t: "fim", txt: () => "Dono da resenha: termine com mais vitórias do que derrotas nos clássicos contra os presidentes da sala.", ok: x => { const c = classicos(x); return c[0] > c[1]; } },
+  fortaleza: { t: "fim", txt: () => "Fortaleza: perca no máximo 4 jogos em casa pela liga.", ok: x => jogosDe(x, 1).filter(j => j.casa && j.d).length <= 4 },
+  visitante: { t: "fim", txt: () => "Visitante indigesto: vença pelo menos 7 jogos fora de casa pela liga.", ok: x => jogosDe(x, 1).filter(j => !j.casa && j.v).length >= 7 },
+  derrotas: { t: "fim", txt: () => "Osso duro: perca no máximo 30% dos jogos da liga.", ok: x => x.row && x.row[4] <= x.row[1] * 0.3 },
+  sequencia: { t: "fim", txt: () => "Embalou: vença 4 jogos seguidos pela liga.", ok: x => seqVit(x) >= 4 },
+  goleada: { t: "fim", txt: () => "Goleada histórica: vença um jogo por 5 ou mais gols de diferença.", ok: x => jogosDe(x).some(j => j.gp - j.gc >= 5) },
+  artil2: { t: "fim", txt: () => "Dupla de matadores: tenha 2 jogadores com 14+ gols na temporada.", ok: x => (golsDe(x)[1] || 0) >= 14 },
+  selecaoCamp: { t: "fim", txt: () => "Vitrine da rodada: coloque 2 jogadores na seleção do campeonato.", ok: x => ((x.se.toty || {})[x.lg] || []).filter(id => id && (pl(x.S, id) || {}).c === x.m.club).length >= 2 },
+  premio: { t: "fim", txt: () => "Noite de gala: tenha um jogador seu entre os prêmios individuais da temporada.", ok: x => (x.se.awards || []).some(a => a.c === x.m.club) },
+  largada: { t: "fim", txt: () => "Largada forte: vire o turno entre os 5 primeiros da liga.", ok: x => { const h = x.se.comps[x.lg] && x.se.comps[x.lg].half; return !!h && h.findIndex(r => r[0] === x.m.club) < 5 && h.some(r => r[0] === x.m.club); } },
+  lapida: { t: "fim", txt: () => "Fábrica de craques: um jogador seu de até 23 anos precisa subir 5 de over durante a temporada.", ok: x => maiorSalto(x) >= 5 },
+  melhorar: { t: "fim", txt: (L, S, m) => `Subir um degrau: termine a liga melhor do que na temporada passada${m && posPassada(S, m) ? ` (${posPassada(S, m)}º)` : ""}.`, ok: x => x.pos > 0 && x.pos < (posPassada(x.S, x.m) || 99), se: x => (posPassada(x.S, x.m) || 0) >= 3 }
+});
+function classicos(x) { const j = jogosDe(x).filter(j => HUMAN(x.S, j.adv)); return [j.filter(a => a.v).length, j.filter(a => a.d).length]; }
+function seqVit(x) { let a = 0, b = 0; jogosDe(x, 1).forEach(j => { a = j.v ? a + 1 : 0; b = Math.max(b, a); }); return b; }
+function maiorSalto(x) { const d = {}; (x.se.growth || []).forEach(([id, a, b, mi]) => { if (mi === x.mi && (pl(x.S, id) || { age: 99 }).age <= 23) d[id] = (d[id] || 0) + b - a; }); return Math.max(0, ...Object.values(d)); }
+function posPassada(S, m) { const h = (S.hist || [])[S.hist.length - 1], g = h && S.season && h.n === S.season.n - 1 && h.mg[S.managers.indexOf(m)]; return g && g.club === m.club && g.lg === leagueOf(S, m.club) ? g.pos : 0; }
+// em que pé está a meta de fim de temporada (para a tela)
+const PROG = {
+  classico: x => { const c = classicos(x); return `${c[0]} ${c[0] === 1 ? "vitória" : "vitórias"} e ${c[1]} ${c[1] === 1 ? "derrota" : "derrotas"}`; },
+  artil: x => `${golsDe(x)[0] || 0}/20 gols`, artil2: x => `${golsDe(x).slice(0, 2).join(" e ") || 0} gols`, top4: x => `hoje em ${x.pos}º`, metade: x => `hoje em ${x.pos}º`, semZ4: x => `hoje em ${x.pos}º`, melhorar: x => `hoje em ${x.pos}º`, rival: x => `hoje em ${x.pos}º`,
+  vitorias: x => `${x.row[2]} vitórias em ${x.row[1]} jogos`, gols: x => `${(x.row[5] / Math.max(1, x.row[1])).toFixed(1).replace(".", ",")} gol por jogo`, defesa: x => `sofreu ${x.row[6]} em ${x.row[1]} jogos`, saldo: x => `saldo ${x.row[5] - x.row[6]}`, derrotas: x => `${x.row[4]} derrotas em ${x.row[1]} jogos`,
+  fortaleza: x => `${jogosDe(x, 1).filter(j => j.casa && j.d).length}/4 derrotas em casa`, visitante: x => `${jogosDe(x, 1).filter(j => !j.casa && j.v).length}/7 vitórias fora`, sequencia: x => `melhor série: ${seqVit(x)}`, lapida: x => `maior salto: +${maiorSalto(x)}`
+};
+// metas que só contam o que acontece depois que a carta sai (as outras olham o mercado inteiro ou o time final)
+const CONTA_TUDO = new Set(["meio", "ataque", "corrE", "corrD", "espinha", "vende1", "vende3", "vendeCaro", "vendeVet", "contas", "cofre", "gasta", "media1", "media3", "jovem", "cascudo", "mantem", "goleiro", "camisa9", "lateral", "zaga"]);
+const quebrou = (k, x) => !!(PRES[k].quebra && PRES[k].quebra(x));
+function cumpriu(k, x) { return !quebrou(k, x) && !!PRES[k].ok(x); }
 // universal: vale para todo mundo na temporada
-function uniTxt(S, k) { const u = UNI[k]; if (!u) return k; return k === "craque" ? `Exigência da torcida: todo time precisa de um titular ${cqOf(S) - 1}+ no fim do mercado.` : u.txt; }
+function uniTxt(S, k) { const u = UNI[k]; if (!u) return k; return k === "craque" ? `Exigência da torcida: todo time precisa de um titular ${cqOf(S)}+ no fim do mercado.` : u.txt; }
 const UNI = {
   infl: { txt: "Mercado inflacionado: todos os preços do mercado sobem 20%." },
   crise: { txt: "Crise no futebol: todo mundo perde 15% do orçamento." },
@@ -901,19 +990,30 @@ const UNI = {
   veterano: { txt: "Todo mundo precisa contratar pelo menos um jogador com 30 anos ou mais.", goal: 1 },
   promessa: { txt: "Todo mundo precisa contratar pelo menos um jogador com 21 anos ou menos.", goal: 1 },
   venda: { txt: "Mercado comprador: quem vende titular recebe 100% do valor (em vez de 90%)." },
-  liquida: { txt: "Liquidação: todos os jogadores de bronze (ou prateleira 3) custam 30% a menos." },
+  liquida: { txt: "Liquidação: todos os jogadores da prateleira de bronze custam 30% a menos." },
   juros: { txt: "Rendimento: quem terminar o mercado com dinheiro sobrando ganha 20% em cima da sobra." },
-  luxo: { txt: "Taxa de luxo: contratações acima de 25% do orçamento custam 10% a mais." },
+  luxo: { txt: "Taxa de luxo: jogadores que valem mais de 25% do orçamento médio da sala custam 10% a mais." },
   capitao: { txt: "Capitão intocável: ninguém pode vender o titular mais caro do time." },
+  sulamU: { txt: "Raça para todos: todo mundo precisa contratar pelo menos um sul-americano.", goal: 1 },
+  canhotoU: { txt: "Canhota de ouro: todo mundo precisa contratar pelo menos um canhoto.", goal: 1 },
+  campeaoU: { txt: "Cultura vencedora: todo mundo precisa contratar pelo menos um jogador com título de liga.", goal: 1 },
+  vendaU: { txt: "Hora de renovar: todo mundo precisa vender pelo menos 2 titulares no mercado.", goal: 1 },
+  dolar: { txt: "Câmbio em alta: jogadores estrangeiros (de fora do país da liga) custam 15% a mais." },
+  baseBarata: { txt: "Incentivo à base: jogadores de até 21 anos custam 20% a menos." },
+  vetBarato: { txt: "Última dança: jogadores de 30 anos ou mais custam 25% a menos." },
+  cota: { txt: "Cota solidária: a metade da sala com menos dinheiro recebe um reforço de 15% do orçamento médio." },
+  prep: { txt: "Preparação de elite: metade das lesões para todo mundo nesta temporada." },
+  insano: { txt: "Calendário insano: o dobro de lesões para todo mundo nesta temporada." },
+  cobranca: { txt: "Ano de cobrança: missão cumprida vale +4 pontos e não cumprida vale −6 nesta temporada." },
   nada: { txt: "Calmaria na federação: nenhuma regra especial nesta temporada." }
 };
 // coringa: secreta, só o dono vê; cada um usa na hora certa
 const COR = {
   bloq: { name: "Bloqueio de mercado", when: "Na escolha da posição ou na hora de vender", txt: "Escolha um rival: ele não vende nem contrata nesta rodada." },
-  semd: { name: "Jogador sem disputa", when: "Junto com a sua escolha", txt: "Se alguém escolher o mesmo jogador, ele é seu pelo preço normal, sem leilão." },
-  infl: { name: "Aumentar o preço", when: "Num leilão em que você não está na frente", txt: "Quem ganhar o leilão paga 25 mi a mais (proporcional ao orçamento da sala)." },
+  semd: { name: "Jogador sem disputa", when: "Junto com a sua escolha", txt: "Se alguém escolher o mesmo jogador, ele é seu pelo preço normal, sem leilão. Se dois usarem no mesmo jogador, vai a leilão." },
+  infl: { name: "Aumentar o preço", when: "Num leilão em que você não está na frente", txt: "Quem ganhar o leilão paga um valor extra, proporcional ao orçamento da sala." },
   espiao: { name: "Espião", when: "Durante as escolhas", txt: "Veja a escolha de um rival nesta rodada antes de escolher." },
-  desc: { name: "Desconto de 30%", when: "Junto com a sua escolha", txt: "A contratação desta rodada sai 30% mais barata." },
+  desc: { name: "Desconto de 30%", when: "Junto com a sua escolha", txt: "A contratação desta rodada sai 30% mais barata, mesmo se for decidida no leilão." },
   olheiro: { name: "Olheiro", when: "Durante as escolhas", txt: "Aparece uma opção extra de jogador só para você." },
   valor: { name: "Valor superfaturado", when: "Na hora de vender", txt: "Você vende o seu titular por 150% do valor." },
   chance: { name: "Segunda chance", when: "Quando perder um jogador", txt: "Perdeu no leilão ou na carta sem disputa? Leve uma das opções que sobraram." },
@@ -922,7 +1022,11 @@ const COR = {
   escudo: { name: "Escudo", when: "Automático", txt: "Anula a primeira coringa que um rival usar contra você (bloqueio, venda forçada ou aumento de preço)." },
   dobro: { name: "Contratação dupla", when: "Junto com a sua escolha", txt: "Nesta rodada você pode levar mais um jogador entre os que sobrarem." },
   martelo: { name: "Martelo", when: "Num leilão em que você está na frente", txt: "Bate o martelo: o leilão acaba na hora com o seu lance." },
-  reroll: { name: "Mercado novo", when: "Na hora de vender", txt: "Troca todas as opções desta rodada por outras." }
+  reroll: { name: "Mercado novo", when: "Na hora de vender", txt: "Troca todas as opções desta rodada por outras." },
+  aporte: { name: "Aporte da diretoria", when: "Em qualquer momento do mercado", txt: "Entra na hora 8% do orçamento médio da sala no seu caixa." },
+  imposto: { name: "Dívida cobrada", when: "Na escolha da posição ou na hora de vender", txt: "Escolha um rival: ele paga a você 5% do orçamento inicial dele." },
+  perdao: { name: "Perdão da diretoria", when: "Automático", txt: "A primeira missão que você não cumprir na temporada é perdoada: sem perder pontos e sem roleta do azar." },
+  troca: { name: "Nova missão", when: "Na escolha da posição ou na hora de vender", txt: "Troque uma missão ainda em aberto por outra, sorteada na hora." }
 };
 // financeira: metade boa, metade ruim em cada partida (valores para orçamento de ~300 mi; escala com a sala)
 const FIN_GOOD = [["Vendemos um garoto da base", 10], ["Patrocinador novo", 15], ["Ganhamos um torneio de pré-temporada", 15], ["Patrocínio master com uma marca gigante", 45], ["Bilheteria recorde", 20], ["Venda recorde de camisas", 25], ["Cota de TV atrasada caiu na conta", 20], ["Amistoso no exterior", 8], ["Investidor estrangeiro", 35], ["Naming rights do estádio", 30], ["Indenização do seguro de um lesionado", 12], ["Vendemos uma promessa", 20], ["Prêmio de fair play", 6], ["Mais-valia de uma venda antiga", 18], ["Sócio-torcedor bombando", 12], ["Parceria com casa de apostas", 22], ["Turnê de pré-temporada na Ásia", 16], ["Doação de um torcedor milionário", 28]];
@@ -992,7 +1096,7 @@ function toBudget(S, now) {
   S.managers.forEach((m, i) => { if (!m.club) { const free = W.byLeague[S.lg].filter(c => !clubTaken(S, c)); setClub(S, i, pick(S, free)); } });
   S.managers.forEach(m => { m.money = budgetFor(S, m.club); m.budget0 = m.money; });
   if (S.settings.budget === "equal") { const avg = Math.round(S.managers.reduce((s, m) => s + m.money, 0) / S.managers.length / 5) * 5; S.managers.forEach(m => { m.money = avg; m.budget0 = avg; }); }
-  const bs = S.managers.map(m => m.money).sort((a, b) => a - b); S.B0 = bs[Math.floor(bs.length / 2)];
+  const bs = S.managers.map(m => m.money).sort((a, b) => a - b); S.B0 = bs[Math.floor(bs.length / 2)]; S.eco = Math.round(bs.reduce((a, b) => a + b, 0) / bs.length);
   newSeason(S); promoteYouth(S);
   S.phase = "budget"; S.ready = {}; S.deadline = null;
   addLog(S, "Clubes definidos! Confira o orçamento de cada um.", "big");
@@ -1013,10 +1117,10 @@ function mktReach(S) {
   const out = []; Object.keys(W.P).forEach(id => { const p = pl(S, +id); if (!p || p.ret || hum.has(p.c) || p.age > 35 || p.v > Math.min(top, B * 0.3) || p.o < med - 6) return; out.push(p); });
   return { list: out, B, top, med };
 }
-const CARD_HARD = { craque: 15, ucl: 25, mundo: 15, multi: 20, pl2: 14, afr: 10, selecao: 25, liberta: 20, liga2: 14, nac4: 30, sulam2: 14, br2: 14, pais: 20, mesmaLiga: 14, vet2: 14, base: 14, sulam: 8, gringo: 8, sub23: 8 };
+const CARD_HARD = { craque: 15, ucl: 25, mundo: 15, multi: 20, pl2: 14, afr: 10, selecao: 25, liberta: 20, liga2: 25, nordico: 8, iberico: 14, platino: 14, asia: 8, norte: 8, leste: 8, escola: 14, canhoto: 20, ambi: 8, potencial: 14, joia: 6, taca3: 16, semTaca: 14, uefa: 10, mundial: 10, copaNac: 10, embalo: 16, doCampeao: 10, grife: 14, segunda: 8, rota: 8, vitrine: 14, nac4: 30, sulam2: 14, br2: 14, pais: 20, mesmaLiga: 14, vet2: 14, base: 14, sulam: 8, gringo: 8, sub23: 8 };
 function cardFeasible(S, R) {
-  const lg = leagueOf(S, S.managers[0].club), x = { S, L: W.L[lg], lg, buys: [], m: S.managers[0] }, ok = {};
-  Object.keys(CARD_HARD).forEach(k => { const f = PF[k]; if (!f) { ok[k] = true; return; } let n = 0; for (const p of R.list) { try { if (f(p, x, {})) n++; } catch (e) { } if (n >= CARD_HARD[k]) break; } ok[k] = n >= CARD_HARD[k]; });
+  const lg = leagueOf(S, S.managers[0].club), x = { S, L: W.L[lg], lg, buys: [], m: S.managers[0], se: S.season, cur: R.med }, ok = {};
+  Object.keys(CARD_HARD).forEach(k => { const f = PF[k]; if (!f) { ok[k] = true; return; } if (PRES[k] && PRES[k].se && !PRES[k].se(x)) { ok[k] = true; return; } let n = 0; for (const p of R.list) { try { if (f(p, x, {})) n++; } catch (e) { } if (n >= CARD_HARD[k]) break; } ok[k] = n >= CARD_HARD[k]; });
   ["reform", "media3"].forEach(k => ok[k] = R.B >= 60); // em mercados pobres essas ficam quase impossíveis
   return ok;
 }
@@ -1027,16 +1131,18 @@ function markSeen(S, kind, k) { const H = (S.cardHist = S.cardHist || {}); H[kin
 const NEEDS_AUC = { pres: ["leilao", "semLeilao"], cor: ["infl", "martelo"] };
 function adaptToUni(S) {
   if (S.uni !== "sorteio" || !S.pools) return;
-  const presOK = k => !NEEDS_AUC.pres.includes(k), corOK = k => !NEEDS_AUC.cor.includes(k);
+  const presOK = k => !NEEDS_AUC.pres.includes(k), corOK = k => !NEEDS_AUC.cor.includes(k) && corServe(S, k);
   const freePres = byFresh(S, "pres", Object.keys(PRES).filter(k => presOK(k) && (career(S) || PRES[k].t === "mkt") && (!PRES[k].m || PRES[k].m === (career(S) ? "car" : "one")) && !S.pools.pres.some(y => y.c === k) && (!S.feas || S.feas[k] !== false)));
   S.pools.pres.forEach(sl => { if (sl.by == null && !presOK(sl.c) && freePres.length) sl.c = freePres.shift(); });
   const freeCor = byFresh(S, "cor", Object.keys(COR).filter(corOK));
   S.pools.cor.forEach(sl => { if (sl.by == null && !corOK(sl.c)) sl.c = freeCor[Math.floor(rng(S) * Math.min(4, freeCor.length))]; });
   S.managers.forEach(m => { m.cor.forEach(c => { if (!c.used && !corOK(c.k)) c.k = freeCor[Math.floor(rng(S) * Math.min(4, freeCor.length))]; }); m.pres.forEach(c => { if (!c.st && !c.uni && !presOK(c.k) && freePres.length) c.k = freePres.shift(); }); });
 }
+const COR_RIVAL = ["bloq", "semd", "infl", "espiao", "chance", "forcada", "posicao", "escudo", "martelo", "imposto"];
+function corServe(S, k) { return S.managers.length > 1 || !COR_RIVAL.includes(k); }
 function buildPools(S) {
   const n = S.managers.length, mode = career(S) ? "car" : "one";
-  const R = mktReach(S); { const os = R.list.map(p => p.o).sort((a, b) => b - a); S.cq = clamp(os[Math.min(os.length - 1, 14)] || 86, 76, 86); const ps = R.list.filter(p => p.age <= 23).map(p => p.pot).sort((a, b) => b - a); S.cp = clamp(ps[Math.min(ps.length - 1, 29)] || 85, 76, 88); }
+  const R = mktReach(S); { const os = R.list.map(p => p.o).sort((a, b) => b - a); S.cq = clamp(os[Math.min(os.length - 1, 14)] || 86, 76, 95); const ps = R.list.filter(p => p.age <= 23).map(p => p.pot).sort((a, b) => b - a); S.cp = clamp(ps[Math.min(ps.length - 1, 29)] || 85, 76, 97); }
   const feas = S.feas = cardFeasible(S, R);
   const presKeys = byFresh(S, "pres", Object.keys(PRES).filter(k => feas[k] !== false && (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && !(S.settings.fast && ["meio", "ataque", "defesa2"].includes(k)) && (k !== "liberta" || W.L[W.C[S.managers[0].club].lg].conf === "CONMEBOL")));
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
@@ -1045,7 +1151,7 @@ function buildPools(S) {
   pres.splice(0, pres.length, ...shuffle(S, pres));
   const cyc = A => { let o = []; while (o.length < n) o = o.concat(shuffle(S, A)); return o.slice(0, n); }, good = cyc(FIN_GOOD), bad = cyc(FIN_BAD); // mais de 18 presidentes: algumas cartas financeiras se repetem
   const fin = shuffle(S, good.concat(bad));
-  const ck = byFresh(S, "cor", Object.keys(COR)); let cor = ck.slice(); while (cor.length < 2 * n) cor = cor.concat(shuffle(S, ck)); cor = shuffle(S, cor.slice(0, n));
+  const ck = byFresh(S, "cor", Object.keys(COR).filter(k => corServe(S, k))); let cor = ck.slice(); while (cor.length < 2 * n) cor = cor.concat(shuffle(S, ck)); cor = shuffle(S, cor.slice(0, n));
   S.pools = { pres: pres.map(c => ({ c, by: null })), fin: fin.map(c => ({ c, by: null })), cor: cor.map(c => ({ c, by: null })), confl: CONFL };
   S.order = shuffle(S, S.managers.map((m, i) => i));
   addLog(S, `Sorteio da ordem do draft de cartas: ${S.order.map(i => S.managers[i].name).join(", ")}.`, "big");
@@ -1055,9 +1161,10 @@ function startDraft(S, stage, now) {
   if (S.settings.fast) kinds = (S.settings.universal ? ["uni"] : []).concat(["pres", "pres", "fin", "fin", "cor"]); // rápido: tudo de uma vez
   const order = stage === 1 ? S.order.slice() : S.order.slice().reverse();
   S.phase = "draw"; S.draft = { stage, kinds, k: 0, order, i: 0 };
-  if (stage === 1 && S.settings.universal) S.draft.uni = shuffle(S, byFresh(S, "uni", Object.keys(UNI).filter(k => (career(S) || k !== "janela3") && (k !== "craque" || !S.feas || S.feas.craque !== false))).slice(0, 5));
+  if (stage === 1 && S.settings.universal) S.draft.uni = shuffle(S, byFresh(S, "uni", Object.keys(UNI).filter(k => uniServe(S, k) && (k !== "craque" || !S.feas || S.feas.craque !== false))).slice(0, 5));
   prepPick(S, now);
 }
+function uniServe(S, k) { const n = S.managers.length; if (["janela3", "prep", "insano", "cobranca"].includes(k) && !career(S)) return false; if (["semJanela", "janela3"].includes(k) && !S.settings.window) return false; if (["sorteio", "cota"].includes(k) && n < 2) return false; return true; }
 function prepPick(S, now) {
   const d = S.draft; d.kind = d.kinds[d.k];
   if (!d.kind) { S.draft = null; return afterDraft(S, now); }
@@ -1071,6 +1178,7 @@ function draftPick(S, mi, num, now) {
     if (num < 1 || num > d.uni.length) return false;
     S.uni = d.uni[num - 1]; d.uniPick = num; markSeen(S, "uni", S.uni); adaptToUni(S); addLog(S, `${m.name} virou a carta presidencial universal: ${uniTxt(S, S.uni)}`, "big");
     if (S.uni === "crise" || S.uni === "tv") S.managers.forEach(x => { x.money = r05(x.money * (S.uni === "crise" ? 0.85 : 1.1)); });
+    if (S.uni === "cota") { const v = r05((S.B0 || 100) * 0.15), L = S.managers.slice().sort((a, b) => a.money - b.money).slice(0, Math.floor(S.managers.length / 2)); L.forEach(x => { x.money = r05(x.money + v); }); if (L.length) addLog(S, `Cota solidária: ${L.map(x => x.team).join(", ")} ${L.length > 1 ? "recebem" : "recebe"} ${fmtM(v)}${L.length > 1 ? " cada" : ""}.`, "fin+"); }
     d.k++; d.i = 0; prepPick(S, now); return true;
   }
   const pool = S.pools[d.kind], slot = pool[num - 1]; if (!slot || slot.by != null) return false;
@@ -1087,7 +1195,7 @@ function draftPick(S, mi, num, now) {
       let alt = []; for (const [a, b] of [[1, 1], [0, 1], [0, 0]]) if (!alt.length) alt = byFresh(S, "pres", Object.keys(PRES).filter(x => okx(x, a, b)));
       if (alt.length) k = slot.c = alt[Math.floor(rng(S) * Math.min(6, alt.length))]; }
     const c = { k, st: null, from: S.mk ? S.mk.round : 0, base: Math.round(xiStats(S, m.club).avg * 10) / 10 };
-    if (k === "rival") { const others = S.managers.map((x, i) => i).filter(i => i !== mi); m.rival = pick(S, others); }
+    if (k === "rival") sorteiaRival(S, mi);
     m.pres.push(c); markSeen(S, "pres", k); addLog(S, `${m.name} tirou a presidencial nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
   } else if (d.kind === "fin") {
     const [t, base] = slot.c; const amt = Math.round(base * finScale(S) * 2) / 2;
@@ -1148,6 +1256,7 @@ function choosePos(S, pos, now) {
   const mk = S.mk; if (mk.stage !== "pos" || !mk.left.includes(pos)) return false;
   if (pos === "ZAG2" && mk.left.includes("ZAG")) pos = "ZAG";
   mk.pos = pos; mk.left.splice(mk.left.indexOf(pos), 1); mk.round++;
+  mk.ov0 = S.managers.map((m, i) => { const id = starterAt(S, i, pos), p = id && pl(S, id); return p ? p.o : 50; });
   mk.baixo = caixaBaixo(S); mk.opts = marketOptions(S, realPos(pos));
   mk.stage = "sell"; nextSeller(S, now);
   addLog(S, `Rodada ${mk.round}: ${POS_NAME[realPos(pos)]}${pos === "ZAG2" ? " (2º zagueiro)" : ""}.`, "big");
@@ -1159,10 +1268,11 @@ function posRef(S, pos) {
   return { med: os[Math.floor((os.length - 1) / 2)], max: os[os.length - 1], min: os[0] };
 }
 function candidates(S, pos, avoid) {
-  const hum = new Set(S.managers.map(m => m.club)), seen = new Set((S.mk ? S.mk.seen : []).concat(S.w.shown || [], avoid || []));
-  const all = [];
+  const hum = new Set(S.managers.map(m => m.club)), seen = new Set((S.mk ? S.mk.seen : []).concat(avoid || []));
+  // quem apareceu no mercado passado só volta se ainda melhora o time de alguém da sala
+  const antes = new Set(S.w.shown || []), volta = posRef(S, pos).min, all = [];
   W.byPos = W.byPos || (() => { const o = {}; Object.values(W.P).forEach(b => (o[b.pos] = o[b.pos] || []).push(b.id)); return o; })();
-  (W.byPos[pos] || []).forEach(id => { if (seen.has(id)) return; const p = pl(S, id); if (!p || p.ret || hum.has(p.c) || p.age > 35) return; all.push(p); });
+  (W.byPos[pos] || []).forEach(id => { if (seen.has(id)) return; const p = pl(S, id); if (!p || p.ret || hum.has(p.c) || p.age > 35 || (antes.has(id) && p.o <= volta)) return; all.push(p); });
   return all;
 }
 function marketOptions(S, pos, avoid, semOp) {
@@ -1209,51 +1319,81 @@ function marketOptions(S, pos, avoid, semOp) {
 }
 /* ---------- cartas presidenciais x jogadores do mercado ----------
    PF: o jogador ajuda a cumprir a carta. PBAD: contratar esse jogador quebra a carta. */
-const ENG = c => W.C[c] && ENG_LEAGUES.includes(W.C[c].lg);
 const PF = {
   pais: (p, x) => p.nat === natOf(x.L.country), pais1: (p, x) => p.nat === natOf(x.L.country), sulam: p => SULAM.includes(p.nat), sulam2: p => SULAM.includes(p.nat),
   afr: p => AFRICA.includes(p.nat), br2: p => p.nat === "Brasil", nac4: (p, x) => !x.buys.some(b => b.nat === p.nat), craque: (p, x) => p.o >= cqOf(x.S),
   gringo: (p, x) => p.nat !== natOf(x.L.country), sub23: p => p.age <= 23, garimpo: (p, x, o) => o.price <= x.m.budget0 * 0.06,
   camisa9: (p, x) => x.pos === "ATA", lateral: (p, x) => x.pos === "LD" || x.pos === "LE", zaga: (p, x) => x.pos === "ZAG",
-  base: p => p.age <= 21, vet2: p => p.age >= 30, pl2: p => ENG(p.c), mesmaLiga: (p, x) => W.C[p.c] && W.C[p.c].lg === x.lg,
+  base: p => p.age <= 21, vet2: p => p.age >= 30, pl2: (p, x) => ENG_LEAGUES.includes(leagueOf(x.S, p.c)), mesmaLiga: (p, x) => leagueOf(x.S, p.c) === x.lg,
   ouro2: (p, x, o) => o.tier === "ouro", bomba: (p, x, o) => o.price >= x.m.budget0 * 0.25,
   superProm: (p, x) => p.age <= 23 && p.pot >= cpOf(x.S), auge2: (p, x, o) => o.cat === "auge", vet1: (p, x, o) => o.cat === "vet", prom2: (p, x, o) => o.cat === "prom",
   ucl: p => p.tt && p.tt.u, mundo: p => p.tt && p.tt.w, liberta: p => p.tt && p.tt.b, selecao: p => p.tt && (p.tt.w || p.tt.e || p.tt.a), liga2: p => p.tt && p.tt.l, multi: p => p.tt && p.tt.l >= 5,
-  goleiro: (p, x) => x.pos === "GOL", defesa2: (p, x) => DEF_POS.includes(x.pos), meio: (p, x) => MID_POS.includes(x.pos), ataque: (p, x) => ATK_POS.includes(x.pos)
+  goleiro: (p, x) => x.pos === "GOL", defesa2: (p, x) => DEF_POS.includes(x.pos), meio: (p, x) => MID_POS.includes(x.pos), ataque: (p, x) => ATK_POS.includes(x.pos),
+  corrE: (p, x) => CARD_POS.corrE.includes(x.pos), corrD: (p, x) => CARD_POS.corrD.includes(x.pos), espinha: (p, x) => CARD_POS.espinha.includes(x.pos),
+  duplaNac: (p, x) => !x.buys.length || x.buys.some(b => b.nat === p.nat), ligas3: (p, x) => !x.buys.some(b => leagueOf(x.S, b.from) === leagueOf(x.S, p.c)), geracoes: (p, x, o) => !x.buys.some(b => b.cat === o.cat),
+  semTitulo: p => !(p.tt && p.tt.l), noBronzeAtk: (p, x, o) => ATK_POS.includes(x.pos) && o.tier !== "bronze", noPromAtk: (p, x, o) => ATK_POS.includes(x.pos) && o.cat !== "prom", economia: (p, x, o) => o.price <= x.m.budget0 * 0.25
 };
+Object.entries(QTD).forEach(([k, q]) => { PF[k] = q[3]; });
 const PBAD = { semTitulo: p => p.tt && p.tt.l, noBronzeAtk: (p, x, o) => o.tier === "bronze" && ATK_POS.includes(x.pos), noPromAtk: (p, x, o) => o.cat === "prom" && ATK_POS.includes(x.pos), economia: (p, x, o) => o.price > x.m.budget0 * 0.25 };
-const PNEED = { garimpo: 2, sulam2: 2, br2: 2, base: 2, vet2: 2, pl2: 2, mesmaLiga: 2, liga2: 2, auge2: 2, prom2: 2, ouro2: 2, pais: 3, nac4: 4 };
+const PNEED = { garimpo: 2, sulam2: 2, br2: 2, base: 2, vet2: 2, pl2: 2, mesmaLiga: 2, liga2: 3, auge2: 2, prom2: 2, ouro2: 2, pais: 3, nac4: 5, gringo: 3, duplaNac: 2, ligas3: 5, geracoes: 3, corrE: 2, corrD: 2, espinha: 3, meio: 3, ataque: 3, defesa2: 2, semTitulo: 2, economia: 2 };
+Object.entries(QTD).forEach(([k, q]) => { PNEED[k] = q[0]; });
 // short names para a marcação nas cartas de jogador
-const PSHORT = { gringo: "estrangeiro", sub23: "até 23 anos", garimpo: "garimpo barato", camisa9: "centroavante", lateral: "lateral", zaga: "zagueiro", pais: "jogador do país", pais1: "jogador do país", sulam: "sul-americano", sulam2: "sul-americano", afr: "africano", br2: "brasileiro", nac4: "nacionalidade nova", craque: "craque 86+", base: "jovem até 21", vet2: "experiente 30+", pl2: "joga na Inglaterra", mesmaLiga: "joga na sua liga", ouro2: "prateleira de ouro", bomba: "contratação bomba", superProm: "potencial alto", auge2: "jogador no auge", vet1: "veterano", prom2: "promessa", ucl: "campeão da Champions", mundo: "campeão do mundo", liberta: "campeão da Libertadores", selecao: "campeão por seleção", liga2: "campeão nacional", multi: "5+ ligas", goleiro: "goleiro novo", defesa2: "defesa nova", meio: "meio-campo novo", ataque: "ataque novo", semTitulo: "tem título de liga", noBronzeAtk: "bronze no ataque", noPromAtk: "promessa no ataque", economia: "acima de 25% do orçamento" };
+const PSHORT = { gringo: "estrangeiro", sub23: "até 23 anos", garimpo: "garimpo barato", camisa9: "centroavante", lateral: "lateral", zaga: "zagueiro", pais: "jogador do país", pais1: "jogador do país", sulam: "sul-americano", sulam2: "sul-americano", afr: "africano", br2: "brasileiro", nac4: "nacionalidade nova", craque: "craque", base: "jovem até 21", vet2: "experiente 30+", pl2: "joga na Inglaterra", mesmaLiga: "joga na sua liga", ouro2: "prateleira de ouro", bomba: "contratação bomba", superProm: "potencial alto", auge2: "jogador no auge", vet1: "veterano", prom2: "promessa", ucl: "campeão da Champions", mundo: "campeão do mundo", liberta: "campeão da Libertadores", selecao: "campeão por seleção", liga2: "campeão nacional", multi: "5+ títulos de liga", goleiro: "goleiro novo", defesa2: "defesa nova", meio: "meio-campo novo", ataque: "ataque novo", semTitulo: "tem título de liga", noBronzeAtk: "bronze no ataque", noPromAtk: "promessa no ataque", economia: "acima de 25% do orçamento" };
+Object.assign(PSHORT, { duplaNac: "mesmo país de outro reforço", ligas3: "de liga nova", geracoes: "categoria que falta", corrE: "lado esquerdo", corrD: "lado direito", espinha: "espinha dorsal" });
+Object.entries(QTD).forEach(([k, q]) => { PSHORT[k] = q[1]; });
+const PBOM = { semTitulo: "sem título de liga", noBronzeAtk: "atacante que serve", noPromAtk: "atacante que serve", economia: "dentro do limite" };
+// meta universal: o jogador que ajuda a cumprir
+const UPF = { veterano: [p => p.age >= 30, "30 anos ou mais"], promessa: [p => p.age <= 21, "até 21 anos"], sulamU: [p => SULAM.includes(p.nat), "sul-americano"], canhotoU: [p => p.foot === "e", "canhoto"], campeaoU: [p => p.tt && p.tt.l, "tem título de liga"], casa: [(p, S, m) => p.nat === natOf(W.L[leagueOf(S, m.club)].country), "jogador do país"], craque: [(p, S) => p.o >= cqOf(S), "craque"] };
+function uniOk(S, i) {
+  const m = S.managers[i], k = S.uni, x = xiStats(S, m.club), buys = (S.mk && S.mk.buys[i]) || [];
+  if (k === "casa") return x.ps.filter(p => UPF.casa[0](p, S, m)).length >= 3;
+  if (k === "craque") return x.ps.some(p => p.o >= cqOf(S));
+  if (k === "vendaU") return ((S.mk && S.mk.sells[i]) || []).filter(b => !b.bench).length >= 2;
+  return buys.some(b => UPF[k][0](compradoComo(S, b), S, m));
+}
 function cardMarks(S, mi, o) {
   const m = S.managers[mi]; if (!m || !o || !S.mk) return [];
   const p = pl(S, o.pid); if (!p) return [];
   const out = [];
   m.pres.forEach(c => {
     if (c.st || c.uni) return; let x; try { x = Object.assign(cardCtx(S, mi, c), { pos: realPos(S.mk.pos || p.pos) }); } catch (e) { return; }
-    try { if (PF[c.k] && PF[c.k](p, x, o)) out.push({ k: c.k, good: true, t: PSHORT[c.k] }); else if (PBAD[c.k] && PBAD[c.k](p, x, o)) out.push({ k: c.k, good: false, t: PSHORT[c.k] }); } catch (e) { }
+    x.cur = overAntes(S, mi, o);
+    try { if (PBAD[c.k] && PBAD[c.k](p, x, o)) out.push({ k: c.k, good: false, t: PSHORT[c.k] }); else if (PF[c.k] && presGot(c.k, x) < presNeed(c.k) && PF[c.k](p, x, o)) out.push({ k: c.k, good: true, t: c.k === "craque" ? `craque ${cqOf(S)}+` : PBOM[c.k] || PSHORT[c.k] }); } catch (e) { }
   });
+  const U = S.uni && UNI[S.uni] && UNI[S.uni].goal && !S.mk.done && UPF[S.uni]; if (U && !uniOk(S, mi) && U[0](p, S, m)) out.push({ k: "uni", good: true, t: "universal: " + U[1] });
   return out;
 }
 /* ---------- opções garantidas ----------
    1) cada carta pendente ganha opções que servem para ela E cabem no bolso de quem tem a carta;
-   2) todo presidente encontra pelo menos 2 jogadores que consegue pagar, um deles melhor que o titular;
+   2) todo presidente encontra pelo menos 3 jogadores melhores que o titular dele e que consegue pagar, se existirem no mundo;
+      se não existir nenhum, aparecem promessas que podem passar o titular ou substitutos bem mais novos e quase no mesmo nível;
    3) quem está com o caixa baixo tem Oportunidades: preço 40% menor, só para esse grupo. */
-const CARD_POS = { goleiro: ["GOL"], camisa9: ["ATA"], lateral: ["LD", "LE"], zaga: ["ZAG"], defesa2: DEF_POS, meio: MID_POS, ataque: ATK_POS };
-function presNeed(k) { return k === "defesa2" ? 2 : PNEED[k] || 1; }
+const MELHORAS = 3;
+const TODAS = new Set(["meio", "ataque", "corrE", "corrD"]); // precisam de todas as posições do grupo
+function presNeed(k) { return PNEED[k] || 1; }
+// o jogador como era quando foi contratado: clube de origem, over e taças daquele momento
+function compradoComo(S, b) { const p = pl(S, b.pid) || {}; return Object.assign({}, p, { c: b.from, age: b.age, o: b.o, pot: b.pot != null ? b.pot : p.pot, nat: b.nat, pos: b.pos, tt: b.tt !== undefined ? b.tt : p.tt, tg: b.tg !== undefined ? b.tg : p.tg }); }
+// over do titular da posição da rodada, antes de vender
+function overAntes(S, mi) { const mk = S.mk; if (!mk || !mk.pos) return null; return mk.ov0 && mk.ov0[mi] != null ? mk.ov0[mi] : 50; }
+// quantos já contam para a carta
 function presGot(k, x) {
-  if (k === "nac4") return new Set(x.buys.map(b => b.nat)).size;
-  if (k === "defesa2") return x.buys.filter(b => DEF_POS.includes(b.slot)).length;
-  if (CARD_POS[k]) return PRES[k].ok(x) ? 1 : 0;
-  return x.buys.filter(b => { try { return PF[k](pl(x.S, b.pid) || b, Object.assign({}, x, { pos: b.slot, buys: x.buys.filter(y => y !== b) }), b); } catch (e) { return false; } }).length;
+  const B = x.buys, G = CARD_POS[k];
+  if (k === "nac4") return new Set(B.map(b => b.nat)).size;
+  if (k === "ligas3") return new Set(B.map(b => leagueOf(x.S, b.from))).size;
+  if (k === "geracoes") return new Set(B.map(b => b.cat).filter(c => CATS[c])).size;
+  if (k === "duplaNac") { const n = {}; B.forEach(b => n[b.nat] = (n[b.nat] || 0) + 1); return Math.max(0, ...Object.values(n)); }
+  if (k === "defesa2") return B.filter(b => G.includes(b.slot)).length;
+  if (TODAS.has(k) || k === "espinha") return G.filter(p => x.allBuys.some(b => b.slot === p)).length;
+  if (G) return x.allBuys.some(b => G.includes(b.slot)) ? 1 : 0;
+  return B.filter(b => { try { return PF[k](compradoComo(x.S, b), Object.assign({}, x, { pos: b.slot, cur: b.st, buys: B.filter(y => y !== b) }), b); } catch (e) { return false; } }).length;
 }
 function cardBias(S, out, all, used, pos) {
   const mk = S.mk; if (!out.length) return; const n = S.managers.length, rl = mk.left.length + 1, prot = new Set(), cheio = out.length + Math.ceil(n / 2) + 3;
   const maxM = Math.max(...S.managers.map(m => m.money)), top = Math.max(1, Math.min(maxM * 0.95, mk.B * 0.55)), slot = mk.pos || pos;
   const ageOk = (o, p) => !o.cat || (o.cat === "vet" ? p.age >= 30 : o.cat === "auge" ? p.age >= 24 && p.age <= 29 : p.age <= 23);
   const catDe = p => p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom";
-  const st = S.managers.map((m, i) => { const id = starterAt(S, i, slot), p = id && pl(S, id); return p ? p.o : 50; });
-  const ctx = S.managers.map((m, i) => m.pres.filter(c => !c.st && !c.uni).map(c => { try { return { c, x: Object.assign(cardCtx(S, i, c), { pos }) }; } catch (e) { return null; } }).filter(Boolean));
+  const st = S.managers.map((m, i) => { const id = starterAt(S, i, slot), p = id && pl(S, id); return p ? p.o : 50; }), idade = S.managers.map((m, i) => { const id = starterAt(S, i, slot), p = id && pl(S, id); return p ? p.age : 99; });
+  const ctx = S.managers.map((m, i) => m.pres.filter(c => !c.st && !c.uni).map(c => { try { return { c, x: Object.assign(cardCtx(S, i, c), { pos, cur: st[i] }) }; } catch (e) { return null; } }).filter(Boolean));
   const ruim = (mi, p, o) => ctx[mi].some(({ c, x }) => { try { return PBAD[c.k] && PBAD[c.k](p, x, o); } catch (e) { return false; } });
   // garante uma opção que passa em f e custa até lim para o presidente mi (troca uma que ninguém precisa ou acrescenta)
   const garante = (mi, f, lim, qtd, minO) => {
@@ -1273,8 +1413,8 @@ function cardBias(S, out, all, used, pos) {
   const fila = S.managers.map((m, i) => i).sort((a, b) => S.managers[a].money - S.managers[b].money);
   // cartas: quem tem menos rodadas para cumprir passa na frente
   const ped = []; fila.forEach(mi => ctx[mi].forEach(({ c, x }) => {
-    const f = PF[c.k]; if (!f || c.k === "ouro2") return; const falta = presNeed(c.k) - presGot(c.k, x); if (falta <= 0) return;
-    const P = CARD_POS[c.k]; if (P && !P.includes(pos)) return; if (P && (c.k === "meio" || c.k === "ataque") && x.allBuys.some(b => b.slot === pos)) return;
+    const f = PF[c.k]; if (!f || c.k === "ouro2" || PBAD[c.k]) return; const falta = presNeed(c.k) - presGot(c.k, x); if (falta <= 0) return;
+    const P = CARD_POS[c.k]; if (P && !P.includes(pos)) return; if (P && (TODAS.has(c.k) || c.k === "espinha") && x.allBuys.some(b => b.slot === pos)) return;
     ped.push({ mi, c, x, f, falta, folga: P ? 0 : rl - falta });
   }));
   ped.sort((a, b) => a.folga - b.folga).forEach(({ mi, c, x, f, falta, folga }) => {
@@ -1284,7 +1424,13 @@ function cardBias(S, out, all, used, pos) {
     if (ok) c.seen = (c.seen || 0) + 1;
   });
   // bolso: do mais pobre para o mais rico
-  fila.forEach(mi => { const din = S.managers[mi].money; if (din < 0.5) return; for (const mo of [st[mi] + 2, st[mi] + 1, st[mi] - 1]) if (garante(mi, () => true, din * 0.7, 1, mo)) break; garante(mi, () => true, din * 0.95, 2, st[mi] - 4); });
+  fila.forEach(mi => {
+    const din = S.managers[mi].money, t = st[mi]; if (din < 0.5) return;
+    for (const mo of [t + 2, t + 1]) if (garante(mi, () => true, din * 0.7, 1, mo)) break;
+    garante(mi, () => true, din * 0.95, MELHORAS, t + 1);
+    if (!out.some(o => pl(S, o.pid).o > t && o.price <= din)) garante(mi, p => (p.age <= 23 && p.pot > t) || (p.age <= 27 && p.age <= idade[mi] - 4 && p.o >= t - 3), din * 0.95, 2, t - 8);
+    garante(mi, () => true, din * 0.95, 2, t - 4);
+  });
   // arruma as prateleiras de novo
   if (mk.style === "cat") {
     const ord = c => c === "prom" ? (a, b) => { const x = pl(S, a.pid), y = pl(S, b.pid); return (y.pot + y.o) - (x.pot + x.o); } : (a, b) => { const x = pl(S, a.pid), y = pl(S, b.pid); return y.o - x.o || x.v - y.v; };
@@ -1319,8 +1465,12 @@ function oportunidades(S, out, all, used) {
 }
 /* ---------- dá para cumprir? ----------
    Antes de entregar uma presidencial, confere com o clube, o dinheiro e as posições que ainda faltam no mercado. */
-const CONFLITO = [["liga2", "semTitulo"], ["multi", "semTitulo"], ["ucl", "semTitulo"], ["mundo", "semTitulo"], ["cofre", "gasta"], ["cofre", "reform"], ["economia", "bomba"], ["economia", "craque"], ["jovem", "vet2"], ["leilao", "semLeilao"], ["fiel", "vende1"], ["fiel", "vendeCaro"], ["mantem", "reform"], ["prom2", "noPromAtk"]];
+const CONFLITO = [["liga2", "semTitulo"], ["multi", "semTitulo"], ["ucl", "semTitulo"], ["mundo", "semTitulo"], ["cofre", "gasta"], ["cofre", "reform"], ["economia", "bomba"], ["economia", "craque"], ["jovem", "vet2"], ["leilao", "semLeilao"], ["fiel", "vende1"], ["fiel", "vendeCaro"], ["mantem", "reform"], ["prom2", "noPromAtk"], ["gringo", "pais"], ["segunda", "grife"], ["semTaca", "taca3"], ["liga2", "semTaca"], ["doCampeao", "semTitulo"], ["taca3", "semTitulo"], ["vende3", "fiel"], ["vende3", "mantem"], ["vendeVet", "fiel"], ["contas", "fiel"], ["cirurgico", "quatro"], ["cirurgico", "reform"], ["cirurgico", "nac4"], ["cascudo", "jovem"], ["cascudo", "base"], ["cascudo", "prom2"], ["peso2", "economia"], ["peso2", "cofre"], ["pl2", "mesmaLiga"], ["semTaca", "embalo"], ["mantem", "quatro"], ["contas", "gasta"], ["mantem", "nac4"]];
 const conflita = (a, b) => CONFLITO.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+// lugar do clube na liga pela força do elenco: 0 = o mais forte, 1 = o mais fraco. Cada meta só sai para quem ela não é nem de graça nem impossível
+function forcaNaLiga(S, cid) { const c = S.season && S.season.comps[leagueOf(S, cid)]; if (!c || !c.teams) return 0.5; const f = teamStr(S, cid); return c.teams.filter(t => t !== cid && teamStr(S, t) > f).length / Math.max(1, c.teams.length - 1); }
+const FIM_FORCA = { saldo: [0.2, 0.8], vitorias: [0, 0.4], semZ4: [0.6, 1], titulo: [0, 0.25], top4: [0, 0.4], metade: [0.3, 0.8], copa: [0, 0.7], gols: [0, 0.45], defesa: [0, 0.45], final: [0, 0.3], copaSemi: [0, 0.3], fortaleza: [0, 0.6], visitante: [0, 0.6], derrotas: [0, 0.45], sequencia: [0, 0.8], selecaoCamp: [0, 0.3], premio: [0, 0.3], largada: [0, 0.4], cont: [0, 0.8] };
+function sorteiaRival(S, mi) { const m = S.managers[mi], lg = leagueOf(S, m.club), f = teamStr(S, m.club), o = S.managers.map((x, i) => i).filter(i => i !== mi), L = o.filter(i => leagueOf(S, S.managers[i].club) === lg).sort((a, b) => Math.abs(teamStr(S, S.managers[a].club) - f) - Math.abs(teamStr(S, S.managers[b].club) - f)).slice(0, 3); m.rival = pick(S, L.length ? L : o); }
 function presDados(S, mi) {
   const m = S.managers[mi], on = S.mk && !S.mk.done, left = on ? S.mk.left : S.settings.fast ? FAST_POS : MARKET_POS, x = cardCtx(S, mi, { from: on ? S.mk.round : 0 }); if (!on) Object.assign(x, { allBuys: [], buys: [], allSells: [] });
   const B = Math.max(10, Math.exp(S.managers.reduce((s, q) => s + Math.log(Math.max(5, q.money)), 0) / S.managers.length)), top = Math.max(1, Math.min(Math.max(...S.managers.map(q => q.money)) * 0.95, B * 0.55));
@@ -1329,35 +1479,50 @@ function presDados(S, mi) {
 }
 function presViable(S, mi, k, D) {
   const { m, x, vagas, n } = D, d = PRES[k], b0 = m.budget0 || 1, din = m.money, tem = (...P) => vagas.filter(v => P.includes(v.pos) && v.cand.length > 1).length, ja = p => x.allBuys.some(b => b.slot === p);
-  if (d.t === "fim") return !["copa", "cont"].includes(k) || compsOf(S, m.club).some(c => c.kind === "cup" || (k === "cont" && c.kind === "cont"));
+  if (d.se && !d.se(x)) return false;
+  if (d.t === "fim") {
+    const K = f => compsOf(S, m.club).some(f), r = forcaNaLiga(S, m.club), F = FIM_FORCA[k];
+    if (["copa", "copaSemi"].includes(k) && !K(c => c.kind === "cup")) return false; if (k === "cont" && !K(c => c.kind === "cont")) return false; if (k === "final" && !K(c => c.kind === "cup" || c.kind === "cont")) return false;
+    if ((k === "rival" || k === "classico") && !S.managers.some((o, i) => i !== mi && leagueOf(S, o.club) === x.lg)) return false;
+    return !F || (r >= F[0] && r <= F[1]);
+  }
   switch (k) {
     case "goleiro": return !ja("GOL") && tem("GOL") > 0;
     case "camisa9": return !ja("ATA") && tem("ATA") > 0;
     case "lateral": return !ja("LD") && !ja("LE") && tem("LD", "LE") > 0;
     case "zaga": return !ja("ZAG") && tem("ZAG") > 0;
     case "defesa2": return tem(...DEF_POS) >= 3;
+    case "corrE": case "corrD": return CARD_POS[k].every(p => !ja(p) && tem(p)) && din >= b0 * 0.12;
+    case "espinha": return CARD_POS[k].filter(p => !ja(p) && tem(p)).length >= 4 && din >= b0 * 0.15;
     case "meio": case "ataque": { const P = CARD_POS[k]; return P.every(p => ja(p) || tem(p)) && P.filter(p => !ja(p)).length >= 2 && din >= b0 * 0.15; }
     case "noBronzeAtk": case "noPromAtk": return vagas.filter(v => ATK_POS.includes(v.pos)).length >= 2;
     case "reform": return n <= 6 && n >= 3 && din >= b0 * 0.3 && vagas.every(v => v.cand.filter(p => p.v <= din / n).length > 1);
-    case "fiel": return n >= 3;
-    case "leilao": return S.managers.length > 1 && n >= 4 && din >= b0 * 0.15;
-    case "semLeilao": return S.managers.length > 1;
+    case "fiel": return n >= 5;
+    case "leilao": return S.managers.length > 3 && n >= 4 && din >= b0 * 0.15;
+    case "semLeilao": return S.managers.length > 1 && n >= 4;
+    case "semTitulo": case "economia": return n >= 4 && vagas.filter(v => v.cand.some(p => p.v <= Math.min(din / 2, b0 * 0.25) && (k === "economia" || !(p.tt && p.tt.l)) && p.o >= v.cur - 2)).length >= 3;
+    case "cirurgico": return n >= 5;
+    case "quatro": return n >= 6 && din >= b0 * 0.2;
+    case "vende3": return n >= 5;
+    case "vendeVet": return vagas.filter(v => v.st && v.st.age >= 29).length >= 2;
+    case "contas": return n >= 5 && x.allSells.reduce((s, b) => s + b.price, 0) >= x.allBuys.reduce((s, b) => s + b.price, 0) * 0.3;
+    case "cascudo": return D.xs.age >= 28 - n * 0.2 && D.xs.age < 28.5;
     case "cofre": return din >= b0 * 0.3;
-    case "gasta": return din > b0 * 0.1;
+    case "gasta": return din > b0 * 0.15 && n >= 3;
     case "ouro2": return n >= 4 && din >= D.B * 0.7;
-    case "vende1": return !x.allSells.length && vagas.some(v => v.st);
-    case "vendeCaro": return !x.allSells.some(s => s.price >= b0 * 0.1) && vagas.filter(v => v.st && sellPrice(S, v.st) >= b0 * 0.1).length >= 2;
-    case "mantem": return !D.on || D.xs.ps.filter(p => (S.mk.xi0[mi] || []).includes(p.id)).length >= 5;
-    case "jovem": return D.xs.age <= 26 + n * 0.3;
+    case "vende1": return !x.allSells.some(s => !s.bench) && vagas.some(v => v.st);
+    case "vendeCaro": return !x.allSells.some(s => !s.bench && s.price >= b0 * 0.1) && vagas.filter(v => v.st && sellPrice(S, v.st) >= b0 * 0.1).length >= 2;
+    case "mantem": return !D.on ? n <= 8 : D.xs.ps.filter(p => (S.mk.xi0[mi] || []).includes(p.id)).length >= 5;
+    case "jovem": return D.xs.age <= 26 + n * 0.2 && D.xs.age > 25.3;
     case "media1": case "media3": { // soma o que dá para melhorar gastando por igual nas posições que faltam (metade disso já tem que bastar)
       const g = vagas.reduce((s, v) => s + Math.max(0, v.cand.reduce((a, p) => p.v <= din / n * 1.3 + (v.st ? v.st.v * 0.9 : 0) && p.o > a ? p.o : a, 0) - v.cur), 0); return g / 11 >= (k === "media1" ? 1 : 3) * 1.8; }
   }
-  const f = PF[k]; if (!f) return true; const need = presNeed(k); if (k === "nac4" || k === "pais") { if (n < 8) return false; } else if (need > 1 && n < 4) return false;
+  const f = PF[k]; if (!f) return true; const need = presNeed(k); if (n < (need >= 5 ? 9 : need >= 3 ? 7 : need > 1 ? 4 : 1)) return false;
   const lim = need > 1 ? din / need : din * 0.9; let ok = 0;
-  for (const v of vagas) { const X = Object.assign({}, x, { pos: v.pos }); let c = 0; for (const p of v.cand) { const o = { pid: p.id, price: priceOf(S, p, ""), tier: "", cat: p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom" }; try { if (o.price <= lim && f(p, X, o) && ++c > 1) break; } catch (e) { } } if (c > 1) ok++; }
+  for (const v of vagas) { const X = Object.assign({}, x, { pos: v.pos, cur: v.cur, buys: ["nac4", "ligas3", "geracoes", "duplaNac"].includes(k) ? [] : x.buys }); let c = 0; for (const p of v.cand) { const o = { pid: p.id, price: priceOf(S, p, ""), tier: "", cat: p.age >= 30 ? "vet" : p.age >= 24 ? "auge" : "prom" }; try { if (o.price <= lim && f(p, X, o) && ++c > 1) break; } catch (e) { } } if (c > 1) ok++; }
   return ok >= need + (n > need + 1 ? 1 : 0);
 }
-function priceOf(S, p, tier) { let v = Math.max(0.5, p.v); if (S.uni === "infl") v *= 1.2; if (S.uni === "liquida" && tier === "bronze") v *= 0.7; if (S.uni === "luxo" && v > (S.B0 || 100) * 0.25) v *= 1.1; return r05(v); }
+function priceOf(S, p, tier) { let v = Math.max(0.5, p.v); if (S.uni === "infl") v *= 1.2; if (S.uni === "dolar" && S.lg && p.nat !== natOf(W.L[S.lg].country)) v *= 1.15; if (S.uni === "baseBarata" && p.age <= 21) v *= 0.8; if (S.uni === "vetBarato" && p.age >= 30) v *= 0.75; if (S.uni === "liquida" && tier === "bronze") v *= 0.7; if (S.uni === "luxo" && v > (S.B0 || 100) * 0.25) v *= 1.1; return r05(v); }
 function sellPrice(S, p, valor) { let k = S.uni === "venda" ? 1 : 0.9; if (valor) k = 1.5; return r05(Math.max(0.5, p.v * k)); }
 function useCor(S, mi, k) { const m = S.managers[mi]; const c = m.cor.find(c => c.k === k && !c.used); if (!c) return false; c.used = true; c.when = S.mk ? S.mk.round : 0; return true; }
 function hasCor(S, mi, k) { return S.managers[mi].cor.some(c => c.k === k && !c.used); }
@@ -1399,7 +1564,30 @@ function sendAway(S, pid) {
   let c = null; for (let g = 0; g < 40 && !c; g++) { const x = pick(S, cands); const sv = squadValue(S, x); if (sv > p.v * 6 && sv < p.v * 60) c = x; }
   moveTo(S, pid, c || pick(S, cands));
 }
-function moveTo(S, pid, cid) { S.w.mv[pid] = cid; S.w.rev++; }
+function moveTo(S, pid, cid) {
+  if (S.w.mv[pid] == null) { const n = S.w.n || 0; (S.w.m0 = S.w.m0 || {})[pid] = S.w.tit && S.w.tit[n] ? n + 1 : n; } // primeira mudança de clube: até aqui os títulos vêm do clube de origem
+  S.w.mv[pid] = cid; S.w.rev++;
+}
+/* ---------- títulos ganhos durante a carreira ----------
+   No fim de cada temporada, todo o elenco do campeão ganha a taça, no mundo inteiro. Para a sala não crescer demais, guarda só
+   os clubes campeões (S.w.tit) e, para quem já mudou de clube, as taças dele (S.w.tp). Cada letra é um título (a mesma de tt). */
+const TIT_CONT = { ucl: "u", lib: "b", uel: "x", uecl: "k", sula: "s", ccc: "o", acl: "o" };
+function guardarTitulos(S) {
+  const n = S.w.n || 0, T = {}; S.w.tit = S.w.tit || {}; if (S.w.tit[n]) return;
+  Object.values(S.season.comps).forEach(c => {
+    const k = c.kind === "league" ? (W.L[c.lg] && W.L[c.lg].tier === 1 ? "l" : "") : c.kind === "cup" ? "c" : c.id === "inter" ? "m" : TIT_CONT[c.id] || "";
+    const cid = c.champ || (c.kind === "league" && S.season.champs && S.season.champs.league[c.lg]); if (k && cid) T[cid] = (T[cid] || "") + k;
+  });
+  S.w.tp = S.w.tp || {}; Object.entries(S.w.mv || {}).forEach(([id, cid]) => { if (T[cid]) { const p = pl(S, +id); if (p && !p.ret) S.w.tp[id] = (S.w.tp[id] || "") + T[cid]; } });
+  S.w.tit[n] = T; S.w.rev++;
+}
+// taças que o jogador ganhou nesta carreira, ex.: { l: 1, c: 1 }
+function titJogo(S, id, b, ini) {
+  const T = S.w.tit; if (!T) return null; let t = (S.w.tp && S.w.tp[id]) || "";
+  const lim = S.w.mv && S.w.mv[id] != null ? (S.w.m0 && S.w.m0[id]) || 0 : Infinity;
+  for (const k in T) if (+k >= (ini || 0) && +k < lim && T[k][b.c]) t += T[k][b.c];
+  if (!t) return null; const o = {}; for (const k of t) o[k] = (o[k] || 0) + 1; return o;
+}
 // ---- modo carreira: primeiro a categoria (secreta), depois o jogador ----
 function catsAvail(S) { const mk = S.mk; return Object.keys(CATS).filter(c => mk.opts.some(o => o.cat === c)); }
 function mkCat(S, mi, cat, now) {
@@ -1440,11 +1628,10 @@ function resolvePicks(S, now) {
   nextAuction(S, now);
 }
 function findOpt(S, pid) { const mk = S.mk; return mk.opts.find(x => x.pid === pid) || Object.values(mk.extra || {}).find(x => x.pid === pid) || (S.win && S.win.pool || []).find(x => x.pid === pid) || { pid, tier: "?", price: pl(S, pid).v }; }
-function buy(S, mi, o, price, how) {
-  const m = S.managers[mi], mk = S.mk; if (mk.flags[mi] && mk.flags[mi].desc && !how) price = r05(price * 0.7);
+function buy(S, mi, o, price) {
+  const m = S.managers[mi], mk = S.mk; if (mk.flags[mi] && mk.flags[mi].desc) { price = r05(price * 0.7); mk.flags[mi].desc = false; } // vale para uma contratação, com ou sem leilão
   price = Math.min(price, m.money); m.money = r05(m.money - price); const p = pl(S, o.pid);
-  const out = mk.pos ? starterAt(S, mi, mk.pos) : null;
-  moveTo(S, o.pid, m.club); mk.buys[mi].push({ pid: o.pid, tt: p.tt, price, tier: o.tier, cat: o.cat, shelf: o.shelf, r: mk.round, pos: p.pos, slot: mk.pos ? realPos(mk.pos) : p.pos, nat: p.nat, age: p.age, o: p.o, pot: p.pot, from: p.c });
+  moveTo(S, o.pid, m.club); mk.buys[mi].push({ pid: o.pid, tt: p.tt || null, tg: p.tg || null, st: overAntes(S, mi), price, tier: o.tier, cat: o.cat, shelf: o.shelf, r: mk.round, pos: p.pos, slot: mk.pos ? realPos(mk.pos) : p.pos, nat: p.nat, age: p.age, o: p.o, pot: p.pot, from: p.c });
   if (o.op) { mk.opU = mk.opU || {}; mk.opU[mi] = (mk.opU[mi] || 0) + 1; }
   if (mk.res) mk.res.buys.push([mi, o.pid, price]);
   addLog(S, `${m.team} contratou ${p.n} (${p.o}${o.cat ? ", " + CATS[o.cat].toLowerCase() : o.tier ? ", " + o.tier : ""}) por ${fmtM(price)}.`, "buy");
@@ -1474,6 +1661,7 @@ function mkBid(S, mi, amt, now) {
   const a = S.mk.auc; if (!a || S.mk.stage !== "auction" || !a.who.includes(mi) || a.out[mi] || a.lead === mi) return false;
   const min = a.lead == null ? a.base + a.step : a.bid + a.step; amt = Math.max(min, r05(amt || min));
   if (amt > S.managers[mi].money) return false; // sem dinheiro: bloqueado
+  { const L = S.mk.aucBid = S.mk.aucBid || {}; (L[mi] = L[mi] || []).push(S.mk.round); }
   a.bid = amt; a.lead = mi; a.deadline = Math.max(a.deadline, now + 7000); S.deadline = a.deadline;
   a.hist = (a.hist || []).concat([[mi, amt]]).slice(-12);
   if (a.who.filter(i => !a.out[i]).length === 1) endAuction(S, now);
@@ -1490,7 +1678,7 @@ function mkMartelo(S, mi, now) { const a = S.mk && S.mk.auc; if (!a || a.lead !=
 function endAuction(S, now) {
   const mk = S.mk, a = mk.auc; if (!a) return;
   if (a.lead == null) { a.lead = pick(S, a.who); a.bid = a.base; addLog(S, `Ninguém deu lance: sorteio deu ${S.managers[a.lead].name}.`, "auc"); }
-  let price = a.bid; const infl = a.infl.filter(i => !shielded(S, a.lead, i, "Aumentar o preço")); const extra = infl.length * r05(25 * finScale(S));
+  let price = a.bid; const infl = a.infl.filter(i => !shielded(S, a.lead, i, "Aumentar o preço")); const extra = infl.length * inflDe(S);
   if (extra) { price += extra; addLog(S, `${infl.map(i => S.managers[i].name).join(" e ")} usou Aumentar o preço: +${fmtM(extra)} no leilão!`, "cor"); }
   const o = findOpt(S, a.pid);
   buy(S, a.lead, o, price, "auc"); (mk.aucWon[a.lead] = mk.aucWon[a.lead] || []).push(mk.round);
@@ -1498,6 +1686,7 @@ function endAuction(S, now) {
   addLog(S, `${S.managers[a.lead].team} levou ${pl(S, a.pid).n} no leilão.`, "auc");
   mk.auc = null; nextAuction(S, now);
 }
+function inflDe(S) { return r05(25 * finScale(S)); }
 function mkInfl(S, mi) {
   const a = S.mk && S.mk.auc; if (!a || a.infl.includes(mi) || a.lead === mi) return false;
   if (!useCor(S, mi, "infl")) return false; a.infl.push(mi); addLog(S, `${S.managers[mi].name} guardou uma surpresa para quem ganhar este leilão...`, "cor"); return true;
@@ -1528,7 +1717,7 @@ function mkCard(S, mi, k, target, now) {
   const mk = S.mk; if (!mk || S.phase !== "market") return false;
   const T = target != null ? S.managers[target] : null;
   if (k === "bloq") { if (!["pos", "sell"].includes(mk.stage) || !T || target === mi || mk.blocked[target] != null || mk.sell[target] != null) return false; if (!useCor(S, mi, "bloq")) return false; if (shielded(S, target, mi, "Bloqueio")) return true; mk.blocked[target] = mi; addLog(S, `${S.managers[mi].name} usou Bloqueio de mercado em ${T.name}! Ele fica fora desta rodada.`, "cor"); if (mk.stage === "sell" && mk.sellTurn === target) nextSeller(S, now); return true; }
-  if (k === "forcada") { if (mk.stage !== "sell" || !T || target === mi || mk.blocked[target] != null || !starterAt(S, target, mk.pos) || mk.forced[target] != null) return false; if (!useCor(S, mi, "forcada")) return false; if (shielded(S, target, mi, "Venda forçada")) return true; mk.forced[target] = mi; if (mk.sell[target] === false) mk.sell[target] = true; addLog(S, `${S.managers[mi].name} usou Venda forçada: ${T.name} é obrigado a vender o titular!`, "cor"); return true; }
+  if (k === "forcada") { if (mk.stage !== "sell" || !T || target === mi || mk.blocked[target] != null || !starterAt(S, target, mk.pos) || mk.forced[target] != null || (S.uni === "capitao" && starterAt(S, target, mk.pos) === captainOf(S, target))) return false; if (!useCor(S, mi, "forcada")) return false; if (shielded(S, target, mi, "Venda forçada")) return true; mk.forced[target] = mi; if (mk.sell[target] === false) mk.sell[target] = true; addLog(S, `${S.managers[mi].name} usou Venda forçada: ${T.name} é obrigado a vender o titular!`, "cor"); return true; }
   if (k === "posicao") { if (mk.stage !== "pos" || mk.chooser === mi || !useCor(S, mi, "posicao")) return false; mk.chooser = mi; mk.deadline = dl(S, "pos", now); S.deadline = mk.deadline; addLog(S, `${S.managers[mi].name} tomou a vez e vai escolher a posição!`, "cor"); return true; }
   if (k === "reroll") { if (mk.stage !== "sell" || mk.rerolled || !useCor(S, mi, "reroll")) return false; mk.rerolled = true; const old = mk.opts.map(o => o.pid); mk.opts = marketOptions(S, realPos(mk.pos), old); addLog(S, `${S.managers[mi].name} usou Mercado novo: as opções mudaram!`, "cor"); return true; }
   if (k === "espiao") { if (!["pick", "cat"].includes(mk.stage) || !T || target === mi || mk.spy[mi] != null) return false; if (!useCor(S, mi, "espiao")) return false; mk.spy[mi] = target; addLog(S, `${S.managers[mi].name} mandou um espião...`, "cor"); return true; }
@@ -1537,6 +1726,14 @@ function mkCard(S, mi, k, target, now) {
     const ex = marketOptions(S, realPos(mk.pos), mk.opts.map(o => o.pid), true).filter(o => o.price <= S.managers[mi].money && (mk.style !== "cat" || o.cat === mk.cats[mi]));
     if (!ex.length) return false; if (!useCor(S, mi, "olheiro")) return false;
     const o = ex.sort((a, b) => pl(S, b.pid).o - pl(S, a.pid).o)[0]; o.tier = "olheiro"; o.cat = mk.cats[mi] || o.cat; mk.extra[mi] = o; addLog(S, `${S.managers[mi].name} acionou o olheiro e tem uma opção secreta.`, "cor"); return true;
+  }
+  if (k === "aporte") { if (!useCor(S, mi, "aporte")) return false; const m = S.managers[mi], v = r05((S.B0 || 100) * 0.08); m.money = r05(m.money + v); addLog(S, `${m.name} usou Aporte da diretoria: +${fmtM(v)}.`, "cor"); return true; }
+  if (k === "imposto") { if (!["pos", "sell"].includes(mk.stage) || !T || target === mi || T.money < 0.5) return false; if (!useCor(S, mi, "imposto")) return false; if (shielded(S, target, mi, "Dívida cobrada")) return true; const v = Math.min(T.money, r05((T.budget0 || 10) * 0.05)); T.money = r05(T.money - v); S.managers[mi].money = r05(S.managers[mi].money + v); addLog(S, `${S.managers[mi].name} cobrou uma dívida: ${T.name} pagou ${fmtM(v)}.`, "cor"); return true; }
+  if (k === "troca") { // target = qual das missões do dono
+    const m = S.managers[mi], c = m.pres[target]; if (!["pos", "sell"].includes(mk.stage) || !c || c.st || c.uni) return false;
+    const D = presDados(S, mi), have = m.pres.map(x => x.k), alt = byFresh(S, "pres", Object.keys(PRES).filter(x => !have.includes(x) && !have.some(h => h !== c.k && conflita(h, x)) && !(S.uni === "sorteio" && NEEDS_AUC.pres.includes(x)) && (x !== "rival" || S.managers.length > 1) && (x !== "liberta" || W.L[leagueOf(S, m.club)].conf === "CONMEBOL") && (!PRES[x].m || PRES[x].m === (career(S) ? "car" : "one")) && (career(S) || PRES[x].t === "mkt") && presViable(S, mi, x, D)));
+    if (!alt.length || !useCor(S, mi, "troca")) return false; const nk = alt[Math.floor(rng(S) * Math.min(8, alt.length))]; if (nk === "rival") sorteiaRival(S, mi);
+    m.pres[target] = { k: nk, st: null, from: mk.stage === "sell" ? mk.round - 1 : mk.round, base: Math.round(xiStats(S, m.club).avg * 10) / 10 }; markSeen(S, "pres", nk); addLog(S, `${m.name} trocou de missão: ${PRES[nk].txt(W.L[leagueOf(S, m.club)], S, m)}`, "cor"); return true;
   }
   if (k === "infl") return mkInfl(S, mi);
   if (k === "martelo") return mkMartelo(S, mi, now);
@@ -1549,12 +1746,14 @@ function cardCtx(S, mi, c) {
   const pos = table.findIndex(r => r[0] === m.club) + 1;
   return { S, m, mi, c, mk, se, lg, L: W.L[lg], buys: allBuys.filter(b => b.r > from), allBuys, sells: (mk.sells[mi] || []).filter(s => s.r > from), allSells: mk.sells[mi] || [], x: xiStats(S, m.club), rounds: mk.log.filter(l => l.r > from && !(l.blk || []).includes(mi)).map(l => l.r), table, pos, n: table.length, row: table[pos - 1] };
 }
-function checkLiveCards(S) { S.managers.forEach((m, i) => m.pres.forEach(c => { if (c.st || c.uni || !PRES[c.k] || !PRES[c.k].live) return; if (!PRES[c.k].ok(cardCtx(S, i, c))) c.st = "fail"; })); }
+// missão não cumprida; a coringa Perdão da diretoria livra a primeira
+function falhou(S, mi, c) { if (hasCor(S, mi, "perdao")) { useCor(S, mi, "perdao"); c.st = "perd"; addLog(S, `${S.managers[mi].name} usou Perdão da diretoria: a missão não cumprida não conta.`, "cor"); } else c.st = "fail"; }
+function checkLiveCards(S) { S.managers.forEach((m, i) => m.pres.forEach(c => { if (c.st || c.uni || !PRES[c.k] || !PRES[c.k].live) return; if (quebrou(c.k, cardCtx(S, i, c))) falhou(S, i, c); })); }
 function endMarket(S, now) {
   const mk = S.mk; mk.done = true; mk.stage = null;
   if (S.uni === "juros") S.managers.forEach(m => { if (m.money > 0) { const j = r05(m.money * 0.2); m.money = r05(m.money + j); addLog(S, `${m.team} rendeu ${fmtM(j)} com a sobra.`, "fin+"); } });
   evalCards(S, "mkt");
-  S.w.shown = (S.w.shown || []).concat(mk.seen).slice(-500);
+  S.w.shown = mk.seen.slice(-500);
   S.managers.forEach(m => { const f = m.pres.filter(c => c.st === "fail").length; if (!career(S)) m.pen = 2 * f; });
   S.phase = "mktend"; S.ready = {}; S.deadline = null;
   addLog(S, "Mercado fechado! Hora de conferir os times e as cartas presidenciais.", "big");
@@ -1563,13 +1762,11 @@ function xiStats(S, cid) { const { xi } = bestXI(S, cid); const ps = xi.filter(B
 function evalCards(S, when) {
   S.managers.forEach((m, i) => m.pres.forEach(c => {
     if (c.st || c.uni || !PRES[c.k] || PRES[c.k].t !== when) return;
-    let ok = true; try { ok = !!PRES[c.k].ok(cardCtx(S, i, c)); } catch (e) { ok = true; }
-    c.st = ok ? "ok" : "fail";
+    let ok = true; try { ok = cumpriu(c.k, cardCtx(S, i, c)); } catch (e) { ok = true; }
+    if (ok) c.st = "ok"; else falhou(S, i, c);
   }));
   if (when === "mkt" && S.uni && UNI[S.uni].goal) S.managers.forEach((m, i) => {
-    const x = xiStats(S, m.club), buys = S.mk.buys[i], L = W.L[leagueOf(S, m.club)];
-    const ok = S.uni === "casa" ? x.ps.filter(p => p.nat === natOf(L.country)).length >= 3 : S.uni === "craque" ? x.ps.some(p => p.o >= cqOf(S) - 1) : S.uni === "veterano" ? buys.some(b => b.age >= 30) : buys.some(b => b.age <= 21);
-    m.pres.push({ k: "uni:" + S.uni, st: ok ? "ok" : "fail", uni: true, from: 0 });
+    const c = { k: "uni:" + S.uni, st: "ok", uni: true, from: 0 }; if (!uniOk(S, i)) falhou(S, i, c); m.pres.push(c);
   });
 }
 
@@ -1705,6 +1902,7 @@ function relegated(S, cid, lg, t) { const d = DROP[lg]; if (!d || !S.season.comp
 const compLabel = (S, id) => (S.season.comps[id] && S.season.comps[id].name) || (W.L[id] && W.L[id].name) || id;
 function toSecondHalf(S, now) { S.phase = "sim"; S.ready = {}; S.deadline = null; S.win = S.win; addLog(S, "Segunda metade da temporada: de volta ao calendário.", "big"); makeDils(S); }
 function endOfSeason(S, now) {
+  guardarTitulos(S);
   evalCards(S, "fim");
   const se = S.season; S.phase = "end"; S.ready = {}; S.deadline = null;
   S.managers.forEach(m => {
@@ -1716,7 +1914,7 @@ function endOfSeason(S, now) {
     Object.entries((se.reach || {})[m.club] || {}).forEach(([comp, [lbl, rk]]) => { if (comp === lg || !(comp === "inter" || CONT[comp] || comp.startsWith("cup:")) || se.titles.some(x => x.cid === m.club && x.comp === comp)) return; const v = comp === "inter" ? (rk >= 7 ? 6 : 3) : (RUN_PTS[rk] || 0) * (CONT[comp] ? 2 : 1); if (v) { p += v; det.push([`${comp === "inter" ? "Mundial" : compLabel(S, comp)}: ${lbl === "Final" ? "vice" : lbl.toLowerCase()}`, v]); } });
     (se.awards || []).filter(a => a.c === m.club).forEach(a => { p += 1; det.push([a.n.split(" · ")[0], 1]); });
     const ty = (se.toty || {})[lg]; if (ty) { const cnt = mm => ty.filter(id => id && pl(S, id) && pl(S, id).c === mm.club).length; const mine = cnt(m), best = Math.max(...S.managers.filter(x => leagueOf(S, x.club) === lg).map(cnt)); if (mine > 0 && mine === best) { p += 1; det.push([`Seleção do campeonato (${mine} jogadores)`, 1]); } }
-    m.pres.forEach(c => { if (c.counted) return; c.counted = true; const v = c.st === "ok" ? 2 : c.st === "fail" ? -3 : 0; if (v) { p += v; det.push([c.uni ? "Meta universal" : "Carta presidencial", v]); } });
+    m.pres.forEach(c => { if (c.counted) return; c.counted = true; const v = (c.st === "ok" ? 2 : c.st === "fail" ? -3 : 0) * (S.uni === "cobranca" ? 2 : 1); if (v) { p += v; det.push([c.uni ? "Meta universal" : "Carta presidencial", v]); } });
     m.sp = { p, det, pos, lg }; m.pts = (m.pts || 0) + p;
     se.titles.filter(x => x.cid === m.club).forEach(x => m.titles.push({ y: se.year, name: x.name, comp: x.comp }));
   });
@@ -1741,16 +1939,43 @@ function toSummary(S, now) {
   });
   S.phase = last ? "final" : "summary"; S.ready = {}; S.deadline = null;
 }
+/* ---------- finanças entre temporadas ----------
+   Tudo parte da referência da sala: a média dos orçamentos do começo da carreira, com reajuste de 5% por temporada (até 50%).
+   Ela nunca depende do dinheiro em caixa, senão quem está rico fica cada vez mais rico. */
+const FP = { sobra: 0.5 }; // quanto da referência dá para guardar de uma temporada para a outra
+function ecoRef(S) {
+  if (!S.eco) { // carreira salva antes desta regra: refaz a referência pelos elencos originais dos clubes da sala
+    const v = S.managers.map(m => (W.byClub[m.club] || []).reduce((s, id) => s + W.P[id].v, 0) * 0.63);
+    S.eco = Math.max(15, Math.round(v.reduce((a, b) => a + b, 0) / Math.max(1, v.length)));
+  }
+  return S.eco * Math.min(1.5, 1 + 0.05 * ((S.season && S.season.n) || 1));
+}
+function sobraMax(S) { return r05(ecoRef(S) * FP.sobra); }
+/* ---------- revelações ----------
+   Com o tempo a sala junta os melhores do mundo e o mercado fica sem ninguém melhor. Na virada, em cada posição com poucos
+   jogadores de fora acima do melhor titular da sala, alguns sobem de nível (até 95), nos clubes onde já estão. */
+const REV_MAX = 95;
+function revelacoes(S) {
+  S.w.bplus = S.w.bplus || {}; S.revs = []; const quer = clamp(Math.ceil(S.managers.length / 2) + 1, 3, 5);
+  [...new Set(MARKET_POS.map(realPos))].forEach(pos => {
+    const t = posRef(S, pos).max; if (t >= REV_MAX) return;
+    const todos = candidates(S, pos), falta = quer - todos.filter(p => p.o > t).length; if (falta <= 0) return;
+    const L = todos.filter(p => p.o <= t && p.age >= 18 && p.age <= 29).sort((a, b) => b.o - a.o || a.age - b.age).slice(0, falta + 2);
+    shuffle(S, L).slice(0, falta).forEach(p => { const o = Math.min(REV_MAX, t + rint(S, 1, 2)); S.w.bplus[p.id] = (S.w.bplus[p.id] || 0) + o - p.o; S.revs.push([p.id, p.o, o]); });
+  });
+  if (!S.revs.length) return; S.w.rev++;
+  addLog(S, `Revelações da temporada: ${S.revs.slice(0, 6).map(([id, , o]) => `${pl(S, id).n} (${o})`).join(", ")}${S.revs.length > 6 ? ` e mais ${S.revs.length - 6}` : ""}.`, "big");
+}
 function offseason(S, now) {
-  const se = S.season;
+  const se = S.season, ref = ecoRef(S), lim = sobraMax(S);
   S.managers.forEach(m => {
     const lg = leagueOf(S, m.club), t = sortTable(se.comps[lg].table), pos = t.findIndex(r => r[0] === m.club) + 1, n = t.length;
-    // orçamento da próxima temporada: uma cota igual + o que o time conquistou (colocação, copas e títulos); o tamanho do clube pesa pouco
-    const B0 = S.B0 || 100, tierK = W.L[lg].tier === 1 ? 1 : 0.6;
-    const base = B0 * 0.3 * tierK + budgetFor(S, m.club) * 0.08, prize = B0 * 0.45 * Math.pow((n - pos + 1) / n, 1.6) * tierK;
-    let titles = 0; se.titles.filter(x => x.cid === m.club).forEach(x => titles += B0 * TITLE_PTS(x.comp, lg) / 45);
-    Object.entries((se.reach || {})[m.club] || {}).forEach(([comp, [lbl, rk]]) => { if (comp !== lg && rk >= 4) titles += B0 * (CONT[comp] || comp === "inter" ? 0.05 : 0.025) * (rk - 3) * (comp === lg || comp.startsWith("sc:") || comp === "rec" || comp === "usc" ? 0 : 1); });
-    if (m.sp && m.sp.det && m.sp.det.some(d => d[0] === "Rebaixado")) titles -= B0 * 0.15;
+    // orçamento da próxima temporada: uma cota igual + o que o time conquistou (colocação, copas e títulos) + a sobra, até o limite; o tamanho do clube pesa pouco
+    const tierK = W.L[lg].tier === 1 ? 1 : 0.6;
+    const base = ref * 0.3 * tierK + budgetFor(S, m.club) * 0.08, prize = ref * 0.45 * Math.pow((n - pos + 1) / n, 1.6) * tierK;
+    let titles = 0; se.titles.filter(x => x.cid === m.club).forEach(x => titles += ref * TITLE_PTS(x.comp, lg) / 45);
+    Object.entries((se.reach || {})[m.club] || {}).forEach(([comp, [lbl, rk]]) => { if (comp !== lg && rk >= 4) titles += ref * (CONT[comp] || comp === "inter" ? 0.05 : 0.025) * (rk - 3) * (comp.startsWith("sc:") || comp === "rec" || comp === "usc" ? 0 : 1); });
+    let queda = 0; if (m.sp && m.sp.det && m.sp.det.some(d => d[0] === "Rebaixado")) queda = ref * 0.15;
     S.w.keep = S.w.keep || {}; S.w.retired = S.w.retired || {}; let renew = 0;
     (m.retReq || []).forEach(r => { const p = pl(S, r.pid); if (!p) return; if (r.st === "yes") { S.w.keep[r.pid] = 1; renew += r.cost; addLog(S, `${m.team} renovou com ${p.n} por ${fmtM(r.cost)}.`); } else { S.w.retired[r.pid] = 1; addLog(S, `${p.n} se aposentou (${m.team}).`, "big"); } });
     m.retReq = null;
@@ -1759,9 +1984,10 @@ function offseason(S, now) {
     let extra = 0;
     if (has("craque")) { const { xi } = bestXI(S, m.club); const ps = xi.filter(Boolean).map(id => pl(S, id)).sort((a, b) => b.v - a.v); if (ps[0]) { extra += r05(ps[0].v * 0.5); sendAway(S, ps[0].id); addLog(S, `Roleta do azar: ${m.team} perdeu ${ps[0].n}.`, "big"); } }
     if (has("base")) { const { bench } = bestXI(S, m.club); const y = bench.map(id => pl(S, id)).sort((a, b) => a.age - b.age)[0]; if (y) { sendAway(S, y.id); addLog(S, `Roleta do azar: ${m.team} perdeu o garoto ${y.n}.`, "big"); } }
-    m.last = { sobra: m.money, base: r05(base), prize: r05(prize), titles: r05(titles), fine: r05(fine + torc), extra };
+    m.last = { sobra: m.money, base: r05(base), prize: r05(prize), titles: r05(titles), queda: r05(queda), fine: r05(fine + torc), extra };
     m.last.renew = r05(renew);
-    m.money = r05(Math.max(5, m.money + base + prize + titles - fine - torc + extra - renew)); m.budget0 = m.money;
+    const guarda = Math.min(m.money, lim); m.last.perde = r05(m.money - guarda);
+    m.money = r05(Math.max(5, guarda + base + prize + titles - queda - fine - torc + extra - renew)); m.budget0 = m.money;
     m.prevPres = m.pres.map(c => c.k); m.prevFin = m.fin.map(f => f.t); m.prevCor = m.cor.map(c => c.k);
     m.pres = []; m.fin = []; m.cor = []; m.pen = has("forca") ? 2 : 0; m.noWin = has("semjan"); m.sp = null; m.roleta = null;
   });
@@ -1775,7 +2001,7 @@ function offseason(S, now) {
   moves.filter(x => HUMAN(S, x[0])).forEach(([c, d]) => addLog(S, `${W.C[c].name} ${d === "up" ? "subiu de divisão!" : "foi rebaixado..."}`, "big"));
   S.prevSeason = { n: se.n, year: se.year, moves };
   newSeason(S); promoteYouth(S);
-  const bs = S.managers.map(m => m.money).sort((a, b) => a - b); S.B0 = bs[Math.floor(bs.length / 2)];
+  revelacoes(S); S.B0 = Math.round(ref);
   S.phase = "budget"; S.ready = {}; S.deadline = null;
   addLog(S, `Começa a temporada ${S.season.year}/${String(S.season.year + 1).slice(2)}! Orçamentos atualizados.`, "big");
 }
@@ -1965,6 +2191,7 @@ function marketTick(S, now) {
     S.managers.forEach((m, i) => { if (mk.stage !== "bench" || mk.benchDone[i]) return; if (isBot(S, i)) { const ids = mk.bench[i].filter(id => { const p = pl(S, id); return p.age >= 30 || rng(S) < 0.4; }); benchSell(S, i, ids, now); ch = true; } else if (late(mk.deadline)) { benchSell(S, i, mk.bench[i].filter(id => pl(S, id).age >= 31), now); ch = true; } });
   } else if (mk.stage === "pos") {
     const c = mk.chooser;
+    S.managers.forEach((m, i) => { if (!isBot(S, i)) return; if (hasCor(S, i, "aporte")) ch = mkCard(S, i, "aporte", null, now) || ch; if (hasCor(S, i, "imposto") && mk.round > 1) { const t = richest(S, i); if (t != null) ch = mkCard(S, i, "imposto", t, now) || ch; } if (hasCor(S, i, "troca") && mk.left.length <= 5) { const k = m.pres.findIndex(x => { if (x.st || x.uni || PRES[x.k].t !== "mkt") return false; try { return !cumpriu(x.k, cardCtx(S, i, x)); } catch (e) { return false; } }); if (k >= 0) ch = mkCard(S, i, "troca", k, now) || ch; } });
     if (isBot(S, c) ? now > mk.deadline - (TIMER.pos * 1000 * 0.85) || late(mk.deadline) : late(mk.deadline)) { choosePos(S, botPos(S, c), now); return true; }
     S.managers.forEach((m, i) => { if (isBot(S, i) && hasCor(S, i, "bloq") && rng(S) < 0.004) { const t = richest(S, i); if (t != null) ch = mkCard(S, i, "bloq", t, now) || ch; } });
   } else if (mk.stage === "sell") {
@@ -1987,7 +2214,7 @@ function auctionTick(S, now) {
   if (now - (a.botAt || 0) > 1400) {
     a.botAt = now;
     for (const i of a.who) {
-      if (!isBot(S, i) || a.out[i] || a.lead === i) continue;
+      if (!isBot(S, i) || a.out[i] || a.lead === i) continue; if (S.managers[i].pres.some(c => c.k === "semLeilao" && !c.st)) { mkPass(S, i, now); ch = true; if (!S.mk.auc) break; continue; }
       const cap = Math.min(S.managers[i].money, r05(a.base * (1.15 + rng(S) * 0.25)));
       const nxt = (a.lead == null ? a.base : a.bid) + a.step;
       if (nxt <= cap && rng(S) < 0.75) { mkBid(S, i, nxt, now); ch = true; break; } else if (nxt > cap) { mkPass(S, i, now); ch = true; if (!S.mk.auc) break; }
@@ -2004,7 +2231,7 @@ function botBest(S, mi, opts, sold) {
   const mk = S.mk, m = S.managers[mi], st = starterAt(S, mi, mk.pos), sp = st ? pl(S, st) : null;
   const cur = sp ? sp.o : 50, cash = m.money + (sold && sp ? sellPrice(S, sp) : 0), budget = Math.max(cash * 0.6, cash * 2.4 / roundsLeft(S));
   const ok = [];
-  opts.forEach(o => { const p = pl(S, o.pid); const gain = p.o - cur; if (!podeOp(S, mi, o) || o.price > cash || o.price > budget * 1.15) return; const marks = cardMarks(S, mi, o); const v = gain * 2 - o.price / Math.max(10, mk.B) * 6 + (p.age <= 21 ? (p.pot - p.o) / 5 : 0) + marks.filter(x => x.good).length * 3 - marks.filter(x => !x.good).length * 6 + rng(S) * 4; if (gain >= (sold ? 1 : 2) && v > 0) ok.push([o, v]); });
+  opts.forEach(o => { const p = pl(S, o.pid); const gain = p.o - cur; if (!podeOp(S, mi, o) || o.price > cash || o.price > budget * 1.15) return; const marks = cardMarks(S, mi, o); const v = gain * 2 - o.price / Math.max(10, mk.B) * 6 + (p.age <= 21 ? (p.pot - p.o) / 5 : 0) + marks.filter(x => x.good).length * 5 - marks.filter(x => !x.good).length * 6 + rng(S) * 4; const util = marks.some(x => x.good) && !marks.some(x => !x.good) && o.price <= cash * 0.3 && gain >= -8; if ((gain >= (sold ? 1 : 2) && v > 0) || util) ok.push([o, Math.max(v, util ? 7 : 0)]); });
   if (!ok.length) return null;
   // não vai sempre no melhor: sorteia entre os bons, com peso pela vontade
   ok.sort((a, b) => b[1] - a[1]); const top = ok.slice(0, 4);
@@ -2013,7 +2240,8 @@ function botBest(S, mi, opts, sold) {
 function botSell(S, mi, now) {
   const mk = S.mk, st = starterAt(S, mi, mk.pos); if (!st) return mkSell(S, mi, false, false, now);
   const p = pl(S, st), b = botBest(S, mi, mk.opts, true); const forced = mk.forced[mi] != null;
-  const v = forced || (!!b && pl(S, b.pid).o >= p.o + 1 && (p.age >= 29 || rng(S) < 0.6) && !(S.uni === "capitao" && st === captainOf(S, mi)));
+  const tem = k => S.managers[mi].pres.some(c => c.k === k && !c.st), quer = (tem("vende1") || tem("vende3") || tem("vendeCaro") || (tem("vendeVet") && p.age >= 29)) && !!b && pl(S, b.pid).o >= p.o - 1;
+  const v = forced || (quer && !(S.uni === "capitao" && st === captainOf(S, mi))) || (!tem("fiel") && !(tem("mantem") && xiStats(S, S.managers[mi].club).ps.filter(q => (mk.xi0[mi] || []).includes(q.id)).length <= 5) && !!b && pl(S, b.pid).o >= p.o + 1 && (p.age >= 29 || rng(S) < 0.6) && !(S.uni === "capitao" && st === captainOf(S, mi)));
   if (!v && hasCor(S, mi, "forcada") && rng(S) < 0.1) { const t = richest(S, mi); if (t != null) mkCard(S, mi, "forcada", t, now); }
   if (!mkSell(S, mi, v, v && hasCor(S, mi, "valor"), now)) mkSell(S, mi, !v, false, now) || (mk.sell[mi] = false, nextSeller(S, now));
 }
@@ -2347,7 +2575,7 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (false) module.exports = { cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (false) module.exports = { guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
 
 /* ===== Prancheta FC: servidor da sala (Cloudflare Worker + Durable Object) =====
    Cada sala é um "Room": o jogo roda AQUI, não no aparelho de ninguém. Os jogadores só mandam ações

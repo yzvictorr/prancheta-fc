@@ -337,24 +337,30 @@ function clubsView() {
   `<div class="row" style="margin-bottom:12px">${S.managers.map(x => `<span class="tagw" style="--c:${x.color}"><span class="dot"></span>${esc(x.name)}: ${x.club ? esc(W.C[x.club].short) : "escolhendo..."}</span>`).join("")}</div>
   <div class="clubgrid">${clubs.map(({ c, v, s }) => { const t = S.managers.find(x => x.club === c); const col = (W.C[c].col || ["#334", "#ccd"]); return `<div class="clubtile ${t ? "taken" : ""}" style="--k1:${col[0]};--k2:${col[1] || col[0]};${t ? `--c:${t.color}` : ""}">${crest(c, "lg")}<b>${esc(W.C[c].name)}</b><div class="small muted">Força <b class="num" style="color:var(--gold);font-size:18px">${s.toFixed(1)}</b> · elenco ${money(v)}</div><div class="small muted">Orçamento ≈ ${money(Math.round(v * 0.32 / 5) * 5)} a ${money(Math.round(v * 0.58 / 5) * 5)}</div>${t ? mgrDot(S.managers.indexOf(t)) : m && !m.club ? `<button class="btn sm gold" data-a="club" data-c="${c}">Escolher</button>` : ""}</div>`; }).join("")}</div>`;
 }
+// a conta do orçamento, linha por linha: a soma fecha com o valor grande
+function contaOrc(l) {
+  const L = [["Sobra da temporada", l.sobra], ["Receita do clube", l.base], ["Colocação na liga", l.prize], ["Títulos e copas", l.titles], ["Venda forçada (roleta)", l.extra], ["Rebaixamento", -(l.queda || 0)], ["Roleta do azar", -(l.fine || 0)], ["Renovações", -(l.renew || 0)], ["Sobra acima do limite", -(l.perde || 0)]];
+  return `<div class="orc small">${L.filter((x, k) => x[1] || k < 3).map(([t, v]) => `<div><span>${t}</span><b class="num ${v < 0 ? "bad" : ""}">${v < 0 ? "−" : ""}${money(Math.abs(v || 0))}</b></div>`).join("")}</div>`;
+}
 function budgetView() {
   const se = season(); const maxS = Math.max(...S.managers.map(m => teamStr(S, m.club)));
-  return banner(se.n > 1 ? `Temporada ${seasonLabel()}` : "Pré-temporada", se.n > 1 ? "Novos orçamentos" : "Os orçamentos", se.n > 1 ? "Sobra + receita do clube + premiação − multas da roleta do azar." : "Depende do tamanho do clube, com um sorteio em cima. Agora é ver quem tem bala na agulha.", dlEl(S.deadline), "var(--gold)") +
+  return banner(se.n > 1 ? `Temporada ${seasonLabel()}` : "Pré-temporada", se.n > 1 ? "Novos orçamentos" : "Os orçamentos", se.n > 1 ? `Receita do clube + colocação + títulos + a sobra. Nesta temporada dá para guardar até ${money(sobraMax(S))} para a próxima.` : "Depende do tamanho do clube, com um sorteio em cima. Agora é ver quem tem bala na agulha.", dlEl(S.deadline), "var(--gold)") +
   youthBox() + (se.n > 1 ? growthBox((S.growth || []).filter(g => g[3] === myIdx() || myIdx() < 0), "Evolução na pré-temporada", "Quem subiu e quem caiu de over no seu elenco.") : "") +
   (se.n > 1 && S.prevSeason && S.prevSeason.moves.some(x => S.managers.some(m => m.club === x[0])) ? `<div class="flash">${S.prevSeason.moves.filter(x => S.managers.some(m => m.club === x[0])).map(x => `${esc(W.C[x[0]].name)} ${x[1] === "up" ? "subiu" : "caiu"} de divisão.`).join(" ")}</div>` : "") +
   `${roomGrid("budget", S.managers.map((m, i) => { const x = xiStats(S, m.club), s = teamStr(S, m.club); return clubCard(m, i, `
     <div class="big-n num" style="color:var(--gold);font-size:56px">${money(m.money)}</div>
-    ${m.last ? `<div class="small muted">Sobra ${money(m.last.sobra)} + receita ${money(m.last.base)} + premiação ${money(m.last.prize)}${m.last.titles ? ` + títulos ${money(m.last.titles)}` : ""}${m.last.fine ? ` <span class="bad">− roleta ${money(m.last.fine)}</span>` : ""}</div>` : ""}
+    ${m.last ? contaOrc(m.last) : ""}
     <div class="small row" style="justify-content:space-between"><span>Força do time</span><b class="num" style="font-size:20px">${s.toFixed(1)}</b></div><div class="gauge"><i style="width:${Math.max(8, 100 - (maxS - s) * 8)}%"></i></div>
     <div class="row"><span class="pill">Média ${x.avg.toFixed(1)}</span><span class="pill">Idade ${x.age.toFixed(1)}</span><span class="pill">${esc(W.L[mLg(m)].name)}</span></div>
     <div class="st ${S.ready[i] || isBot(S, i) ? "on" : ""}">${S.ready[i] || isBot(S, i) ? "✓ Pronto" : "..."}</div>`); }))}
+  ${se.n > 1 ? growthBox(S.revs, "Revelações da temporada", "Subiram de nível em outros clubes e podem aparecer no mercado.") : ""}
   ${readyBar("Ir para o draft das cartas")}`;
 }
 const KIND = { uni: ["Carta universal", "Vale para todo mundo nesta temporada.", "uni"], pres: ["Cartas presidenciais", "Metas da diretoria. Todo mundo vê.", "pres"], fin: ["Cartas financeiras", "Metade boas, metade ruins. Todo mundo vê.", "fin"], cor: ["Cartas coringa", "Secretas: só você vê a sua.", "cor"] };
 function presTxt(m, c) { if (c.uni) { const u = UNI[c.k.slice(4)]; return u ? uniTxt(S, c.k.slice(4)) : c.k; } const d = PRES[c.k]; return d ? d.txt(W.L[mLg(m)], S, m) : c.k; }
 function presFace(m, c) {
   const [k, t] = presStatus(m, c);
-  return `<div class="face pres mission ${c.st || ""} ${k}"><div class="row" style="justify-content:space-between"><b>${c.uni ? "Meta universal" : "Missão da diretoria"}</b><span class="mst ${k}">${c.st === "ok" ? "✓ " : c.st === "fail" ? "✗ " : ""}${esc(t)}</span></div><div class="mtx">${esc(presTxt(m, c))}</div>${career(S) ? `<div class="mpts"><span class="ok">cumpriu +2 pts</span><span class="bad">falhou −3 pts${c.uni ? "" : " e roleta do azar"}</span></div>` : ""}</div>`;
+  return `<div class="face pres mission ${c.st || ""} ${k}"><div class="row" style="justify-content:space-between"><b>${c.uni ? "Meta universal" : "Missão da diretoria"}</b><span class="mst ${k}">${c.st === "ok" || c.st === "perd" ? "✓ " : c.st === "fail" ? "✗ " : ""}${esc(t)}</span></div><div class="mtx">${esc(presTxt(m, c))}</div>${!c.uni && !c.st && c.from > 0 && PRES[c.k] && PRES[c.k].t === "mkt" && !CONTA_TUDO.has(c.k) ? `<div class="small muted">Só conta o que você fizer da rodada ${c.from + 1} em diante.</div>` : ""}${career(S) ? `<div class="mpts"><span class="ok">cumpriu +${S.uni === "cobranca" ? 4 : 2} pts</span><span class="bad">falhou −${S.uni === "cobranca" ? 6 : 3} pts${c.uni ? "" : " e roleta do azar"}</span></div>` : ""}</div>`;
 }
 function drawView() {
   const d = S.draft, i = myIdx(), info = KIND[d.kind], my = d.turn === i, turnM = S.managers[d.turn];
@@ -380,7 +386,7 @@ function cardsBoard() {
   return `<div class="sec"><h2>Cartas na mesa</h2></div>
   ${S.uni ? `<div class="face uni" style="margin-bottom:12px"><b>Universal</b><div>${esc(uniTxt(S, S.uni))}</div></div>` : ""}
   <div class="grid3">${S.managers.map((m, i) => `<div class="card col" style="border-top:4px solid ${m.color}"><div class="row">${crest(m.club)}<b>${esc(m.team)}</b><span class="muted small">${esc(m.name)}</span><span class="spacer"></span><span class="num" style="font-size:22px;color:var(--gold)">${money(m.money)}</span></div>
-    ${m.pres.map(c => `<div class="mline ${c.st || ""}"><span>📋</span><span>${esc(presTxt(m, c))}</span>${c.st ? `<b class="${c.st === "ok" ? "ok" : "bad"}">${c.st === "ok" ? "✓" : "✗"}</b>` : ""}</div>`).join("") || `<div class="muted small">Sem missão ainda.</div>`}
+    ${m.pres.map(c => `<div class="mline ${c.st || ""}"><span>📋</span><span>${esc(presTxt(m, c))}</span>${c.st ? `<b class="${c.st === "fail" ? "bad" : "ok"}">${c.st === "fail" ? "✗" : c.st === "perd" ? "perdoada" : "✓"}</b>` : ""}</div>`).join("") || `<div class="muted small">Sem missão ainda.</div>`}
     ${m.fin.map(f => `<div class="small">💰 ${esc(f.t)}: <b class="${f.amt >= 0 ? "ok" : "bad"}">${f.amt >= 0 ? "+" : "−"}${money(Math.abs(f.amt))}</b></div>`).join("")}
     <div class="small muted">Coringa na mão: ${m.cor.filter(c => !c.used).length}${m.cor.some(c => c.used) ? ` · já usou: ${m.cor.filter(c => c.used).map(c => COR[c.k].name).join(", ")}` : ""}</div></div>`).join("")}</div>`;
 }
@@ -541,15 +547,18 @@ function corPanel(i) {
       case "forcada": return mk.stage === "sell" ? t("forcada", "Forçar", o => mk.blocked[o] == null && mk.forced[o] == null && starterAt(S, o, mk.pos)) : "";
       case "espiao": return ["cat", "pick"].includes(mk.stage) && mk.spy[i] == null ? t("espiao", "Espionar", () => true) : "";
       case "posicao": return mk.stage === "pos" && mk.chooser !== i ? `<button class="btn sm" data-a="card" data-k="posicao">Tomar a vez</button>` : "";
+      case "aporte": return mk.stage !== "auction" ? `<button class="btn sm gold" data-a="card" data-k="aporte">Receber ${money(r05((S.B0 || 100) * 0.08))}</button>` : "";
+      case "imposto": return ["pos", "sell"].includes(mk.stage) ? t("imposto", "Cobrar", o => S.managers[o].money >= 0.5) : "";
+      case "troca": return ["pos", "sell"].includes(mk.stage) ? m.pres.map((x, k) => x.st || x.uni ? "" : `<button class="btn sm" style="white-space:normal;text-align:left" data-a="card" data-k="troca" data-t="${k}">Trocar: ${esc(presTxt(m, x))}</button>`).join("") : "";
       case "reroll": return mk.stage === "sell" && !mk.rerolled ? `<button class="btn sm" data-a="card" data-k="reroll">Trocar as opções</button>` : "";
       case "olheiro": return mk.stage === "pick" && mk.picks[i] == null && !mk.extra[i] && (mk.style !== "cat" || mk.cats[i]) ? `<button class="btn sm" data-a="card" data-k="olheiro">Chamar o olheiro</button>` : "";
-      case "infl": return mk.stage === "auction" && mk.auc && mk.auc.lead !== i && !mk.auc.infl.includes(i) ? `<button class="btn sm" data-a="card" data-k="infl">+25 mi para quem ganhar</button>` : "";
+      case "infl": return mk.stage === "auction" && mk.auc && mk.auc.lead !== i && !mk.auc.infl.includes(i) ? `<button class="btn sm" data-a="card" data-k="infl">+${money(inflDe(S))} para quem ganhar</button>` : "";
       case "martelo": return mk.stage === "auction" && mk.auc && mk.auc.lead === i ? `<button class="btn sm gold" data-a="card" data-k="martelo">Bater o martelo</button>` : "";
       default: return "";
     }
   };
   const tog = k => mk.stage === "pick" && mk.picks[i] == null && (mk.style !== "cat" || mk.cats[i]) ? `<button class="cortog ${UI.flags[k] ? "on" : ""}" data-a="cflag" data-k="${k}"><span class="sw"></span><b>${UI.flags[k] ? "Ativada" : "Ativar"}</b><small>${UI.flags[k] ? "vale para a escolha que você fizer agora" : "liga e depois escolha o jogador"}</small></button>` : "";
-  const auto = { escudo: "Automática: protege você sozinha na primeira coringa que usarem contra você.", chance: "Automática: se você perder um jogador no leilão ou no sorteio, aparece a opção de levar um que sobrou." };
+  const auto = { perdao: "Automática: guarda para a primeira missão que você não cumprir.", escudo: "Automática: protege você sozinha na primeira coringa que usarem contra você.", chance: "Automática: se você perder um jogador no leilão ou no sorteio, aparece a opção de levar um que sobrou." };
   const face = c => { const b = ["semd", "desc", "dobro"].includes(c.k) ? tog(c.k) : btns(c), now_ = !!b, au = auto[c.k];
     return `<div class="face cor ${now_ ? "ready" : au ? "auto" : "wait"}"><div class="row" style="gap:8px"><b>${esc(COR[c.k].name)}</b><span class="spacer"></span><span class="corst">${now_ ? "● pode usar agora" : au ? "automática" : "agora não"}</span></div><div class="small">${esc(COR[c.k].txt)}</div>${au ? `<div class="small muted">${au}</div>` : now_ ? "" : `<div class="small muted">Use: ${esc(COR[c.k].when.toLowerCase())}. O botão aparece aqui na hora certa.</div>`}${b ? `<div class="row">${b}</div>` : ""}</div>`; };
   const sorted = cs.slice().sort((a, b) => { const r = c => (["semd", "desc", "dobro"].includes(c.k) ? tog(c.k) : btns(c)) ? 0 : auto[c.k] ? 2 : 1; return r(a) - r(b); });
@@ -677,7 +686,7 @@ function summaryView() {
   <div class="podium">${pod}</div>
   ${fin ? `<div class="shtop"><button class="btn big shwa" data-a="share">Mandar o resultado no WhatsApp</button></div>` : ""}
   ${rk.length > 3 ? `<div class="card col" style="margin-top:12px">${rk.slice(3).map((m, k) => `<div class="row" style="justify-content:space-between"><span class="row"><b class="num" style="font-size:22px">${k + 4}º</b>${crest(m.club)}<b style="color:${m.color}">${esc(m.name)}</b></span><b class="num" style="font-size:22px">${m.pts}</b></div>`).join("")}</div>` : ""}
-  <p class="muted small">Pontos: <b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco.</p>
+  <p class="muted small">Pontos: <b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e a sobra passa de um ano para o outro até um limite.</p>
   <div class="sec"><h2>Títulos</h2></div><div class="grid3">${S.managers.map(m => `<div class="card col" style="border-top:4px solid ${m.color}"><b>${esc(m.name)}</b>${m.titles.map(t => `<span class="trophy">🏆 ${esc(t.name)} ${t.y}/${String(t.y + 1).slice(2)}</span>`).join("") || `<span class="muted small">Nenhum ainda.</span>`}</div>`).join("")}</div>
   <div class="sec"><h2>Temporada a temporada</h2></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Temporada</th>${S.managers.map(m => `<th style="color:${m.color}">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>${S.hist.map(h => `<tr><td>${h.year}/${String(h.year + 1).slice(2)}</td>${h.mg.map(x => `<td class="small">${x.pos ? `${x.pos}º ${esc(W.L[x.lg] ? W.L[x.lg].name : "")}` : ""}${x.titles.length ? `<br>🏆 ${x.titles.map(esc).join(", ")}` : ""}<br><span class="muted">${x.p} pts</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
@@ -901,9 +910,11 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 window.addEventListener("pagehide", () => srvSend({ t: "bye" }));
 
 function titBadges(p, max) {
-  const t = p && p.tt; if (!t) return "";
-  const L = [["w", "Copa do Mundo", "wc"], ["u", "Champions", "ucl"], ["b", "Libertadores", ""], ["e", "Euro", ""], ["a", "Copa América", ""], ["l", "Liga", ""]].filter(x => t[x[0]]);
-  return `<div class="tits">${L.slice(0, max || 4).map(([k, n, c]) => `<span class="tit ${c}" title="${t[k]}x ${n}">🏆 ${n}${t[k] > 1 ? " ×" + t[k] : ""}</span>`).join("")}</div>`;
+  const t = p && p.tt; if (!t) return ""; const g = p.tg || {};
+  // primeiro o que ganhou nesta carreira, depois os mais importantes
+  const L = [["w", "Copa do Mundo", "wc"], ["u", "Champions", "ucl"], ["b", "Libertadores", ""], ["e", "Euro", ""], ["a", "Copa América", ""], ["m", "Mundial", ""], ["l", "Liga", ""], ["x", "Liga Europa", ""], ["s", "Sul-Americana", ""], ["k", "Conference", ""], ["o", "Champions continental", ""], ["c", "Copa nacional", ""]].filter(x => t[x[0]]);
+  L.sort((a, b) => !!g[b[0]] - !!g[a[0]]);
+  return `<div class="tits">${L.slice(0, max || 4).map(([k, n, c]) => `<span class="tit ${c} ${g[k] ? "novo" : ""}" title="${t[k]}x ${n}${g[k] ? ` (${g[k]} nesta carreira)` : ""}">🏆 ${n}${t[k] > 1 ? " ×" + t[k] : ""}${g[k] ? ` <i>${g[k] === t[k] ? "nesta carreira" : "+" + g[k] + " nesta carreira"}</i>` : ""}</span>`).join("")}</div>`;
 }
 function banner(kick, title, text, extra, bc) {
   return `<section class="banner" style="${bc ? `--bc:${bc}` : ""}"><div class="wm">${LOGO}</div><div class="kick">${kick}</div><h2>${title}</h2>${text ? `<p>${text}</p>` : ""}${extra ? `<div class="row">${extra}</div>` : ""}</section>`;
@@ -964,14 +975,24 @@ function marksHTML(o, compact) {
 function presStatus(m, c) {
   const i = S.managers.indexOf(m);
   if (c.st === "ok") return ["ok", "Cumprida"]; if (c.st === "fail") return ["fail", "Não cumprida"];
+  if (c.st === "perd") return ["ok", "Perdoada pela diretoria"];
+  let ctx; try { ctx = cardCtx(S, i, c); } catch (e) { return ["wait", "Em andamento"]; }
   if (c.uni) return ["", "Confere no fim do mercado"];
   const d = PRES[c.k]; if (!d) return ["", ""];
-  if (d.t === "fim") return ["wait", "Confere no fim da temporada"];
-  let ctx; try { ctx = cardCtx(S, i, c); } catch (e) { return ["wait", "Em andamento"]; }
-  if (PF[c.k] && PNEED[c.k] > 1) { const n = ctx.buys.filter(b => { try { return PF[c.k](P(b.pid), Object.assign({}, ctx, { pos: b.slot }), b); } catch (e) { return false; } }).length; return [n >= PNEED[c.k] ? "good" : "wait", `${Math.min(n, PNEED[c.k])}/${PNEED[c.k]} no mercado`]; }
-  let ok = false; try { ok = !!d.ok(ctx); } catch (e) { }
-  if (d.live) return [ok ? "good" : "fail", ok ? "Valendo: não pode quebrar até o fim do mercado" : "Quebrada"];
-  return [ok ? "good" : "wait", ok ? "Já está cumprindo" : "Ainda falta"];
+  if (d.t === "fim") {
+    let t = "", ok = false; const jogou = ctx.row && ctx.row[1] > 0;
+    if (jogou) try { ok = cumpriu(c.k, ctx); t = PROG[c.k] ? PROG[c.k](ctx) : ""; } catch (e) { }
+    return [ok ? "good" : "wait", t ? `Até agora: ${t}` : "Confere no fim da temporada"];
+  }
+  if (!S.mk) return ["wait", "Começa no mercado"];
+  try {
+    if (quebrou(c.k, ctx)) return ["fail", "Quebrada"];
+    const need = presNeed(c.k);
+    if (PF[c.k] && need > 1) { const n = presGot(c.k, ctx); return [n >= need ? "good" : "wait", n >= need && d.live ? `${need}/${need}: agora é só não quebrar` : `${Math.min(n, need)}/${need} no mercado`]; }
+    const ok = !!d.ok(ctx);
+    if (d.live) return [ok ? "good" : "wait", ok ? "Valendo: não pode quebrar até o fim do mercado" : "Ainda falta contratar"];
+    return [ok ? "good" : "wait", ok ? "Já está cumprindo" : "Ainda falta"];
+  } catch (e) { return ["wait", "Em andamento"]; }
 }
 function missionsPanel(i) {
   const m = S.managers[i]; if (!m || !m.pres.length) return "";
@@ -1135,7 +1156,7 @@ function rulesBody() {
   ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
   ${R("var(--pitch)", "4", "Temporada no calendário", `<p>Antes de cada mês você resolve um <b>dilema</b> (poupar ou ir com tudo, pagar o bicho, segurar a briga no vestiário...) e diz se a prioridade é a liga ou as copas. As chances aparecem no botão; quem não responde fica com a última opção.</p><p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Confronto sorteado não muda até o jogo.</p><p><b>Vagas nas copas:</b> quem ganha a Libertadores, a Sul-Americana ou a Copa do Brasil já está na próxima Libertadores e abre <b>+1 vaga</b> para o país. Se ele também terminou na zona de classificação, a vaga da tabela vai para o próximo sem vaga, e a da Sul-Americana desce junto.</p><p>Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva. No fim dela vem o <b>último dia</b>: aparecem 3 jogadores e todos dão lances fechados ao mesmo tempo. O maior lance leva e paga o que ofereceu; no empate, leva quem tem menos dinheiro em caixa.</p><p><b>Clássico ao vivo:</b> jogo entre dois presidentes da sala é jogado na hora, com todo mundo assistindo, na liga e nas copas. No mata-mata tem ida e volta, prorrogação e pênaltis, e a copa só segue depois dele. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
   ${R("var(--violet)", "5", "Prancheta e elenco", `<p>Na aba <b>Prancheta</b>: formação (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2), estilo (pressão alta, contra-ataque, posse, retranca: um vence o outro como pedra-papel-tesoura), titulares (o time começa com os melhores; toque em dois jogadores para trocar), <b>capitão</b> (+1 de força) e <b>treino do mês</b> (finalização, defesa, físico ou jovens). Aparece o valor de cada jogador.</p><p>O <b>over muda durante a temporada</b> e o <b>potencial</b> sobe com minutos e gols. Lesões são raras; expulsão tira o jogador do próximo jogo. Clubes de fora mandam <b>propostas</b> pelos seus jogadores. Sobem <b>2 garotos da base</b> por temporada. Na carreira, veteranos de 33+ podem pedir para se aposentar: você renova pagando ou deixa ir.</p>`)}
-  ${R("var(--bronze)", "6", "Pontos e castigos", `<p><b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco. Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
+  ${R("var(--bronze)", "6", "Pontos e castigos", `<p><b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco.</p><p><b>Dinheiro guardado:</b> dá para levar a sobra para a temporada seguinte até o limite que aparece na tela de orçamentos (metade do orçamento médio do começo da carreira, com reajuste de 5% por temporada). O que passar disso se perde, então vale a pena gastar.</p><p><b>Revelações:</b> na virada da temporada, alguns jogadores de outros clubes sobem de nível nas posições em que quase ninguém no mundo supera os titulares da sala. Eles podem aparecer no mercado.</p><p> Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
   ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord ou Google</b> para usar a mesma conta em qualquer aparelho (a foto da conta vem junto, se você ainda não tiver uma). Em <b>👥 Amigos</b> você tem um código e um link de amizade: quem abre o link vira seu amigo dos dois lados. Com a conta, cada partida <b>online</b> jogada até o fim entra no <b>🏅 Ranking entre amigos</b>: vitórias (terminar em 1º), títulos, pontos e aproveitamento seus, dos amigos e de quem já jogou com você. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
   ${R("var(--gold)", "💡", "Dicas", `<p>Jogador com selo verde ajuda na missão. Guarde a coringa para a hora certa. Olhe o dinheiro dos rivais antes do leilão. No celular, use a barra de baixo; no computador, a barra do lado.</p>`)}
   </div>`;

@@ -19,6 +19,7 @@ img{display:block}
 h1,h2,h3,h4{font-family:var(--display);text-transform:uppercase;letter-spacing:.015em;margin:0;line-height:.95}
 .num{font-family:var(--display);font-variant-numeric:tabular-nums}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px 80px}
+.orc{display:grid;gap:3px}.orc div{display:flex;justify-content:space-between;gap:10px}.orc span{color:var(--muted)}
 .muted{color:var(--muted)} .small{font-size:13px} .ok{color:var(--pitch)} .bad{color:var(--red)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap} .col{display:grid;gap:12px} .spacer{flex:1}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -247,6 +248,7 @@ input:focus,select:focus{border-color:var(--gold);outline:none}
 .tit{font:800 10.5px var(--body);padding:2px 7px;border-radius:999px;background:rgba(247,201,72,.14);border:1px solid rgba(247,201,72,.45);color:#ffe39a;white-space:nowrap}
 .tit.wc{background:rgba(25,195,125,.14);border-color:rgba(25,195,125,.5);color:#b6f3d6}
 .tit.ucl{background:rgba(63,169,245,.16);border-color:rgba(63,169,245,.55);color:#bfe3ff}
+.tit.novo{background:var(--gold);border-color:var(--gold);color:#1b1503;white-space:normal}.tit i{font-style:normal;font-weight:600;opacity:.85}
 .turn{border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(247,201,72,.15)}
 .sellq{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sellq span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:13px}
@@ -654,7 +656,7 @@ details.missions>summary::after{content:"▾";margin-left:auto;color:var(--muted
   .cal{flex:none;width:118px;min-height:86px;scroll-snap-align:start;padding:8px}.cal b{font-size:16px}
   .simhead{padding:12px}.simhead .clock{font-size:22px}
   .tbl{font-size:12.5px}.tbl td,.tbl th{padding:6px 4px}
-  .mgrs{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .mgrs{grid-template-columns:repeat(2,minmax(0,1fr))!important}.mgr{min-width:0}.mgr .t{flex-wrap:wrap;gap:2px 8px}.mgr .t .club{min-width:0;max-width:100%}.mgr .t .club span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .live{padding:12px}.lsc{font-size:44px}.lteam b{font-size:16px}
   .reactbar{bottom:74px}
   .wrap{padding-bottom:140px}
