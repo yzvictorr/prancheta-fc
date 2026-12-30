@@ -214,7 +214,7 @@ function render() {
   // só troca o pedaço da página que mudou: topo, miolo ou menus
   const T = topBar(), M = (window.tipBar ? tipBar() : "") + body(), R = rulesModal() + profModal() + (UI.qr && S ? qrModal() : "") + rankModal() + reactBar() + mobileNav();
   const app = $("#app"), mainEl = app.querySelector(":scope > main.wrap"), topEl = app.querySelector(":scope > header.top"), inteiro = mainEl && topEl && render.M === M;
-  if (inteiro && render.T === T && render.R === R) { vinheta(); recordGame(); return; }
+  if (inteiro && render.T === T && render.R === R) { festaFinais(); vinheta(); recordGame(); return; }
   const vk = key + "|" + UI.view, rol = render.vk === vk ? [...app.querySelectorAll("main .scroll, main .ko, main .tabs")].map(e => [e.scrollLeft, e.scrollTop]) : []; render.vk = vk;
   if (inteiro && !(ae && ae.id && app.contains(ae) && !mainEl.contains(ae))) {
     if (render.T !== T) topEl.outerHTML = T;
@@ -225,7 +225,7 @@ function render() {
   }
   render.T = T; render.M = M; render.R = R;
   if (UI.qr && S) drawQR();
-  vinheta(); recordGame();
+  festaFinais(); vinheta(); recordGame();
   const cn = document.querySelector(".calstrip .cal.next"); if (cn && cn.parentElement.scrollWidth > cn.parentElement.clientWidth) cn.parentElement.scrollLeft = Math.max(0, cn.offsetLeft - cn.parentElement.offsetLeft - 130);
   const mb2 = document.querySelector(".mbox"); if (mb2) mb2.scrollTop = msy;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); if (keep.s != null && el.setSelectionRange) try { el.setSelectionRange(keep.s, keep.s); } catch (e) { } } }
@@ -322,7 +322,9 @@ function lobbyView() {
       <label class="f">Janela no meio da temporada${seg("window", st.window ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
       ${st.window ? `<label class="f">Último dia da janela (lances fechados)${seg("lastday", st.lastday === false ? 0 : 1, [[1, "Sim"], [0, "Não"]], dis)}</label>` : ""}
       <label class="f">Carta universal${seg("universal", st.universal ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
-      <label class="f">Ritmo${seg("fast", st.fast ? 1 : 0, [[0, "Normal"], [1, "Rápido (~20 min)"]], dis)}</label></div>
+      <label class="f">Ritmo${seg("fast", st.fast ? 1 : 0, [[0, "Normal"], [1, "Rápido (~20 min)"]], dis)}</label>
+      ${st.fast ? "" : `<label class="f">Jogos grandes ao vivo (finais e mata-mata)${seg("big", st.big === false ? 0 : 1, [[1, "Sim"], [0, "Só clássicos"]], dis)}</label>`}
+      ${st.mode === "career" ? `<label class="f">Super Mundial (32 clubes)${seg("sm", st.sm || "real", [["real", "2029, 2033..."], ["todo", "Todo ano"], ["nao", "Não"]], dis)}</label>` : ""}</div>
       <p class="muted small" style="margin:0">Cartas por jogador: 2 presidenciais, 2 financeiras e 1 coringa por temporada, num draft com ordem sorteada. No mercado tem uma opção por presidente em cada rodada. Venda em ordem, um de cada vez; se o tempo acabar, o jogo decide. Missão não cumprida: ${st.mode === "career" ? "roleta do azar (multas, perder jogador, ficar sem janela...)" : "crise com a diretoria (−2 de força na temporada)"}.</p>
 `}
     </div>
@@ -686,7 +688,7 @@ function summaryView() {
   <div class="podium">${pod}</div>
   ${fin ? `<div class="shtop"><button class="btn big shwa" data-a="share">Mandar o resultado no WhatsApp</button></div>` : ""}
   ${rk.length > 3 ? `<div class="card col" style="margin-top:12px">${rk.slice(3).map((m, k) => `<div class="row" style="justify-content:space-between"><span class="row"><b class="num" style="font-size:22px">${k + 4}º</b>${crest(m.club)}<b style="color:${m.color}">${esc(m.name)}</b></span><b class="num" style="font-size:22px">${m.pts}</b></div>`).join("")}</div>` : ""}
-  <p class="muted small">Pontos: <b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e a sobra passa de um ano para o outro até um limite.</p>
+  <p class="muted small">Pontos: <b>Super Mundial 30</b>, <b>Intercontinental 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e a sobra passa de um ano para o outro até um limite.</p>
   <div class="sec"><h2>Títulos</h2></div><div class="grid3">${S.managers.map(m => `<div class="card col" style="border-top:4px solid ${m.color}"><b>${esc(m.name)}</b>${m.titles.map(t => `<span class="trophy">🏆 ${esc(t.name)} ${t.y}/${String(t.y + 1).slice(2)}</span>`).join("") || `<span class="muted small">Nenhum ainda.</span>`}</div>`).join("")}</div>
   <div class="sec"><h2>Temporada a temporada</h2></div>
   <div class="scroll"><table class="tbl"><thead><tr><th>Temporada</th>${S.managers.map(m => `<th style="color:${m.color}">${esc(m.name)}</th>`).join("")}</tr></thead><tbody>${S.hist.map(h => `<tr><td>${h.year}/${String(h.year + 1).slice(2)}</td>${h.mg.map(x => `<td class="small">${x.pos ? `${x.pos}º ${esc(W.L[x.lg] ? W.L[x.lg].name : "")}` : ""}${x.titles.length ? `<br>🏆 ${x.titles.map(esc).join(", ")}` : ""}<br><span class="muted">${x.p} pts</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
@@ -747,7 +749,7 @@ function tablesTab() {
 function compsTab() {
   const se = season(); const ids = new Set();
   S.managers.forEach(m => Object.keys(se.reach[m.club] || {}).forEach(k => { if (!W.L[k]) ids.add(k); }));
-  ["ucl", "lib", "uel", "inter"].forEach(k => { if (se.comps[k] && (se.comps[k].table || se.comps[k].groups || (se.comps[k].ko || []).length)) ids.add(k); });
+  ["sm", "ucl", "lib", "uel", "inter"].forEach(k => { if (se.comps[k] && (se.comps[k].table || se.comps[k].groups || (se.comps[k].ko || []).length)) ids.add(k); });
   const list = [...ids].filter(k => se.comps[k]); const cur = UI.comp && list.includes(UI.comp) ? UI.comp : list[0];
   if (!cur) return `<p class="muted">As copas começam quando a temporada for simulada.</p>`;
   const c = se.comps[cur]; let v = "";
@@ -793,7 +795,7 @@ document.addEventListener("click", e => {
     case "solo": if (store("rfc_local") && !UI.soloAsk) { UI.soloAsk = true; render(); setTimeout(() => { UI.soloAsk = false; if (!S) render(); }, 5000); break; } UI.soloAsk = false; store("rfc_local", null); S = null; startLocal(false); break;
     case "resume": startLocal(true); break;
     case "leave": if (UI.leaveAsk) { UI.leaveAsk = false; leaveRoom(); } else { UI.leaveAsk = true; render(); clearTimeout(UI.lt); UI.lt = setTimeout(() => { UI.leaveAsk = false; render(); }, 4000); } break;
-    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer", "dtime"].includes(k)) v = +v; if (["window", "lastday", "universal", "fast", "dhide"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
+    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer", "dtime"].includes(k)) v = +v; if (["window", "lastday", "universal", "fast", "dhide", "big"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
     case "addbot": act({ t: "addbot" }); break;
     case "kick": act({ t: "kick", mi: +d.i }); break;
     case "takebot": act({ t: "takebot", mi: +d.i, name: UI.name || "Presidente" }); break;
@@ -912,7 +914,7 @@ window.addEventListener("pagehide", () => srvSend({ t: "bye" }));
 function titBadges(p, max) {
   const t = p && p.tt; if (!t) return ""; const g = p.tg || {};
   // primeiro o que ganhou nesta carreira, depois os mais importantes
-  const L = [["w", "Copa do Mundo", "wc"], ["u", "Champions", "ucl"], ["b", "Libertadores", ""], ["e", "Euro", ""], ["a", "Copa América", ""], ["m", "Mundial", ""], ["l", "Liga", ""], ["x", "Liga Europa", ""], ["s", "Sul-Americana", ""], ["k", "Conference", ""], ["o", "Champions continental", ""], ["c", "Copa nacional", ""]].filter(x => t[x[0]]);
+  const L = [["w", "Copa do Mundo", "wc"], ["u", "Champions", "ucl"], ["b", "Libertadores", ""], ["e", "Euro", ""], ["a", "Copa América", ""], ["z", "Super Mundial", ""], ["m", "Mundial", ""], ["l", "Liga", ""], ["x", "Liga Europa", ""], ["s", "Sul-Americana", ""], ["k", "Conference", ""], ["o", "Champions continental", ""], ["c", "Copa nacional", ""]].filter(x => t[x[0]]);
   L.sort((a, b) => !!g[b[0]] - !!g[a[0]]);
   return `<div class="tits">${L.slice(0, max || 4).map(([k, n, c]) => `<span class="tit ${c} ${g[k] ? "novo" : ""}" title="${t[k]}x ${n}${g[k] ? ` (${g[k]} nesta carreira)` : ""}">🏆 ${n}${t[k] > 1 ? " ×" + t[k] : ""}${g[k] ? ` <i>${g[k] === t[k] ? "nesta carreira" : "+" + g[k] + " nesta carreira"}</i>` : ""}</span>`).join("")}</div>`;
 }
@@ -944,7 +946,7 @@ function jornal() {
     const att = t.slice().sort((a, b) => b[5] - a[5])[0], def = t.slice().sort((a, b) => a[6] - b[6])[0];
     N.push([30, "Números", `${cn(att[0])} tem o ataque mais forte`, `${att[5]} gols marcados. A defesa menos vazada foi a do ${cn(def[0])}, com ${def[6]} gols sofridos.`, att[0]]);
   });
-  Object.values(se.comps).filter(c => c.champ && (c.kind === "cont" || c.id === "inter")).forEach(c => { const H = hum(c.champ); N.push([H ? 95 : 40, c.name, H ? `${cn(c.champ).toUpperCase()} CONQUISTA A ${c.name.toUpperCase()}` : `${cn(c.champ)} é o campeão da ${c.name}`, H ? `${esc(H.name)} coloca o clube no topo do continente.` : "Nenhum time da resenha chegou na decisão.", c.champ]); });
+  Object.values(se.comps).filter(c => c.champ && (c.kind === "cont" || c.kind === "inter")).forEach(c => { const H = hum(c.champ); N.push([H ? 95 : 40, c.name, H ? `${cn(c.champ).toUpperCase()} CONQUISTA A ${c.name.toUpperCase()}` : `${cn(c.champ)} é o campeão da ${c.name}`, H ? `${esc(H.name)} coloca o clube no topo do continente.` : "Nenhum time da resenha chegou na decisão.", c.champ]); });
   const bo = (se.awards || []).find(a => a.n === "Bola de Ouro"); if (bo) { const pp = P(bo.pid); if (pp) N.push([hum(bo.c) ? 70 : 35, "Bola de Ouro", `${pp.n} é o melhor do mundo`, `${esc(bo.v)}. Joga no ${cn(bo.c)}.`, bo.c]); }
   const sp = S.managers.filter(m => m.sp).sort((a, b) => (b.sp.p || 0) - (a.sp.p || 0));
   if (sp.length > 1) { const a = sp[0], z = sp[sp.length - 1]; N.push([45, "Bastidores", `Diretoria do ${cn(a.club)} aplaude ${a.name}`, `${a.sp.p} pontos na temporada. ${esc(z.name)} (${cn(z.club)}) fechou com ${z.sp.p}.`, a.club]); }
@@ -999,9 +1001,18 @@ function missionsPanel(i) {
   const ok = m.pres.filter(c => presStatus(m, c)[0] === "good" || c.st === "ok").length;
   return `<details class="card missions" ${isMobile() ? "" : "open"}><summary><h3 style="display:inline">Suas missões</h3> <span class="pill">${ok}/${m.pres.length} no caminho</span></summary><div class="col" style="margin-top:10px">${m.pres.map(c => presFace(m, c)).join("")}<span class="muted small">Jogador com ✓ verde no mercado ajuda a cumprir</span></div></details>`;
 }
+const smAno = () => career(S) && season() && smYear(S, season().year);
+// antes do Super Mundial: quem já tem vaga e quem estaria dentro hoje
+function smPanel() {
+  const se = season(); if (!smAno() || se.comps.sm) return ""; const { teams, champs } = smTeams(S), hum = teams.filter(c => S.managers.some(m => m.club === c) && !champs.includes(c)), tag = c => clubTag(c, { short: true });
+  return `<div class="card col comp-cont"><div class="row"><h3>🌍 Super Mundial ${se.year + 1}</h3><span class="pill">32 clubes · depois das finais de maio</span></div>
+    <p class="small muted" style="margin:0">Campeão continental das últimas 4 temporadas tem vaga garantida. As outras vão para os melhores do ranking (força e campanha nas copas continentais), no máximo 2 por país.</p>
+    ${champs.length ? `<div class="small"><b>Vaga garantida</b></div><div class="row" style="flex-wrap:wrap">${champs.map(tag).join("")}</div>` : ""}
+    <div class="small"><b>Presidentes que entrariam hoje pelo ranking</b></div><div class="row" style="flex-wrap:wrap">${hum.map(tag).join("") || `<span class="muted small">Nenhum. Ganhar a copa continental garante a vaga.</span>`}</div></div>`;
+}
 function calStrip() {
   const se = season(), st = se.step || 0, h = isHost() && S.phase === "sim";
-  return `<div class="calstrip">${CAL.map((mo, k) => `<button class="cal ${k < st ? "done" : k === st ? "next" : ""} ${CAL_STOP[k] ? "stop" : ""}" ${h && k >= st ? `data-a="simto" data-k="${k}"` : "disabled"}><b>${mo}</b><span>${esc(CAL_WHAT[k])}</span><i>${k < st ? "✓ jogado" : k === st ? "próximo" : CAL_STOP[k] ? "⏸ para aqui" : ""}</i></button>`).join("")}</div>`;
+  return `<div class="calstrip">${CAL.map((mo, k) => `<button class="cal ${k < st ? "done" : k === st ? "next" : ""} ${CAL_STOP[k] ? "stop" : ""}" ${h && k >= st ? `data-a="simto" data-k="${k}"` : "disabled"}><b>${mo}</b><span>${esc(CAL_WHAT[k])}${k === 8 && smAno() ? " · 🌍 Super Mundial" : ""}</span><i>${k < st ? "✓ jogado" : k === st ? "próximo" : CAL_STOP[k] ? "⏸ para aqui" : ""}</i></button>`).join("")}</div>`;
 }
 function lastRes(cid, n) {
   const fx = (season().fx || {})[cid] || []; return fx.slice(-n).map(r => { const home = r.h === cid, gf = home ? r.gh : r.ga, ga = home ? r.ga : r.gh; const res = r.p ? ((home ? r.p[0] > r.p[1] : r.p[1] > r.p[0]) ? "V" : "D") : gf > ga ? "V" : gf < ga ? "D" : "E"; return `<span class="res ${res}" title="${esc(compName(r.c))} · ${esc(r.r)}: ${esc(W.C[home ? r.a : r.h].short)}">${gf}-${ga}</span>`; }).join("");
@@ -1010,7 +1021,7 @@ function clubSeasonCard(m, i) {
   const se = season(), lg = mLg(m), c = se.comps[lg], t = c ? sortTable(c.table) : [], pos = t.findIndex(r => r[0] === m.club) + 1;
   const rows = compsOf(S, m.club).filter(x => x.kind !== "league").map(x => {
     const R = (se.reach[m.club] || {})[x.id]; const alive = contAlive(x, m.club);
-    if (x.open && x.open.ties.some(t => t.live && !t.w && (t.a === m.club || t.b === m.club))) return `<div class="crow"><span class="small muted">${esc(x.name)}</span><span class="small">⚔ ${esc(x.open.n)}: clássico ao vivo</span></div>`;
+    if (x.open && x.open.ties.some(t => t.live && !t.w && (t.a === m.club || t.b === m.club))) return `<div class="crow"><span class="small muted">${esc(x.name)}</span><span class="small">⚔ ${esc(x.open.n)}: jogo ao vivo</span></div>`;
     if (!compRevealed(x)) return `<div class="crow"><span class="small muted">${esc(x.name)}</span><span class="small">🎬 Revele os resultados abaixo</span></div>`;
     const nx = x.next && x.next.pairs.find(p => p.includes(m.club)); const opp = nx && (nx[0] === m.club ? nx[1] : nx[0]);
     let st = x.champ === m.club ? `<b class="ok">🏆 Campeão!</b>` : !alive ? `<span class="bad">Eliminado${R ? " · " + esc(R[0]) : ""}</span>` : opp ? `Próximo (${esc(x.next.n)}): ${clubTag(opp, { short: true, noMgr: true })}` : x.wait && x.wait.includes(m.club) ? "Top 8: direto nas oitavas" : (x.kind === "cont" && !x.drawn) ? "Espera o sorteio (setembro)" : R ? esc(R[0]) : "Na disputa";
@@ -1031,7 +1042,7 @@ function compPanel(c) {
   if (c.champ && allRevealed) v += `<div class="champline">🏆 Campeão: ${clubTag(c.champ)}</div>`;
   else if (c.champ) v += `<div class="small muted">Revele os resultados para ver o campeão.</div>`;
   if (c.open || c.late) { const L = c.open ? c.open.ties.filter(t => t.live) : [];
-    v += `<div class="drawbox"><div class="kick">⚔ ${c.open ? esc(c.open.n) + " · clássico ao vivo" : "Clássico ao vivo"}</div>${L.map(t => `<div class="pair hum">${clubTag(t.a, { short: true, noMgr: true })}<span>x</span>${clubTag(t.b, { short: true, noMgr: true })}</div>`).join("")}<p class="small muted" style="margin:8px 0 0">${c.open ? "Os outros resultados desta fase aparecem quando o clássico acabar." : "O sorteio do mata-mata sai quando o último clássico acabar."} Assista na aba Mês.</p></div>`; }
+    v += `<div class="drawbox"><div class="kick">⚔ ${c.open ? esc(c.open.n) + " · ao vivo" : "Clássico ao vivo"}</div>${L.map(t => `<div class="pair hum">${clubTag(t.a, { short: true, noMgr: true })}<span>x</span>${clubTag(t.b, { short: true, noMgr: true })}</div>`).join("")}<p class="small muted" style="margin:8px 0 0">${c.open ? "Os outros resultados desta fase aparecem quando o jogo acabar." : "O sorteio do mata-mata sai quando o último clássico acabar."} Assista na aba Mês.</p></div>`; }
   if (c.next && !c.open && allRevealed) {
     const ps = c.next.pairs.filter(p => c.kind !== "cup" || c.next.pairs.length <= 8 || hum(p[0]) || hum(p[1]));
     const pair = p => `<div class="pair ${hum(p[0]) || hum(p[1]) ? "hum" : ""}">${clubTag(p[0], { short: true, noMgr: true })}<span>x</span>${clubTag(p[1], { short: true, noMgr: true })}</div>`;
@@ -1043,29 +1054,30 @@ function compPanel(c) {
     else if (c.zones) v += c.zones.filter(z => z.teams.some(hum)).map(z => tableHTML({ table: z.table }, { rows: z.table, h: 260 })).join("");
     else v += tableHTML(c, { h: 440 });
   }
+  if (c.id === "sm" && c.groups) v = `<details class="smg" ${c.ko.length ? "" : "open"}><summary>Grupos (passam 2 de cada)</summary><div class="grid2">${c.groups.map((g, k) => `<div><div class="small muted">Grupo ${"ABCDEFGH"[k]}</div>${tableHTML({ table: g }, { rows: g, h: 240 })}</div>`).join("")}</div></details>` + v;
   if (!v) return "";
   return `<div class="card col comp-${c.kind}"><div class="row"><h3>${esc(c.name)}</h3>${c.country ? `<span class="pill">${esc(c.country)}</span>` : ""}</div>${v}</div>`;
 }
 /* ---------- aba de cartas ---------- */
 // troféu girando para o presidente que ganhou o título mais importante da temporada
 // o título mais importante que um presidente da sala ganhou na temporada
-function pfcTitulo() {
-  const se = season(); if (!se) return null;
-  const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : c.kind === "league" ? 2 : c.kind === "cup" ? 3 : 4;
-  const won = Object.values(se.comps).filter(c => c.champ && !c.hide && S.managers.some(m => m.club === c.champ)).sort((a, b) => ord(a) - ord(b));
-  return won.length ? { c: won[0], m: S.managers.find(x => x.club === won[0].champ) } : null;
+function pfcTitulos() {
+  const se = season(); if (!se) return [];
+  const ord = c => c.id === "sm" ? -1 : c.kind === "inter" ? 0 : c.kind === "cont" ? 1 : c.kind === "league" ? 2 : c.kind === "cup" ? 3 : 4;
+  return Object.values(se.comps).filter(c => c.champ && !c.hide && S.managers.some(m => m.club === c.champ)).sort((a, b) => ord(a) - ord(b)).map(c => ({ c, m: S.managers.find(x => x.club === c.champ) }));
 }
+function pfcTitulo() { return pfcTitulos()[0] || null; }
 function pfcTrophy() {
   const w = pfcTitulo(); if (!w || typeof trofeu3d !== "function") return ""; const c = w.c, m = w.m;
-  return `<div class="card pfctf" style="--c:${m.color || "#f7c948"}">${trofeu3d({ html: crest(c.champ, "lg"), c: m.color || "#f7c948" })}<div><span class="kick">Campeão</span><h2>${esc(W.C[c.champ].name || W.C[c.champ].short)}</h2><p class="muted">${esc(c.name)} · presidente ${esc(m.name)}</p></div></div>`;
+  return `<div class="card pfctf" style="--c:${m.color || "#f7c948"}">${trofeu3d({ html: crest(c.champ, "lg"), c: m.color || "#f7c948", taca: c.id })}<div><span class="kick">Campeão</span><h2>${esc(W.C[c.champ].name || W.C[c.champ].short)}</h2><p class="muted">${esc(c.name)} · presidente ${esc(m.name)}</p></div></div>`;
 }
 function champsGrid(full) {
   const se = season(), lgs = myLeagues(), countries = new Set(lgs.map(l => W.L[l].country)), BIG = ["GB1", "ES1", "IT1", "L1", "FR1", "BRA1", "ARG1", "PO1"];
-  const list = Object.values(se.comps).filter(c => c.champ && !c.hide && (full ? (c.kind !== "league" || W.L[c.id].tier === 1) : (c.kind === "cont" || c.id === "inter" || ["usc", "rec"].includes(c.id) || lgs.includes(c.id) || ((c.kind === "cup" || c.kind === "super") && countries.has(c.country || (c.teams && W.C[c.teams[0]] && W.L[W.C[c.teams[0]].lg].country))) || BIG.includes(c.id))));
-  const ord = c => c.id === "inter" ? 0 : c.kind === "cont" ? 1 : lgs.includes(c.id) || (c.kind === "cup" && countries.has(c.country)) ? 2 : c.kind === "super" ? 3 : c.kind === "league" ? 4 : 5;
+  const list = Object.values(se.comps).filter(c => c.champ && !c.hide && (full ? (c.kind !== "league" || W.L[c.id].tier === 1) : (c.kind === "cont" || c.kind === "inter" || ["usc", "rec"].includes(c.id) || lgs.includes(c.id) || ((c.kind === "cup" || c.kind === "super") && countries.has(c.country || (c.teams && W.C[c.teams[0]] && W.L[W.C[c.teams[0]].lg].country))) || BIG.includes(c.id))));
+  const ord = c => c.id === "sm" ? -1 : c.id === "inter" ? 0 : c.kind === "cont" ? 1 : lgs.includes(c.id) || (c.kind === "cup" && countries.has(c.country)) ? 2 : c.kind === "super" ? 3 : c.kind === "league" ? 4 : 5;
   list.sort((a, b) => ord(a) - ord(b));
   if (!list.length) return `<p class="muted">Nenhum campeão ainda. Os primeiros saem em agosto (supercopas).</p>`;
-  return `<div class="champs">${list.map(c => { const m = S.managers.find(x => x.club === c.champ); return `<div class="champ ${m ? "hum" : ""}" ${m ? `style="--c:${m.color}"` : ""}><span class="cupi">🏆</span><small>${esc(c.name)}${c.kind === "league" || c.kind === "cup" ? ` · ${esc(c.country || W.L[c.lg].country)}` : ""}</small>${crest(c.champ, "lg")}<b>${esc(W.C[c.champ].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}</div>`; }).join("")}</div>`;
+  return `<div class="champs">${list.map(c => { const m = S.managers.find(x => x.club === c.champ); return `<div class="champ ${m ? "hum" : ""}" ${m ? `style="--c:${m.color}"` : ""}><span class="cupi">${tacaIco(c.id)}</span><small>${esc(c.name)}${c.kind === "league" || c.kind === "cup" ? ` · ${esc(c.country || W.L[c.lg].country)}` : ""}</small>${crest(c.champ, "lg")}<b>${esc(W.C[c.champ].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}</div>`; }).join("")}</div>`;
 }
 function awardsBox() {
   const A = season().awards || []; if (!A.length) return "";
@@ -1074,15 +1086,15 @@ function awardsBox() {
 // durante os clássicos o relógio do mês fica parado e mostra quantos jogos ainda faltam
 function simClock() {
   const pend = season().pend || [], left = pend.filter(p => p.st !== "done").length; if (!left) return dlEl(S.deadline);
-  return `<div class="simwait"><b class="num">${left}</b><span>${plural(left, "clássico para terminar", "clássicos para terminar")}<small>O tempo do mês só começa depois. Se todos apertarem Simular, os jogos que faltam terminam na hora.</small></span></div>`;
+  return `<div class="simwait"><b class="num">${left}</b><span>${plural(left, "jogo para terminar", "jogos para terminar")}<small>O tempo do mês só começa depois. Se todos apertarem Simular, os jogos que faltam terminam na hora.</small></span></div>`;
 }
 function simView() {
   const se = season(), st = se.step || 0, lgs = myLeagues();
   const comps = []; const seen = new Set();
   S.managers.forEach(m => compsOf(S, m.club).forEach(c => { if (c.kind !== "league" && !seen.has(c.id)) { seen.add(c.id); comps.push(c); } }));
-  ["ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
+  ["sm", "ucl", "lib", "uel", "sula", "inter"].forEach(k => { if (se.comps[k] && !seen.has(k)) { seen.add(k); comps.push(se.comps[k]); } });
   Object.values(se.comps).filter(c => c.kind === "super" && !c.hide && !seen.has(c.id) && st === 1).forEach(c => comps.push(c));
-  const panels = comps.map(compPanel).filter(Boolean);
+  const panels = [smPanel()].concat(comps.map(compPanel)).filter(Boolean);
   const fast = S.settings.fast, sub = UI.simTab || "mes";
   const pendReveal = panels.some(p => p.includes('data-a="rev1"'));
   const tabs = [["mes", "Mês"], ["copas", `Copas${pendReveal ? " •" : ""}`], ["tabela", "Tabela"], ["campeoes", "Campeões"]];
@@ -1092,7 +1104,7 @@ function simView() {
   if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
   if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
   return `<div class="simhead"><div><div class="kick">${seasonLabel()} · calendário</div><h2>${st === 0 ? "A temporada vai começar" : `${CAL[st - 1]} simulado`}</h2>${st < CAL.length ? `<p class="small muted">Próximo: <b>${CAL[st]}</b>, ${esc(CAL_WHAT[st].toLowerCase())}.${fast ? " Modo rápido." : ""}</p>` : ""}</div>${simClock()}</div>` +
-  calStrip() + readyBar(st >= CAL.length ? "Encerrar a temporada" : st === 5 && !se.halfShown ? "Ver o meio da temporada" : (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`)) +
+  calStrip() + readyBar(st >= CAL.length ? (se.fin8 || (se.pend || []).some(p => p.st !== "done") ? "Pular os jogos e encerrar" : "Encerrar a temporada") : st === 5 && !se.halfShown ? "Ver o meio da temporada" : (fast ? `Simular até ${st < 5 ? "dezembro" : "maio"}` : `Simular ${CAL[st]}`)) +
   `<div class="subtabs">${tabs.map(([k, t]) => `<button class="${sub === k ? "on" : ""}" data-a="simtab" data-k="${k}">${t}</button>`).join("")}</div>` + inner;
 }
 function roletaWheel(x, key) {
@@ -1154,9 +1166,9 @@ function rulesBody() {
   ${R("var(--gold)", "1", "Sala e clube", `<p>Quem cria a sala escolhe a liga, o modo e as regras, e manda o <b>link da sala</b> para os amigos (quem abre entra direto). É um link só: se a sala estiver cheia (20 presidentes) ou a partida já tiver começado, quem chega entra como <b>espectador</b> e assiste ao vivo. Na sala cheia, quem chega pega o lugar de um bot, se tiver. Todos pegam um clube da mesma liga; os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.</p><p><b>Modos:</b> Uma temporada (prateleiras ouro, prata e bronze) ou Carreira (veteranos, auge e promessas, várias temporadas). <b>Ritmo rápido:</b> mercado de 6 posições, cartas de uma vez e temporada em dois cliques (uns 20 minutos).</p>`)}
   ${R("var(--blue)", "2", "Draft de cartas", `<p>A ordem é sorteada e cada um vira cartas escolhendo um número. A carta embaixo do número só é sorteada na hora. <b>2 presidenciais</b> (missões da diretoria, todo mundo vê), <b>2 financeiras</b> (metade boas, metade ruins) e <b>1 coringa</b> por temporada (secreta). A <b>universal</b> vale para todos. Metade no começo e o resto no meio do mercado, com a ordem invertida. Ninguém repete carta da temporada anterior.</p>`)}
   ${R("var(--silver)", "3", "Mercado, uma posição por vez", `<p>Quem está na vez escolhe a posição. Em <b>sentido horário</b>, cada um decide <b>vender ou manter</b> o titular (dá para comprar sem vender). Depois todos escolhem um jogador em segredo. Tem <b>uma opção por presidente</b> em cada rodada, e as cartas viram uma por uma. Selo <b>verde</b> = ajuda na sua missão; <b>vermelho</b> = quebra. Todo jogador que cumpre uma missão aparece em algum momento.</p><p>Dois no mesmo jogador? <b>Leilão</b>. Vendeu e não contratou? Entra o reserva. Sem dinheiro, o botão fica bloqueado. Se o tempo acabar, o jogo decide por você.</p>`)}
-  ${R("var(--pitch)", "4", "Temporada no calendário", `<p>Antes de cada mês você resolve um <b>dilema</b> (poupar ou ir com tudo, pagar o bicho, segurar a briga no vestiário...) e diz se a prioridade é a liga ou as copas. As chances aparecem no botão; quem não responde fica com a última opção.</p><p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Confronto sorteado não muda até o jogo.</p><p><b>Vagas nas copas:</b> quem ganha a Libertadores, a Sul-Americana ou a Copa do Brasil já está na próxima Libertadores e abre <b>+1 vaga</b> para o país. Se ele também terminou na zona de classificação, a vaga da tabela vai para o próximo sem vaga, e a da Sul-Americana desce junto.</p><p>Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva. No fim dela vem o <b>último dia</b>: aparecem 3 jogadores e todos dão lances fechados ao mesmo tempo. O maior lance leva e paga o que ofereceu; no empate, leva quem tem menos dinheiro em caixa.</p><p><b>Clássico ao vivo:</b> jogo entre dois presidentes da sala é jogado na hora, com todo mundo assistindo, na liga e nas copas. No mata-mata tem ida e volta, prorrogação e pênaltis, e a copa só segue depois dele. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p>`)}
+  ${R("var(--pitch)", "4", "Temporada no calendário", `<p>Antes de cada mês você resolve um <b>dilema</b> (poupar ou ir com tudo, pagar o bicho, segurar a briga no vestiário...) e diz se a prioridade é a liga ou as copas. As chances aparecem no botão; quem não responde fica com a última opção.</p><p>O mundo inteiro é simulado mês a mês: ligas, copas nacionais, Champions, Libertadores e as outras. O jogo para nos <b>sorteios</b> e em cada fase do <b>mata-mata</b>, e vocês revelam os resultados um por um. Confronto sorteado não muda até o jogo.</p><p><b>Vagas nas copas:</b> quem ganha a Libertadores, a Sul-Americana ou a Copa do Brasil já está na próxima Libertadores e abre <b>+1 vaga</b> para o país. Se ele também terminou na zona de classificação, a vaga da tabela vai para o próximo sem vaga, e a da Sul-Americana desce junto.</p><p>Em dezembro tem a tabela da metade (revelada de baixo pra cima) e a <b>janela</b>: até 2 reforços, sem leilão, quem clicar primeiro leva. No fim dela vem o <b>último dia</b>: aparecem 3 jogadores e todos dão lances fechados ao mesmo tempo. O maior lance leva e paga o que ofereceu; no empate, leva quem tem menos dinheiro em caixa.</p><p><b>Clássico ao vivo:</b> jogo entre dois presidentes da sala é jogado na hora, com todo mundo assistindo, na liga e nas copas. No mata-mata tem ida e volta, prorrogação e pênaltis, e a copa só segue depois dele. No intervalo, cada técnico escolhe o estilo do 2º tempo.</p><p><b>Jogo grande:</b> também vão ao vivo as finais da Champions, da Libertadores e dos mundiais, mesmo sem presidente em campo, e os jogos decisivos de quem é da sala (quartas em diante nas continentais, semifinal e final nas copas). Dá para desligar nas regras da sala.</p><p><b>Super Mundial:</b> de 4 em 4 anos (2029, 2033...), depois das finais de maio, 32 clubes jogam em 8 grupos e depois em mata-mata de jogo único. Campeão continental das últimas 4 temporadas tem vaga garantida. Vale 30 pontos, a maior taça do jogo.</p>`)}
   ${R("var(--violet)", "5", "Prancheta e elenco", `<p>Na aba <b>Prancheta</b>: formação (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2), estilo (pressão alta, contra-ataque, posse, retranca: um vence o outro como pedra-papel-tesoura), titulares (o time começa com os melhores; toque em dois jogadores para trocar), <b>capitão</b> (+1 de força) e <b>treino do mês</b> (finalização, defesa, físico ou jovens). Aparece o valor de cada jogador.</p><p>O <b>over muda durante a temporada</b> e o <b>potencial</b> sobe com minutos e gols. Lesões são raras; expulsão tira o jogador do próximo jogo. Clubes de fora mandam <b>propostas</b> pelos seus jogadores. Sobem <b>2 garotos da base</b> por temporada. Na carreira, veteranos de 33+ podem pedir para se aposentar: você renova pagando ou deixa ir.</p>`)}
-  ${R("var(--bronze)", "6", "Pontos e castigos", `<p><b>Mundial (Intercontinental) 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco.</p><p><b>Dinheiro guardado:</b> dá para levar a sobra para a temporada seguinte até o limite que aparece na tela de orçamentos (metade do orçamento médio do começo da carreira, com reajuste de 5% por temporada). O que passar disso se perde, então vale a pena gastar.</p><p><b>Revelações:</b> na virada da temporada, alguns jogadores de outros clubes sobem de nível nas posições em que quase ninguém no mundo supera os titulares da sala. Eles podem aparecer no mercado.</p><p> Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
+  ${R("var(--bronze)", "6", "Pontos e castigos", `<p><b>Super Mundial 30</b>, <b>Intercontinental 25</b>, Champions 16, Libertadores 14, liga 12, outras continentais 7 a 9, copa nacional 6, supercopa 2 ou 3. Colocação na liga: 1º 8, 2º 6, 3º 5, 4º 4, 5º 3, 6º 2, 7º e 8º 1. Campanha nas copas: quartas +1, semi +2, vice +3 (o dobro nas continentais; chegar ao Mundial vale +3 e ser vice +6). <b>Rebaixado −6</b>, terminar no Z4 −2. Prêmio individual +1, mais jogadores na seleção do campeonato +1, missão cumprida +2 e <b>não cumprida −3</b>. O orçamento da temporada seguinte também vem da campanha: colocação, títulos e copas valem dinheiro, e o tamanho do clube pesa pouco.</p><p><b>Dinheiro guardado:</b> dá para levar a sobra para a temporada seguinte até o limite que aparece na tela de orçamentos (metade do orçamento médio do começo da carreira, com reajuste de 5% por temporada). O que passar disso se perde, então vale a pena gastar.</p><p><b>Revelações:</b> na virada da temporada, alguns jogadores de outros clubes sobem de nível nas posições em que quase ninguém no mundo supera os titulares da sala. Eles podem aparecer no mercado.</p><p> Missão não cumprida também pune: ${st.mode === "career" ? "na carreira gira a <b>roleta do azar</b> (multa, perder jogador, ficar sem janela...)" : "em uma temporada, <b>−2 de força</b> no time"}.</p>`)}
   ${R("var(--red)", "7", "Perfil, conta e sala", `<p>No <b>perfil</b> (botão redondo no topo): foto ou escudo, time do coração e histórico. <b>Entre com Discord ou Google</b> para usar a mesma conta em qualquer aparelho (a foto da conta vem junto, se você ainda não tiver uma). Em <b>👥 Amigos</b> você tem um código e um link de amizade: quem abre o link vira seu amigo dos dois lados. Com a conta, cada partida <b>online</b> jogada até o fim entra no <b>🏅 Ranking entre amigos</b>: vitórias (terminar em 1º), títulos, pontos e aproveitamento seus, dos amigos e de quem já jogou com você. Ligue os <b>avisos</b> para ser chamado quando for a sua vez. <b>Modo streamer</b> (🎥) esconde o código da sala e suas coisas secretas. Saiu da sala? Volte pela página inicial: um bot cuida do seu time e ninguém pode pegá-lo por 2 minutos. No fim, dá para pedir <b>revanche</b> e compartilhar a imagem do resultado.</p>`)}
   ${R("var(--gold)", "💡", "Dicas", `<p>Jogador com selo verde ajuda na missão. Guarde a coringa para a hora certa. Olhe o dinheiro dos rivais antes do leilão. No celular, use a barra de baixo; no computador, a barra do lado.</p>`)}
   </div>`;
@@ -1242,7 +1254,7 @@ function liveMatch(r, key) {
 /* ---------- imagem para compartilhar ---------- */
 async function shareImage(noCrest) {
   const se = season(), fin = S.phase === "final" || !career(S), rk = S.managers.slice().sort((a, b) => b.pts - a.pts), n = rk.length;
-  const lgs = myLeagues(), ch = Object.values(se.comps || {}).filter(c => c.champ && (lgs.includes(c.id) || ["ucl", "lib", "inter"].includes(c.id) || (c.kind === "cup" && lgs.some(l => W.L[l].country === c.country)))).sort((a, b) => (b.id === "inter") - (a.id === "inter")).slice(0, 6);
+  const lgs = myLeagues(), ch = Object.values(se.comps || {}).filter(c => c.champ && (lgs.includes(c.id) || ["ucl", "lib", "inter", "sm"].includes(c.id) || (c.kind === "cup" && lgs.some(l => W.L[l].country === c.country)))).sort((a, b) => ((b.id === "sm") * 2 + (b.id === "inter")) - ((a.id === "sm") * 2 + (a.id === "inter"))).slice(0, 6);
   const bo = (se.awards || []).find(a => a.n === "Bola de Ouro" && P(a.pid)), nCells = ch.length + (bo ? 1 : 0);
   const LIST0 = 700, rowsH = Math.max(0, n - 3) * 92, CH0 = LIST0 + rowsH + 40, W2 = 1080, H2 = Math.max(1350, CH0 + 52 + Math.ceil(nCells / 2) * 96 + 100), cv = document.createElement("canvas"); cv.width = W2; cv.height = H2; const g = cv.getContext("2d");
   const D = "900 {s}px 'Arial Black', Arial, sans-serif", B = "{w} {s}px Arial, sans-serif", f = (t, s, w) => t.replace("{s}", s).replace("{w}", w || 700);
@@ -1289,7 +1301,7 @@ async function shareImage(noCrest) {
   // campeões da temporada
   y = CH0;
   g.fillStyle = "#f7c948"; g.font = f(D, 30); g.fillText("CAMPEÕES DA TEMPORADA", 64, y); y += 22;
-  const cells = ch.map(c => [c.champ, c.id === "inter" ? "🌍 Mundial" : c.name, W.C[c.champ].short, S.managers.find(m => m.club === c.champ)]);
+  const cells = ch.map(c => [c.champ, c.id === "inter" ? "🌍 Intercontinental" : c.id === "sm" ? "🌍 Super Mundial" : c.name, W.C[c.champ].short, S.managers.find(m => m.club === c.champ)]);
   if (bo) cells.push([null, "⚽ Bola de Ouro", P(bo.pid).n, null]);
   cells.forEach((c, k) => { const cx = 60 + (k % 2) * ((W2 - 120) / 2 + 8), cy = y + Math.floor(k / 2) * 96, cw = (W2 - 120) / 2 - 8;
     g.fillStyle = c[3] ? "rgba(247,201,72,.10)" : "rgba(255,255,255,.05)"; rr(cx, cy, cw, 84, 18); g.fill(); if (c[3]) { g.strokeStyle = c[3].color; g.lineWidth = 2; rr(cx, cy, cw, 84, 18); g.stroke(); }
@@ -1317,7 +1329,7 @@ function liveMatches() {
     return `<button class="lqt ${pre ? "pre" : "on"} ${x.flash ? "goal" : ""} ${me1 ? "mine" : ""}" data-a="lqsee" data-k="${p.id}" aria-label="Ver ${esc(W.C[p.h].short)} x ${esc(W.C[p.a].short)}"><span class="t">${crest(p.h)}<b>${esc(W.C[p.h].short)}</b>${who(p.h)}</span><span class="s num">${pre ? "x" : `${x.gh} x ${x.ga}`}<small>${pre ? `em ${dlEl(p.autoAt)} s` : x.flash ? "GOL!" : p.st === "ht" ? "intervalo" : x.min + "'"}</small></span><span class="t">${crest(p.a)}<b>${esc(W.C[p.a].short)}</b>${who(p.a)}</span>${ask ? `<em>Escolha o seu estilo</em>` : me1 ? `<em>Seu jogo</em>` : ""}</button>`; };
   const hold = p => { const b = [p.h, p.a].filter(c => on.some(o => o.h === c || o.a === c)).map(c => W.C[c].short); return b.length ? `espera o ${esc(b.join(" e o "))} acabar` : "já vai começar"; };
   const mini = (p, tag) => { const r = p.res; return `<div class="lqmini ${tag}">${crest(p.h)}<b>${esc(W.C[p.h].short)}</b><span class="num">${r ? `${r.gh} x ${r.ga}` : "x"}</span><b>${esc(W.C[p.a].short)}</b>${crest(p.a)}<small>${tag === "next" ? hold(p) : r && r.p ? `pên. ${r.p[0]} x ${r.p[1]}` : "fim de jogo"} · ${esc(compName(p.c))}</small></div>`; };
-  return `<div class="sec"><h2>Clássicos do mês</h2><span class="muted small">Jogos entre presidentes da sala, da liga e das copas, ao vivo e ao mesmo tempo${pend.length > 1 ? ` · ${done.length}/${pend.length} jogados` : ""}. Quem tem mais de um no mês joga um depois do outro.</span></div>
+  return `<div class="sec"><h2>Jogos ao vivo</h2><span class="muted small">Clássicos entre presidentes da sala${S.settings.big === false || S.settings.fast ? "" : " e jogos grandes das copas"}, ao mesmo tempo${pend.length > 1 ? ` · ${done.length}/${pend.length} jogados` : ""}. Quem tem mais de um no mês joga um depois do outro.</span></div>
     ${cur ? `<div class="lqcur">${livePend(cur)}</div>` : ""}
     ${others.length ? `<h3 class="lqh">Rolando agora em outros campos</h3><div class="lqts">${others.map(tile).join("")}</div>` : ""}
     ${queue.length || done.length ? `<div class="lqlist">${queue.map(p => mini(p, "next")).join("")}${done.slice().reverse().map(p => mini(p, "fim")).join("")}</div>` : ""}
@@ -1409,7 +1421,7 @@ function livePend(p) {
   const nm = e => { const q = e.pid && P(e.pid); return q ? esc(q.n) : e.side === "h" ? esc(H.short) : esc(A.short); };
   const txt = e => (e.f || "").replace("{p}", nm(e)).replace("{t}", e.side === "h" ? esc(H.short) : esc(A.short));
   const team = (c, m, sd) => `<div class="lteam ${sd}">${crest(c, "lg")}<b>${esc(W.C[c].short)}</b>${m ? `<span class="tagw" style="--c:${m.color}">${esc(m.name)}</span>` : ""}${styTag(p, sd, side)}</div>`;
-  const lbl = { pre: "⚔ Clássico da resenha", h1: "● 1º tempo", ht: "Intervalo", h2: min > 90 ? "● Prorrogação" : "● 2º tempo", done: "Fim de jogo" }[p.st];
+  const lbl = { pre: p.big ? "⭐ Jogo grande" : "⚔ Clássico da resenha", h1: "● 1º tempo", ht: "Intervalo", h2: min > 90 ? "● Prorrogação" : "● 2º tempo", done: "Fim de jogo" }[p.st];
   let mid = "";
   if (p.st === "pre") mid = `<button class="btn gold big" data-a="kickoff" data-k="${p.id}">▶ Dar o pontapé inicial</button><div class="small muted" style="text-align:center">O jogo é de verdade: no intervalo cada técnico escolhe o estilo do 2º tempo. ${p.autoAt ? `Se ninguém der o pontapé, a bola rola sozinha em ${dlEl(p.autoAt)}.` : "A bola rola sozinha daqui a pouco."}</div>`;
   if (p.st === "ht") mid = `<div class="htbox"><b>Intervalo: ${h1[0]} x ${h1[1]}</b>${side ? `<div class="small">Como o seu time volta para o 2º tempo? O adversário só vê a sua escolha quando a bola voltar a rolar.</div><div class="stys">${Object.entries(STY).map(([k, v]) => `<button class="sty ${styMine(p, side) === k ? "on" : ""}" data-a="htsty" data-k="${p.id}" data-s="${k}"><b>${v[0]}</b><span>${STY_TIP[k]}</span></button>`).join("")}</div>` : `<div class="small muted">Os técnicos estão escolhendo a estratégia do 2º tempo...</div>`}<div class="row small muted">Volta em ${dlEl(p.htDl)} s</div></div>`;
@@ -1743,6 +1755,16 @@ function profModal() {
 }
 function sendProf() { const p = prof(); if (S && me() && (me().av !== (p.av || "") || (me().fav || null) !== (p.fav || null) || (me().ph || null) !== (p.photo || null))) act({ t: "profile", av: p.av || "", fav: p.fav || null, ph: p.photo || null }); }
 function phaseKey() { if (!S) return "home"; const se = S.season; return S.phase + (S.phase === "window" && S.win && S.win.ld ? ":ld" : "") + (S.phase === "sim" && se ? ":" + se.n + ":" + (se.step || 0) : "") + (S.phase === "market" && S.mk && S.mk.stage === "auction" && S.mk.auc ? ":auc" + S.mk.auc.pid : "") + (S.phase === "draw" && S.draft ? ":" + S.draft.stage : ""); }
+// a taça da competição sobe na tela, com o escudo do campeão
+function festa(c) {
+  const se = season(), m = S.managers.find(x => x.club === c.champ); UI.fest = UI.fest || {}; UI.fest[se.n + ":" + c.id] = 1; const cor = m ? m.color : ((W.C[c.champ] || {}).col || [])[0] || "#f7c948";
+  momento({ k: "titulo", kick: esc(c.name), t: esc(W.C[c.champ].name || W.C[c.champ].short), s: m ? "Presidente " + esc(m.name) : "Campeão", tf: { html: crest(c.champ, "lg"), c: cor, taca: c.id }, c: cor });
+}
+// final que acabou agora no ao vivo: comemora na hora
+function festaFinais() {
+  const se = S && S.season; if (!se || S.phase !== "sim") { UI.festN = null; return; } UI.fest = UI.fest || {}; const novo = UI.festN !== se.n; UI.festN = se.n;
+  (se.pend || []).forEach(p => { if (p.lb !== "Final" || p.st !== "done") return; const c = se.comps[p.c], k = se.n + ":" + p.c; if (!c || !c.champ || UI.fest[k]) return; if (novo) UI.fest[k] = 1; else festa(c); });
+}
 function vinheta() {
   const k = phaseKey(); if (UI.vk === undefined) { UI.vk = k; return; } if (k === UI.vk) return; const prev = UI.vk; UI.vk = k; if (!S || S.phase === "lobby") return;
   if (prev.split(":")[0] !== k.split(":")[0] && UI.view !== "jogo") { UI.view = "jogo"; setTimeout(render, 0); }
@@ -1754,7 +1776,9 @@ function vinheta() {
   if (k.includes(":auc")) t = ["Leilão!", P(S.mk.auc.pid) ? P(S.mk.auc.pid).n : ""];
   if (!t) return;
   if (S.phase === "final") { const m = S.managers.slice().sort((a, b) => b.pts - a.pts)[0]; return momento({ k: "titulo", kick: "Campeão da resenha", t: esc(m.name), s: `${m.pts} pontos com ${esc(m.team)}`, tf: { html: crest(m.club, "lg"), c: m.color || "#f7c948" }, c: m.color }); }
-  if (S.phase === "end") { const w = pfcTitulo(); if (w) return momento({ k: "titulo", kick: esc(w.c.name), t: esc(W.C[w.c.champ].name || W.C[w.c.champ].short), s: "Presidente " + esc(w.m.name), tf: { html: crest(w.c.champ, "lg"), c: w.m.color || "#f7c948" }, c: w.m.color }); }
+  if (S.phase === "end") { // até 2 títulos de presidentes que ainda não foram comemorados na final ao vivo
+    const L = pfcTitulos().filter(w => !(UI.fest || {})[se.n + ":" + w.c.id]).slice(0, 2); if (L.length) return L.forEach(w => festa(w.c));
+  }
   const el = document.createElement("div"); el.className = "vin"; el.innerHTML = `<div class="vstripe"></div><div class="vtxt"><small>${esc(t[1] || "")}</small><b>${esc(t[0])}</b></div>`;
   document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
 }
@@ -2467,8 +2491,12 @@ function tvReplay(o) {
 
 /* ---- troféu 3D girando na tela de campeão ---- */
 function trofeu3d(o) {
-  // o: { img: url do escudo, html: camisa/ícone, c: cor }
-  o = o || {};
+  // o: { img: url do escudo, html: camisa/ícone, c: cor, taca: competição (usa a taça desenhada dela) }
+  o = o || {}; const tc = o.taca && tacaDe(o.taca);
+  if (tc) {
+    const lado = tacaSVG(tc[0], tc[1], true, 'class="tf-l" style="Z"'); let l = ""; for (let i = -5; i <= 5; i++) l += lado.replace('style="Z"', `style="transform:translateZ(${(i * 1.3).toFixed(1)}px)"`);
+    return `<div class="tf real" style="--c:${o.c || "var(--acc)"}"><div class="tf-glow"></div><div class="tf-rot">${l}<div class="tf-f fr">${tacaSVG(tc[0], tc[1])}</div><div class="tf-f bk">${tacaSVG(tc[0], tc[1])}</div></div><div class="tf-sh"></div>${o.html || o.img ? `<div class="tf-med">${o.img ? `<img src="${o.img}" alt="">` : o.html}</div>` : ""}</div>`;
+  }
   const cup = `<path d="M24 8H76V36C76 58 64 70 50 72C36 70 24 58 24 36Z"/><path d="M24 16H12C10 34 18 44 28 46" fill="none" stroke-width="7"/><path d="M76 16H88C90 34 82 44 72 46" fill="none" stroke-width="7"/><path d="M45 72H55L57 92H43Z"/><rect x="32" y="91" width="36" height="8" rx="2"/><rect x="26" y="99" width="48" height="17" rx="3"/>`;
   let sl = ""; for (let i = -6; i <= 6; i++) sl += `<svg class="tf-l" viewBox="0 0 100 120" style="transform:translateZ(${i * 1.15}px)"><g fill="#8a6410" stroke="#8a6410">${cup}</g></svg>`;
   const face = (front) => `<div class="tf-f ${front ? "fr" : "bk"}"><svg viewBox="0 0 100 120"><defs><linearGradient id="tfg${front ? 1 : 0}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f7c948"/><stop offset=".7" stop-color="#c8901a"/><stop offset="1" stop-color="#8a6410"/></linearGradient></defs>

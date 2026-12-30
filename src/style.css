@@ -299,7 +299,7 @@ input:focus,select:focus{border-color:var(--gold);outline:none}
 .champ.hum{border-color:var(--c);box-shadow:0 0 0 2px color-mix(in srgb,var(--c) 50%,transparent)}
 .champ small{font-size:11.5px;color:var(--muted);line-height:1.2;min-height:28px}
 .champ b{font:900 19px var(--display);text-transform:uppercase;line-height:.95}
-.champ .cupi{position:absolute;top:8px;right:10px;font-size:18px}
+.champ .cupi{position:absolute;top:6px;right:8px;font-size:18px}
 .awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .award{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;padding:12px;border-radius:16px;background:linear-gradient(135deg,rgba(169,139,255,.16),var(--surface));border:1px solid rgba(169,139,255,.4)}
 .award.hum{border-color:var(--c)}
@@ -1637,3 +1637,11 @@ body::before,html.light body::before{mix-blend-mode:normal;opacity:.035}
 .opde{display:block;font-size:12px;opacity:.75;text-decoration:line-through}
 .pc.oport{outline:3px dashed var(--gold);outline-offset:-5px}
 .drawbox .kick{white-space:normal;max-width:100%;line-height:1.25}
+/* taças desenhadas */
+.tf.real{width:150px;height:186px}.tf.real .tf-med{top:auto;bottom:-4px;left:auto;right:-14px;width:40%;transform:none;z-index:2;background:radial-gradient(circle at 35% 30%,#fff,#e8ecf3);box-shadow:0 0 0 3px var(--c),0 4px 12px rgba(0,0,0,.45)}
+.mom-tf .tf.real{width:min(190px,42vw);height:min(236px,33vh)}
+.tcico{display:inline-block;width:44px;height:53px;vertical-align:middle}.tcico svg{width:100%;height:100%;display:block}
+.smg>summary{cursor:pointer;font-weight:700;padding:6px 0}
+.champ .cupi{top:34px;right:10px}.champ .cupi .tcico{width:40px;height:48px}
+.tf.real .tf-rot{animation:tfBal 2.6s ease-in-out infinite alternate}@keyframes tfBal{from{transform:rotateY(-42deg)}to{transform:rotateY(42deg)}}
+@media (prefers-reduced-motion:reduce){.tf.real .tf-rot{animation:none;transform:rotateY(-18deg)}}

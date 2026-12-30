@@ -18,6 +18,7 @@ top = f'''<style>{src('style.css')}</style></head><body>
 '''
 body = f'''<script>
 {eng}
+{src('tacas.js')}
 {src('app.js')}
 {src('momento.js')}
 {src('volta.js')}

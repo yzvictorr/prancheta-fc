@@ -46,6 +46,21 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 ## Momentos grandes
 No fim da temporada, o título mais importante conquistado por um presidente da sala aparece em tela cheia, com o escudo do clube no troféu 3D. O campeão da resenha também ganha a sua cena. Um toque pula.
 
+### Taças 🏆
+Cada competição tem a sua taça desenhada (`src/tacas.js`), inspirada na de verdade: Champions, Libertadores, Europa League, Conference, Sul-Americana, mundiais, as grandes ligas, as principais copas nacionais e as supercopas. Os outros países usam modelos com a cor de cada um. Quando uma final ao vivo acaba, a taça sobe na tela na hora. São desenhos próprios, sem foto nem marca oficial.
+
+## Jogos grandes ao vivo ⭐
+Além dos clássicos entre presidentes, vão ao vivo: a final da Champions, da Libertadores, da Intercontinental e do Super Mundial (sempre); e, quando um presidente de verdade joga, supercopa, semifinal e final das copas, quartas em diante nas continentais e o mata-mata do Super Mundial. Quem não quiser desliga nas regras da sala. No ritmo rápido só há clássicos.
+
+## Super Mundial 🌍
+De 4 em 4 anos, como na vida real (2029, 2033, 2037...), depois das finais de maio. A sala também pode escolher "Todo ano" ou "Não".
+- 32 clubes em 8 grupos, passam 2 de cada, e mata-mata de jogo único em campo neutro.
+- Campeão continental das últimas 4 temporadas tem vaga garantida. O resto vai para o ranking (força e campanha nas continentais), no máximo 2 por país.
+- O jogo não tem clubes da África e da Oceania: as vagas deles foram divididas. Ficam 14 da Europa, 8 da América do Sul, 5 da Concacaf e 5 da Ásia.
+- Vale 30 pontos, conta como título do jogador e para a carta "Dono do mundo". A Intercontinental continua todo ano.
+
+Teste: `node tests/test_mundial.js`.
+
 ## Cartas
 
 114 presidenciais, 27 universais, 18 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
