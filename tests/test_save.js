@@ -7,7 +7,7 @@ global.WebSocketPair = class { constructor() { const mk = () => { const L = {}; 
 const disco = new Map(), storage = { async get(k) { return Array.isArray(k) ? new Map(k.filter(x => disco.has(x)).map(x => [x, disco.get(x)])) : disco.get(k); }, async put(k, v) { if (typeof k === 'object') Object.entries(k).forEach(([a, b]) => disco.set(a, b)); else disco.set(k, v); }, async setAlarm() { } };
 const espera = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const f = path.join(os.tmpdir(), 'prancheta_save_' + process.pid + '.mjs'); fs.copyFileSync(path.join(__dirname, '../server/worker.js'), f);
+  const f = path.join(os.tmpdir(), 'prancheta_save_' + process.pid + '.mjs'); fs.writeFileSync(f, fs.readFileSync(path.join(__dirname, '../server/worker.js'), 'utf8').replace(/^import .*cloudflare:workers.*$/m, 'class WorkerEntrypoint { constructor(c, e) { this.ctx = c; this.env = e; } }'));
   const { Room } = await import(pathToFileURL(f)); fs.unlinkSync(f);
   const abre = async () => { const r = new Room({ storage, blockConcurrencyWhile: fn => fn() }, {}); await espera(20); return r; };
   const entra = async (room, pid, create) => { const res = await room.fetch({ url: 'https://x/room/ABCD', headers: new Map([['Upgrade', 'websocket']]) }), ws = res.webSocket; ws.seq = Date.now(); ws.act = a => ws.send(JSON.stringify({ t: 'in', q: [{ s: ++ws.seq, a }] })); ws.send(JSON.stringify({ t: 'hello', pid, code: 'ABCD', create: create ? { name: pid } : undefined })); return ws; };

@@ -47,23 +47,27 @@ async function authRoute(req, env, u) {
   const m = u.pathname.match(/^\/auth\/(discord|google)(\/cb)?$/);
   if (u.pathname === "/auth/config") return new Response(JSON.stringify({ discord: !!(env.DISCORD_ID && env.DISCORD_SECRET && akey(env)), google: !!(env.GOOGLE_ID && env.GOOGLE_SECRET && akey(env)) }), { headers: Object.assign({ "content-type": "application/json" }, CORS) });
   if (!m) return null;
+  let volta = SITE; // site de onde a pessoa veio: o próprio jogo ou a Central
   const P = PROV[m[1]], redirect = (m[1] === "google" ? SITE.replace(/\/$/, "") : u.origin) + "/auth/" + m[1] + "/cb"; // Google passa pelo endereço do site (o Vercel repassa /auth/ para cá)
   if (!env[P.id] || !env[P.sec] || !akey(env)) return Response.redirect(SITE + "#loginerro=config", 302);
   if (!m[2]) { // começa o login
-    const st = Date.now() + "." + await hmac(akey(env), "st" + Math.floor(Date.now() / 6e5));
+    const st = await mkEstado(env, u.searchParams.get("to"), u.searchParams.get("v"));
     const q = new URLSearchParams({ client_id: env[P.id], redirect_uri: redirect, response_type: "code", scope: P.scope, state: st, prompt: m[1] === "google" ? "select_account" : "none" });
     return Response.redirect(P.auth + "?" + q, 302);
   }
   try {
-    const code = u.searchParams.get("code"); if (!code) return Response.redirect(SITE + "#loginerro=cancelado", 302);
+    const est = await leEstado(env, u.searchParams.get("state")); if (est && est.to === "central") volta = CENTRAL; if (!est || est.velho) return Response.redirect(volta + "#loginerro=expirou", 302);
+    const code = u.searchParams.get("code"); if (!code) return Response.redirect(volta + "#loginerro=cancelado", 302);
     const tr = await fetch(P.token, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: env[P.id], client_secret: env[P.sec], grant_type: "authorization_code", code, redirect_uri: redirect }) });
-    const tj = await tr.json(); if (!tj.access_token) return Response.redirect(SITE + "#loginerro=token", 302);
+    const tj = await tr.json(); if (!tj.access_token) return Response.redirect(volta + "#loginerro=token", 302);
     const me = await (await fetch(P.me, { headers: { authorization: "Bearer " + tj.access_token } })).json();
-    const usr = P.user(me); if (!usr.id) return Response.redirect(SITE + "#loginerro=usuario", 302);
+    const usr = P.user(me); if (!usr.id) return Response.redirect(volta + "#loginerro=usuario", 302);
     const tok = await mkToken(env, P.pre + usr.id);
     try { await env.ROOMS.get(env.ROOMS.idFromName("user:" + P.pre + usr.id)).fetch(new Request("https://x/acct/who", { method: "POST", body: JSON.stringify({ name: usr.name || "", pic: usr.pic || "" }) })); } catch (e) { }
+    try { await placar(env, "eu", { uid: P.pre + usr.id, name: usr.name || "", pic: usr.pic || "" }); } catch (e) { }
+    if (volta === CENTRAL) return Response.redirect(CENTRAL + "#" + new URLSearchParams({ passe: await mkPasse(env, P.pre + usr.id), v: est.v }), 302);
     return Response.redirect(SITE + "#" + new URLSearchParams({ login: tok, via: m[1], n: usr.name || "", pic: usr.pic || "" }), 302);
-  } catch (e) { return Response.redirect(SITE + "#loginerro=falha", 302); }
+  } catch (e) { return Response.redirect(volta + "#loginerro=falha", 302); }
 }
 async function userRoute(req, env, u) {
   if (u.pathname !== "/user") return null;
@@ -87,6 +91,7 @@ export class Room {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/acct/")) return this.acct(req);
     if (url.pathname.startsWith("/rank/")) return this.rank(req, url);
+    if (url.pathname.startsWith("/placar/")) return placarRota(this.state.storage, req, url);
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Prancheta FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
     ws.accept(); ws.pid = null; this.socks.add(ws);
@@ -190,6 +195,8 @@ export class Room {
       return d ? { uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: d.pos, n: S.managers.length, pts: d.pts, tit: d.tit }
         : { uid: this.uids[m.pid], name: m.name, ph: m.ph || "", av: m.av || "", pos: rk.indexOf(m) + 1, n: S.managers.length, pts: m.pts || 0, tit: (m.titles || []).length }; });
     if (!pl.length) return;
+    if (!S.dms || DF) { const pos = m => { const mi = S.managers.indexOf(m), d = DF && DF.find(x => x.mi === mi); return d ? d.pos : 1 + S.managers.filter(x => !x.cpu && (x.pts || 0) > (m.pts || 0)).length; }; // só entre pessoas: bot não conta no ranking da resenha
+      try { await placar(this.env, "soma", { id: S.uid || S.code + ":" + Date.now(), jogo: "prancheta", pl: S.managers.filter(m => !m.cpu).map(m => ({ pid: m.pid, uid: this.uids[m.pid], nome: m.name, pos: pos(m) })) }); } catch (e) { } }
     await this.env.ROOMS.get(this.env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/add", { method: "POST", body: JSON.stringify({ g: S.uid || S.code + ":" + Date.now(), pl }) }));
   }
   async meet(us) { await this.env.ROOMS.get(this.env.ROOMS.idFromName("rank")).fetch(new Request("https://x/rank/meet", { method: "POST", body: JSON.stringify({ us }) })); }
@@ -259,6 +266,7 @@ export default {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (u.pathname.startsWith("/auth/")) { const r = await authRoute(req, env, u); if (r) return r; }
+    if (u.pathname.startsWith("/conta/")) return contaRoute(req, env, u);
     if (u.pathname === "/user") return userRoute(req, env, u);
     if (u.pathname === "/rank") { // POST text/plain {t, op, name, ph, av, code, id}
       const H = Object.assign({ "content-type": "application/json" }, CORS); if (req.method === "OPTIONS") return new Response(null, { headers: CORS });

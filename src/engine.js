@@ -196,11 +196,12 @@ function trainOf(S, cid) { const m = (S.managers || []).find(x => x.club === cid
 function matchLam(S, h, a, o) {
   o = o || {}; const sh = o.sh != null ? o.sh : SEASON_STR(S, h), sa = o.sa != null ? o.sa : SEASON_STR(S, a);
   const ph = o.noSus ? 0 : susPen(S, h), pa = o.noSus ? 0 : susPen(S, a);
-  const d = sh - ph - (sa - pa), home = o.neutral ? 0 : 0.13;
+  const d = sh - ph - (sa - pa), home = o.neutral ? 0 : 0.13 + 0.012 * ncNv(S, h, "est");
   const th = tacOf(S, h), ta = tacOf(S, a), sth = o.sth || (th && th.st) || "eq", sta = o.sta || (ta && ta.st) || "eq";
   const Sh = STY[sth] || STY.eq, Sa = STY[sta] || STY.eq, Th = trainOf(S, h), Ta = trainOf(S, a);
   const bh = STY_BEATS[sth] === sta ? 0.07 : 0, ba = STY_BEATS[sta] === sth ? 0.07 : 0;
-  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2]), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2]), 0.15, 5.5);
+  const [xh, yh] = ncSetor(S, h), [xa, ya] = ncSetor(S, a); // estruturas do clube novo: gols a mais e gols sofridos a menos
+  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2] + xh - ya), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2] + xa - yh), 0.15, 5.5);
   return [lh, la];
 }
 // jogo decisivo empatado: prorrogação e, se continuar igual, pênaltis. agg = gols do jogo de ida [mandante, visitante]
@@ -225,7 +226,7 @@ function scorers(S, cid, n, r, key) {
   const { xi } = bestXI(S, cid); const ps = xi.filter(Boolean).map(id => pl(S, id));
   const list = [];
   for (let i = 0; i < n; i++) { const p = wpick(S, ps, x => GW[x.pos] * Math.pow(Math.max(40, x.o) / 70, 4)); ST[p.id] = (ST[p.id] || 0) + 1; list.push(p.id); }
-  if (S.managers && S.managers.some(m => m.club === cid)) r[key] = list;
+  if (key === "x" || (S.managers && S.managers.some(m => m.club === cid))) r[key] = list; // "x" = jogo ao vivo: mostra o autor mesmo de clube sem presidente
 }
 // expulso no jogo anterior: desfalca só o próximo jogo
 function susPen(S, cid) {
@@ -425,7 +426,7 @@ function monthEvents(S, s) {
   (S.managers || []).forEach((m, mi) => {
     const { xi } = teamXI(S, m.club), xs = new Set(xi);
     xi.forEach(id => { // lesão é rara: um ou outro caso por temporada
-      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007) * injOf(S, m)) return; const n = rng(S) < 0.7 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
+      if (!id || rng(S) >= (m.train === "fis" ? 0.0035 : 0.007) * injOf(S, m) * (1 - 0.15 * ncNv(S, m.club, "med"))) return; const n = rng(S) < 0.7 || ncNv(S, m.club, "med") >= 3 ? 1 : 2; se.inj[id] = [s + 1 + n, "inj", pick(S, INJ)];
       se.news.push({ m: s, mi, pid: id, k: "inj", t: `${pl(S, id).n} se machucou (${se.inj[id][2]}) e fica fora ${n} ${n === 1 ? "mês" : "meses"}.` });
     });
     // potencial: minutos em campo e gols. O sorteio geral do mundo (worldPot) é descontado, porque aqui vale o que o presidente fez
@@ -434,7 +435,7 @@ function monthEvents(S, s) {
       if (!b || p0.age > 25) return;
       const g = (se.goals[id] || 0) - ((se.gm && se.gm[id]) || 0); let dp = 0;
       const jv = m.train === "jov" ? 2 : 1;
-      if (xs.has(id) && rng(S) < 0.14 * jv) dp++; if (g >= 3) dp++; if (!xs.has(id) && rng(S) < 0.07 / jv) dp--;
+      if (xs.has(id) && rng(S) < (0.14 + 0.02 * ncNv(S, m.club, "ct")) * jv) dp++; if (g >= 3) dp++; if (!xs.has(id) && rng(S) < 0.07 / jv) dp--;
       dps.push([id, b, dp, worldPot(S, b)]);
     });
   });
@@ -459,7 +460,7 @@ function makeOffers(S, s) {
     const p = wpick(S, cand, x => x.v * (x.age <= 23 ? 1.6 : 1)), from = pick(S, rich), amt = r05(p.v * (1.15 + rng(S) * 0.55));
     const o = { id: se.offers.length + 1, mi, pid: p.id, from, amt, st: null, m: s };
     se.offers.push(o);
-    addLog(S, `Proposta! ${W.C[from].name} oferece ${fmtM(amt)} por ${p.n}, do ${m.team}.`, "big");
+    addLog(S, `Proposta! ${cn(S, from)} oferece ${fmtM(amt)} por ${p.n}, do ${m.team}.`, "big");
     if (isBot(S, mi)) answerOffer(S, mi, o.id, amt >= p.v * 1.4 || (p.age >= 30 && rng(S) < 0.5));
   });
 }
@@ -468,8 +469,8 @@ function answerOffer(S, mi, id, yes) {
   const m = S.managers[mi], p = pl(S, o.pid);
   if (!p || p.c !== m.club) { o.st = "no"; return true; }
   o.st = yes ? "yes" : "no";
-  if (yes) { m.money = r05(m.money + o.amt); moveTo(S, o.pid, o.from); addLog(S, `${m.team} vendeu ${p.n} para o ${W.C[o.from].name} por ${fmtM(o.amt)}.`, "sell"); se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }
-  else addLog(S, `${m.team} recusou a proposta do ${W.C[o.from].name} por ${p.n}.`);
+  if (yes) { m.money = r05(m.money + o.amt); moveTo(S, o.pid, o.from); addLog(S, `${m.team} vendeu ${p.n} para o ${cn(S, o.from)} por ${fmtM(o.amt)}.`, "sell"); se.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10; }
+  else addLog(S, `${m.team} recusou a proposta do ${cn(S, o.from)} por ${p.n}.`);
   return true;
 }
 /* ---------- decisões do mês: um dilema por técnico + prioridade entre liga e copas ----------
@@ -479,6 +480,7 @@ function mgrClub(S, cid) { return (S.managers || []).find(m => m.club === cid); 
 function modOf(S, cid) {
   const se = S.season, m = mgrClub(S, cid); if (!se || !m || se.cm == null) return 0;
   let v = 0; (m.mods || []).forEach(x => { if (x.n === se.n && se.cm >= x.a && se.cm < x.b) v += x.v; });
+  if (S.nc) v += 0.15 * ncNv(S, cid, "ct");
   const k = se.ck === "league" ? "liga" : se.ck === "cup" || se.ck === "cont" ? "copa" : "";
   if (k && m.prio && m.prio !== "eq") v += m.prio === k ? 1.2 : -1.2;
   return v;
@@ -525,12 +527,143 @@ const DIL = {
     ["Usar a lama a favor", "+1 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1, 0, 1); addInj(S, m, 2, 1); return "Jogo feio, mas é o seu jogo: +1 neste mês."; }],
     ["Jogar assim mesmo", "Nada muda", () => "Vai na raça."]] }
 };
+/* situações novas (30/12/2026). Mesmo tamanho de efeito das antigas: até 2 pontos de força, por 1 a 4 meses */
+const dMais = (v, n, de) => (S, m) => addMod(S, m, v, de || 0, n), dGanha = (S, m, f) => { const v = dilCost(m, f); m.money = r05(m.money + v); return fmtM(v); };
+const dSorte = (p, a, ta, b, tb) => (S, m, x) => rng(S) < p ? (a && a(S, m, x), ta) : (b && b(S, m, x), tb);
+const dPot = (S, id, n) => { S.w.potb = S.w.potb || {}; S.w.potb[id] = clamp((S.w.potb[id] || 0) + n, -6, 9); S.w.rev++; };
+const dFama = (S, m, d) => { const c = ncDe(S, m); if (c) c.fama = clamp(c.fama + d, 5, 100); };
+const dJoia = (S, m) => roster(S, m.club).filter(id => { const p = pl(S, id); return p && !p.ret && p.age <= 22 && p.pot > p.o + 1; }).sort((a, b) => pl(S, b).pot - pl(S, a).pot)[0];
+const dVelho = (S, m) => teamXI(S, m.club).xi.filter(id => id && pl(S, id).age >= 30).sort((a, b) => pl(S, b).o - pl(S, a).o)[0];
+Object.assign(DIL, {
+  viagem: { ic: "🗺️", n: "Viagem de 2 mil quilômetros", d: () => "O próximo jogo é do outro lado do país e o voo de carreira faz duas escalas.", ops: [
+    ["Fretar um avião", "+1,5 de força neste mês", (S, m) => { addMod(S, m, 1.5, 0, 1); return "Chegaram descansados: +1,5 neste mês."; }, 0.04],
+    ["Ir de ônibus com pagode", "50%: +1 neste mês. 50%: −1 neste mês", dSorte(.5, dMais(1, 1), "O grupo desceu cantando: +1 neste mês.", dMais(-1, 1), "Ninguém dormiu: −1 neste mês.")],
+    ["Voo de carreira mesmo", "Nada muda", () => "Duas escalas e um pão de queijo."]] },
+  festa: { ic: "🎉", n: "Festa na véspera do jogo", d: () => "Quatro jogadores foram filmados numa festa às 4 da manhã.", ops: [
+    ["Afastar os quatro", "−1 de força neste mês, depois +0,8 por 3 meses", (S, m) => { addMod(S, m, -1, 0, 1); addMod(S, m, 0.8, 1, 3); return "Recado dado: −1 agora, +0,8 nos 3 meses seguintes."; }],
+    ["Multar e escalar", "Recebe 1,5% do orçamento; −0,5 de força neste mês", (S, m) => { const v = dGanha(S, m, 0.015); addMod(S, m, -0.5, 0, 1); return `A caixinha engordou ${v}. Eles jogaram de cara fechada: −0,5.`; }],
+    ["Conversar em particular", "Nada muda", () => "Pediram desculpa e vida que segue."]] },
+  var: { ic: "📺", n: "Gol anulado no detalhe", d: () => "A linha do impedimento pegou a chuteira do seu atacante. A torcida quer guerra.", ops: [
+    ["Ir para cima da arbitragem", "50%: +1,2 neste mês. 50%: −1,2 neste mês", dSorte(.5, dMais(1.2, 1), "O elenco comprou a briga: +1,2 neste mês.", dMais(-1.2, 1), "Só gerou suspensão e nervosismo: −1,2 neste mês.")],
+    ["Usar como combustível", "+0,6 de força por 2 meses; lesões um pouco mais comuns", (S, m) => { addMod(S, m, 0.6, 0, 2); addInj(S, m, 1.4, 2); return "Todo mundo jogando com raiva: +0,6 por 2 meses."; }],
+    ["Virar a página", "Nada muda", () => "O próximo jogo é o que importa."]] },
+  idolo: { ic: "⭐", n: "O ídolo quer voltar", d: () => "O maior ídolo da história do clube ligou. Ele quer ajudar de algum jeito.", ops: [
+    ["Contratar para a comissão", "+0,7 de força por 4 meses", (S, m) => { addMod(S, m, 0.7, 0, 4); return "Quando ele fala, o vestiário escuta: +0,7 por 4 meses."; }, 0.045],
+    ["Fazer um jogo de despedida", "Recebe 3% do orçamento; −0,6 de força neste mês", (S, m) => { const v = dGanha(S, m, 0.03); addMod(S, m, -0.6, 0, 1); return `Casa cheia: ${v} na conta e pernas pesadas (−0,6).`; }],
+    ["Agradecer e deixar para depois", "Nada muda", () => "Ele entendeu e mandou um abraço."]] },
+  mente: { ic: "🧠", n: "Cabeça quente", d: () => "O time sente a pressão e erra passe fácil. Alguém sugeriu trazer uma psicóloga.", ops: [
+    ["Contratar a psicóloga", "+0,8 de força por 3 meses", (S, m) => { addMod(S, m, 0.8, 0, 3); return "Mais calma na hora de decidir: +0,8 por 3 meses."; }, 0.04],
+    ["Deixar o capitão falar", "60%: +1 neste mês. 40%: −0,5 neste mês", dSorte(.6, dMais(1, 1), "Discurso de arrepiar: +1 neste mês.", dMais(-0.5, 1), "Falou demais e cutucou meio time: −0,5 neste mês.")],
+    ["Cada um cuida de si", "Nada muda", () => "A fase passa."]] },
+  comida: { ic: "🥤", n: "Cardápio do CT", d: () => "O cozinheiro quer trocar o arroz com feijão por um plano de nutrição.", ops: [
+    ["Aprovar o plano", "Metade das lesões por 2 meses e +0,3 de força", (S, m) => { addInj(S, m, 0.5, 2); addMod(S, m, 0.3, 0, 2); return "Mais leves e mais inteiros por 2 meses."; }, 0.03],
+    ["Churrasco toda sexta", "+1 de força neste mês; lesões mais comuns por 2 meses", (S, m) => { addMod(S, m, 1, 0, 1); addInj(S, m, 1.5, 2); return "O elenco nunca esteve tão unido, nem tão pesado: +1 neste mês."; }],
+    ["Deixar como está", "Nada muda", () => "Arroz, feijão e ovo."]] },
+  chuteira: { ic: "👟", n: "Chuteira de teste", d: () => "Uma marca paga para o time inteiro usar um modelo que ainda não foi lançado.", ops: [
+    ["Todo mundo usa", "Recebe 4% do orçamento; −1 de força neste mês", (S, m) => { const v = dGanha(S, m, 0.04); addMod(S, m, -1, 0, 1); return `${v} na conta e muita bolha no pé: −1 neste mês.`; }],
+    ["Só no treino", "Recebe 1% do orçamento", (S, m) => `Foto postada, ${dGanha(S, m, 0.01)} na conta.`],
+    ["Recusar", "Nada muda", () => "Em chuteira que ganha não se mexe."]] },
+  espiao: { ic: "🕵️", n: "Drone em cima do treino", d: () => "Tem um drone filmando a sua jogada ensaiada. Ninguém sabe de quem é.", ops: [
+    ["Ensaiar tudo errado", "60%: +1,2 neste mês. 40%: −0,8 neste mês", dSorte(.6, dMais(1.2, 1), "O rival estudou a jogada falsa: +1,2 neste mês.", dMais(-0.8, 1), "Quem se confundiu foi o seu time: −0,8 neste mês.")],
+    ["Alugar um campo fechado", "+0,8 de força por 2 meses", (S, m) => { addMod(S, m, 0.8, 0, 2); return "Segredo guardado: +0,8 por 2 meses."; }, 0.025],
+    ["Dar tchau para a câmera", "Nada muda", () => "O vídeo teve 40 visualizações."]] },
+  parada: { ic: "🎯", n: "Só dá bola parada", d: () => "Um auxiliar mostrou que o time não faz gol de escanteio há dois meses.", ops: [
+    ["Trazer um especialista", "+0,9 de força por 2 meses", (S, m) => { addMod(S, m, 0.9, 0, 2); return "Bola na área virou perigo: +0,9 por 2 meses."; }, 0.03],
+    ["Treinar só isso", "+1,3 neste mês, depois −0,5 no mês seguinte", (S, m) => { addMod(S, m, 1.3, 0, 1); addMod(S, m, -0.5, 1, 1); return "Escanteio afiado, resto enferrujado: +1,3 agora, −0,5 depois."; }],
+    ["Seguir o plano", "Nada muda", () => "Uma hora a bola entra."]] },
+  calor: { ic: "🔥", n: "Onda de calor", d: () => "Quarenta graus na sombra e o jogo é às 16h.", ops: [
+    ["Pressionar desde o início", "+1,3 de força neste mês; dobro de lesões", (S, m) => { addMod(S, m, 1.3, 0, 1); addInj(S, m, 2, 1); return "O rival derreteu primeiro: +1,3 neste mês."; }],
+    ["Rodar o elenco", "−0,7 de força neste mês; metade das lesões por 2 meses", (S, m) => { addMod(S, m, -0.7, 0, 1); addInj(S, m, 0.5, 2); return "Todo mundo inteiro: menos lesões por 2 meses."; }],
+    ["Caprichar na água", "Nada muda", () => "Parada para hidratação aprovada."]] },
+  contrato: { ic: "💎", n: "Assédio em cima da joia", pid: dJoia, d: (S, x) => { const p = pl(S, x.pid); return `Empresários não saem de perto de ${p.n} (${p.age} anos). Ele pede um plano de carreira.`; }, ops: [
+    ["Bancar treinador particular", "O garoto ganha +2 de potencial", (S, m, x) => { dPot(S, x.pid, 2); return "Ele vai longe: +2 de potencial."; }, 0.03],
+    ["Prometer a camisa 10", "+1 de potencial; −0,5 de força neste mês", (S, m, x) => { dPot(S, x.pid, 1); addMod(S, m, -0.5, 0, 1); return "O garoto voou, o dono da 10 emburrou: +1 de potencial, −0,5 neste mês."; }],
+    ["Pedir paciência", "Nada muda", () => "Ele topou esperar."]] },
+  boato: { ic: "📢", n: "Crise de manchete", d: () => "Um site jurou que o elenco quer a sua saída. É mentira, mas viralizou.", ops: [
+    ["Coletiva com o elenco inteiro", "65%: +1 por 2 meses. 35%: −1 neste mês", dSorte(.65, dMais(1, 2), "A foto de todos juntos calou o site: +1 por 2 meses.", dMais(-1, 1), "Alguém riu na hora errada: −1 neste mês.")],
+    ["Processar o site", "+0,6 de força por 2 meses", (S, m) => { addMod(S, m, 0.6, 0, 2); return "O elenco gostou da defesa: +0,6 por 2 meses."; }, 0.02],
+    ["Não alimentar", "Nada muda", () => "Amanhã a crise é de outro clube."]] },
+  capitao: { ic: "💪", n: "O veterano está no limite", pid: dVelho, d: (S, x) => `${pl(S, x.pid).n} joga há três meses com dor e não conta para ninguém.`, ops: [
+    ["Mandar descansar", "−0,8 neste mês, depois +0,8 por 3 meses", (S, m) => { addMod(S, m, -0.8, 0, 1); addMod(S, m, 0.8, 1, 3); return "Voltou novo: −0,8 agora, +0,8 nos 3 meses seguintes."; }],
+    ["Jogar no sacrifício", "+1 de força neste mês; dobro de lesões por 2 meses", (S, m) => { addMod(S, m, 1, 0, 1); addInj(S, m, 2, 2); return "Exemplo de raça: +1 neste mês, com o médico de olho."; }],
+    ["Dividir os minutos", "Nada muda", () => "Meio tempo para cada um."]] },
+  portoes: { ic: "🔒", n: "Portões fechados", d: () => "Um sinalizador rendeu punição: o próximo jogo em casa é sem torcida.", ops: [
+    ["Recorrer com bons advogados", "60%: +1,2 neste mês. 40%: nada muda", dSorte(.6, dMais(1.2, 1), "Liberou! A torcida lotou: +1,2 neste mês.", null, "O tribunal não quis saber."), 0.02],
+    ["Telão na praça", "Recebe 2% do orçamento; −0,3 de força neste mês", (S, m) => { const v = dGanha(S, m, 0.02); addMod(S, m, -0.3, 0, 1); return `A praça encheu: ${v} em ingressos e pastel.`; }],
+    ["Aceitar a punição", "Nada muda", () => "Dá para ouvir o técnico gritando da rua."]] },
+  tutor: { ic: "🤝", n: "Um conselho de quem já viu tudo", pid: dJoia, se: (S, m) => !!dVelho(S, m), d: (S, x) => `O jogador mais velho do elenco se ofereceu para treinar depois da hora com ${pl(S, x.pid).n}.`, ops: [
+    ["Topar todo dia", "O garoto ganha +2 de potencial; −0,6 de força neste mês", (S, m, x) => { dPot(S, x.pid, 2); addMod(S, m, -0.6, 0, 1); return "Aprendeu os atalhos: +2 de potencial."; }],
+    ["Uma vez por semana", "O garoto ganha +1 de potencial", (S, m, x) => { dPot(S, x.pid, 1); return "Um truque novo por semana: +1 de potencial."; }],
+    ["Preservar o veterano", "Nada muda", () => "Ele foi para o gelo."]] },
+  folga: { ic: "🏖️", n: "O elenco pede folga", d: () => "Três dias sem jogo no calendário. O grupo quer ver a família.", ops: [
+    ["Dar os três dias", "−0,6 neste mês, depois +0,9 por 2 meses", (S, m) => { addMod(S, m, -0.6, 0, 1); addMod(S, m, 0.9, 1, 2); return "Voltaram com outra cara: −0,6 agora, +0,9 depois."; }],
+    ["Levar todos para a praia", "+0,9 de força por 2 meses", (S, m) => { addMod(S, m, 0.9, 0, 2); return "Futevôlei e união: +0,9 por 2 meses."; }, 0.03],
+    ["Treinar normalmente", "Nada muda", () => "Reclamaram e treinaram."]] },
+  musica: { ic: "🎵", n: "A música da arquibancada", d: () => "A torcida fez uma música que gruda e o elenco quer entrar em campo com ela.", ops: [
+    ["Gravar um clipe", "+0,7 de força por 2 meses", (S, m) => { addMod(S, m, 0.7, 0, 2); dFama(S, m, 2); return "O país inteiro cantando: +0,7 por 2 meses."; }, 0.02],
+    ["Provocar o rival na letra", "50%: +1,5 neste mês. 50%: −1,2 neste mês", dSorte(.5, dMais(1.5, 1), "O estádio veio abaixo: +1,5 neste mês.", dMais(-1.2, 1), "O rival colou a letra no vestiário dele: −1,2 neste mês.")],
+    ["Deixar com a torcida", "Nada muda", () => "Música boa se espalha sozinha."]] },
+  dados: { ic: "📊", n: "O estagiário dos números", d: () => "Um estagiário diz que você escala errado e trouxe uma planilha para provar.", ops: [
+    ["Montar um setor de análise", "+0,6 de força por 4 meses", (S, m) => { addMod(S, m, 0.6, 0, 4); return "Os números ajudaram: +0,6 por 4 meses."; }, 0.04],
+    ["Seguir a planilha à risca", "50%: +1,5 neste mês. 50%: −1,2 neste mês", dSorte(.5, dMais(1.5, 1), "O garoto é gênio: +1,5 neste mês.", dMais(-1.2, 1), "A planilha estava com a coluna trocada: −1,2 neste mês.")],
+    ["Agradecer pelo café", "Nada muda", () => "Ele voltou para a impressora."]] },
+  onibus: { ic: "🚗", n: "Ônibus preso no trânsito", d: () => "Falta uma hora para o jogo e o ônibus não anda.", ops: [
+    ["Ir a pé com a torcida", "60%: +1,3 neste mês. 40%: −0,7 neste mês", dSorte(.6, dMais(1.3, 1), "Chegaram nos braços do povo: +1,3 neste mês.", dMais(-0.7, 1), "Perderam o aquecimento: −0,7 neste mês.")],
+    ["Pagar moto para todo mundo", "+0,8 de força neste mês", (S, m) => { addMod(S, m, 0.8, 0, 1); return "Vinte e três motos em fila: +0,8 neste mês."; }, 0.01],
+    ["Esperar", "Nada muda", () => "Chegaram em cima da hora."]] },
+  amuleto: { ic: "🍀", n: "A camisa da sorte", d: () => "O roupeiro achou a camisa do último título e jura que ela ainda dá sorte.", ops: [
+    ["Pendurar no vestiário", "55%: +0,8 por 2 meses. 45%: −0,6 neste mês", dSorte(.55, dMais(0.8, 2), "Superstição ou não: +0,8 por 2 meses.", dMais(-0.6, 1), "Caiu na cabeça do goleiro: −0,6 neste mês.")],
+    ["Leiloar", "Recebe 2% do orçamento", (S, m) => `Um colecionador pagou ${dGanha(S, m, 0.02)}.`],
+    ["Guardar de novo", "Nada muda", () => "De volta para o armário."]] },
+  serie: { ic: "🎬", n: "Câmeras no vestiário", d: () => "Uma produtora quer gravar uma série com o dia a dia do clube.", ops: [
+    ["Liberar tudo", "Recebe 5% do orçamento; −0,7 de força por 2 meses", (S, m) => { const v = dGanha(S, m, 0.05); addMod(S, m, -0.7, 0, 2); dFama(S, m, 2); return `Contrato de ${v} e gente atuando até no treino: −0,7 por 2 meses.`; }],
+    ["Só entrevistas", "Recebe 2% do orçamento; −0,3 de força neste mês", (S, m) => { const v = dGanha(S, m, 0.02); addMod(S, m, -0.3, 0, 1); return `Cachê de ${v}.`; }],
+    ["Vestiário é sagrado", "Nada muda", () => "Eles foram filmar o rival."]] },
+  gripe: { ic: "🩺", n: "Gripe no elenco", d: () => "Metade do time acordou com febre na semana do jogo.", ops: [
+    ["Isolar os doentes", "−1 de força neste mês; metade das lesões por 3 meses", (S, m) => { addMod(S, m, -1, 0, 1); addInj(S, m, 0.5, 3); return "Parou por aí: menos lesões por 3 meses."; }],
+    ["Montar uma enfermaria", "+0,3 de força por 2 meses", (S, m) => { addMod(S, m, 0.3, 0, 2); return "Todo mundo de pé em dois dias: +0,3 por 2 meses."; }, 0.02],
+    ["Chá e escalação normal", "50%: nada muda. 50%: −0,8 neste mês", dSorte(.5, null, "O chá funcionou.", dMais(-0.8, 1), "Todo mundo espirrando em campo: −0,8 neste mês.")]] },
+  juiz: { ic: "🟨", n: "Árbitro linha-dura", d: () => "O árbitro escalado já deu 14 cartões num jogo só.", ops: [
+    ["Jogar com o regulamento", "50%: +1,2 neste mês. 50%: −0,9 neste mês", dSorte(.5, dMais(1.2, 1), "O rival perdeu a cabeça primeiro: +1,2 neste mês.", dMais(-0.9, 1), "Sobrou cartão para o seu lado: −0,9 neste mês.")],
+    ["Treinar desarme limpo", "+0,5 de força por 2 meses; −0,3 no terceiro", (S, m) => { addMod(S, m, 0.5, 0, 2); addMod(S, m, -0.3, 2, 1); return "Marcação sem falta: +0,5 por 2 meses."; }],
+    ["Não mudar nada", "Nada muda", () => "Cada um com o seu cartão."]] },
+  desafio: { ic: "⚔️", n: "Desafio entre presidentes", d: () => "Outro presidente quer apostar a renda de um jogo: quem vencer leva tudo.", ops: [
+    ["Topar", "50%: recebe 6% do orçamento. 50%: perde a parte que entrou", dSorte(.5, (S, m) => dGanha(S, m, 0.06), "Venceu o desafio e levou a renda.", null, "Perdeu o desafio e a renda."), 0.03],
+    ["Apostar só o churrasco", "+0,4 de força neste mês", (S, m) => { addMod(S, m, 0.4, 0, 1); return "Picanha na conta do outro: +0,4 neste mês."; }],
+    ["Recusar", "Nada muda", () => "Negócio é negócio."]] },
+  roupeiro: { ic: "👔", n: "Quem cuida da casa", d: () => "Cozinha, limpeza e rouparia pedem um aumento que não vem há três anos.", ops: [
+    ["Dar o aumento", "+0,6 de força por 3 meses", (S, m) => { addMod(S, m, 0.6, 0, 3); return "O CT inteiro sorrindo: +0,6 por 3 meses."; }, 0.03],
+    ["Jogadores fazem uma vaquinha", "60%: +0,8 neste mês. 40%: −0,4 neste mês", dSorte(.6, dMais(0.8, 1), "Gesto bonito que uniu o grupo: +0,8 neste mês.", dMais(-0.4, 1), "Teve quem não pagou, e todo mundo ficou sabendo: −0,4.")],
+    ["Prometer para o ano que vem", "Nada muda", () => "Anotado. De novo."]] },
+  // só para quem criou o clube
+  socios: { ic: "🎟️", n: "Programa de sócios", se: S => !!S.nc, d: () => "O clube novo vai abrir o programa de sócios. Falta decidir o preço.", ops: [
+    ["Preço popular", "+4 de fama; −0,2 de força neste mês", (S, m) => { dFama(S, m, 4); addMod(S, m, -0.2, 0, 1); return "Fila na secretaria: +4 de fama."; }],
+    ["Plano de luxo", "Recebe 3% do orçamento; −2 de fama", (S, m) => { const v = dGanha(S, m, 0.03); dFama(S, m, -2); return `${v} em mensalidades, e a geral reclamou.`; }],
+    ["Deixar para depois", "Nada muda", () => "O site ainda está em construção."]] },
+  escolinha: { ic: "🎓", n: "Escolinha no bairro", se: S => !!S.nc, d: () => "A prefeitura ofereceu um terreno para uma escolinha com o nome do clube.", ops: [
+    ["Bancar a escolinha", "+3 de fama; até 3 garotos do elenco ganham +1 de potencial", (S, m) => { dFama(S, m, 3); const L = roster(S, m.club).filter(id => { const p = pl(S, id); return p && !p.ret && p.age <= 20; }).slice(0, 3); L.forEach(id => dPot(S, id, 1)); return `O bairro abraçou o clube: +3 de fama${L.length ? ` e ${L.length} ${L.length === 1 ? "garoto" : "garotos"} com +1 de potencial` : ""}.`; }, 0.03],
+    ["Emprestar as bolas velhas", "+1 de fama", (S, m) => { dFama(S, m, 1); return "Ninguém reclamou das bolas carecas: +1 de fama."; }],
+    ["Agradecer e recusar", "Nada muda", () => "Virou estacionamento."]] },
+  bairro: { ic: "🏠", n: "Amistoso contra o time do bairro", se: S => !!S.nc, d: () => "O time de várzea que deu origem ao clube pede um jogo no campo de terra.", ops: [
+    ["Ir com os titulares", "+4 de fama; −0,8 de força neste mês", (S, m) => { dFama(S, m, 4); addMod(S, m, -0.8, 0, 1); return "Deu gente até em cima do muro: +4 de fama, −0,8 neste mês."; }],
+    ["Mandar a base", "+1 de fama", (S, m) => { dFama(S, m, 1); return "Os garotos perderam de 3 a 2: +1 de fama."; }],
+    ["Não dá na agenda", "Nada muda", () => "Eles entenderam. Mais ou menos."]] },
+  mascote: { ic: "🎭", n: "O mascote viralizou", se: S => !!S.nc, d: () => "A pessoa dentro da fantasia dançou no intervalo e o vídeo passou de 10 milhões.", ops: [
+    ["Vender pelúcia", "Recebe 2,5% do orçamento", (S, m) => `Esgotou em dois dias: ${dGanha(S, m, 0.025)}.`],
+    ["Fazer turnê com o mascote", "+4 de fama; −0,3 de força neste mês", (S, m) => { dFama(S, m, 4); addMod(S, m, -0.3, 0, 1); return "Mais pedido que o camisa 9: +4 de fama."; }],
+    ["Dar uma folga para ele", "Nada muda", () => "Faz calor dentro da fantasia."]] },
+  obra: { ic: "🏗️", n: "Barulho de obra", se: (S, m) => { const c = ncDe(S, m); return !!c && Object.values(c.up).some(v => v > 0); }, d: () => "A obra do clube atrasou e o bate-estaca não deixa ninguém treinar.", ops: [
+    ["Pagar hora extra", "+0,8 de força por 2 meses e +1 de fama", (S, m) => { addMod(S, m, 0.8, 0, 2); dFama(S, m, 1); return "Entregue antes do prazo: +0,8 por 2 meses."; }, 0.025],
+    ["Treinar em outro lugar", "50%: +0,6 neste mês. 50%: −0,6 neste mês", dSorte(.5, dMais(0.6, 1), "Ares novos fizeram bem: +0,6 neste mês.", dMais(-0.6, 1), "O campo emprestado era um pasto: −0,6 neste mês.")],
+    ["Protetor de ouvido", "Nada muda", () => "Hã?"]] }
+});
 function makeDils(S) {
   const se = S.season; if (!se || (se.step || 0) >= CAL.length) return; const st = se.step || 0;
   if ((se.dil || []).some(x => x.m === st)) return;
-  se.dilU = se.dilU || {}; se.dil = S.managers.map((m, mi) => {
-    const U = se.dilU[mi] = se.dilU[mi] || []; let L = shuffle(S, Object.keys(DIL).filter(k => !U.includes(k))); if (!L.length) { se.dilU[mi] = []; L = shuffle(S, Object.keys(DIL)); }
-    for (const k of L) { const pid = DIL[k].pid ? DIL[k].pid(S, m) : null; if (DIL[k].pid && !pid) continue; se.dilU[mi].push(k); return { mi, k, m: st, pid, st: null, res: "" }; }
+  // cada pessoa só vê a mesma situação de novo depois de passar por todas, mesmo de uma temporada para outra
+  S.dilV = S.dilV || {}; se.dil = S.managers.map((m, mi) => {
+    const serve = k => { const D = DIL[k]; if (D.se && !D.se(S, m)) return null; const pid = D.pid ? D.pid(S, m) : null; return D.pid && !pid ? null : { mi, k, m: st, pid, st: null, res: "" }; };
+    for (let vez = 0; vez < 2; vez++) { const V = S.dilV[mi] = S.dilV[mi] || []; for (const k of shuffle(S, Object.keys(DIL).filter(q => !V.includes(q)))) { const x = serve(k); if (x) { V.push(k); return x; } } S.dilV[mi] = V.slice(-6); }
     return null;
   }).filter(Boolean);
   S.managers.forEach((m, mi) => { if (isBot(S, mi)) { const x = se.dil.find(d => d.mi === mi); if (x) answerDil(S, mi, Math.floor(rng(S) * DIL[x.k].ops.length)) || answerDil(S, mi, DIL[x.k].ops.length - 1); } });
@@ -585,7 +718,7 @@ function liveSecond(S, p, now) {
   logFx(S, p.c, p.lb || p.r, res); const f = (S.season.fx[p.h] || []).slice(-1)[0]; if (f) f.m = p.m;
   const f2 = (S.season.fx[p.a] || []).slice(-1)[0]; if (f2) f2.m = p.m;
   p.res = res; p.st = "h2"; p.t2 = now; p.endAt = now + (et ? 75 : 45) * LIVE_MS + 800;
-  addLog(S, `${p.big ? "Jogo grande" : "Clássico"}${c && c.kind !== "league" ? ` (${c.name})` : ""}: ${W.C[p.h].short} ${res.gh} x ${res.ga} ${W.C[p.a].short}${pens ? ` (${pens[0]} x ${pens[1]} nos pênaltis)` : ""}.`, "big");
+  addLog(S, `${p.big ? "Jogo grande" : "Clássico"}${c && c.kind !== "league" ? ` (${c.name})` : ""}: ${cs(S, p.h)} ${res.gh} x ${res.ga} ${cs(S, p.a)}${pens ? ` (${pens[0]} x ${pens[1]} nos pênaltis)` : ""}.`, "big");
 }
 /* ---------- clássico de copa ao vivo ----------
    A fase fica aberta (c.open) até o último clássico dela acabar; os outros resultados, o sorteio seguinte e a próxima fase saem depois. */
@@ -847,7 +980,7 @@ function worldRound(S, c, n, ties) {
   c.ko.push({ n, ties, m: 8 }); const al = ties.map(t => t.w); c.next = null;
   if (n === "Copa Desafio") c.next = { n: "Derby das Américas", pairs: [[al[0], c.l]] };
   else if (n === "Derby das Américas") c.next = { n: "Final", pairs: [[al[0], c.u]] };
-  else if (al.length === 1) { c.champ = al[0]; reach(S, c.champ, c.id, "Campeão", 8); addLog(S, `${W.C[c.champ].name} é campeão: ${c.name}!`, "big"); }
+  else if (al.length === 1) { c.champ = al[0]; reach(S, c.champ, c.id, "Campeão", 8); addLog(S, `${cn(S, c.champ)} é campeão: ${c.name}!`, "big"); }
   else c.next = { n: KO_LABEL(al.length), pairs: KO_PAIRS(al) };
 }
 function worldPlay(S, c) {
@@ -1113,7 +1246,7 @@ function finScale(S) { const B = S.B0 || 300; return clamp(B / 300, 0.1, 3); }
 /* ================= ESTADO DO JOGO ================= */
 const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff", "#e056fd", "#1e6bd6", "#ff6b6b", "#00e5ff", "#c6a15b", "#7ee787", "#ff9ecb", "#8d6e63"];
 const MAX_MGR = 20;
-const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, win: 90, last: 50, lastres: 30, bench: 40, ready: 120 };
+const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, criar: 480, win: 90, last: 50, lastres: 30, bench: 40, ready: 120 };
 function newGame(code, pid, name, mode) {
   const S = {
     code, uid: code + ":" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rev: 0, rs: (Math.random() * 2 ** 31) | 0,
@@ -1137,19 +1270,46 @@ const career = S => S.settings.mode === "career";
 
 /* ---------- início: liga e clubes ---------- */
 function bigLeagues() { return Object.values(W.L).filter(L => L.tier === 1 && W.byLeague[L.id].length >= 10).map(L => L.id); }
+/* ---------- várias ligas: cada presidente na liga que quiser ----------
+   st.ligas = as ligas marcadas na sala; vazio = qualquer 1ª divisão grande. S.lg fica vazio: a liga de cada um sai do clube (leagueOf). */
+function multi(S) { return !!S.settings.multi && S.settings.mode !== "draft"; }
+function ligasMulti(S) { const L = (S.settings.ligas || []).filter(id => W.L[id]); return L.length ? L : bigLeagues(); }
+function clubesLivres(S) { return [].concat(...(multi(S) ? ligasMulti(S) : [S.lg]).map(l => W.byLeague[l])).filter(c => !clubTaken(S, c)); }
+// liga para quem não escolheu: as marcadas na sala ou as que já têm presidente, sempre a mais vazia. Assim aparecem rivais e clássicos
+function ligaVaga(S) {
+  if (!multi(S)) return S.lg; const n = {}; S.managers.forEach(m => { if (m.club) n[W.C[m.club].lg] = (n[W.C[m.club].lg] || 0) + 1; });
+  const st = S.settings.ligas || [], all = ligasMulti(S), vaga = l => W.byLeague[l].some(c => !clubTaken(S, c)); let L = (st.length ? all : Object.keys(n)).filter(vaga);
+  if (!L.length) L = all.filter(l => ["GB1", "ES1", "IT1", "L1", "FR1"].includes(l) && vaga(l)); if (!L.length) L = all.filter(vaga);
+  const mn = Math.min(...L.map(l => n[l] || 0)); return pick(S, L.filter(l => (n[l] || 0) === mn));
+}
 function startGame(S, now) {
   const st = S.settings; let lg = st.league;
   if (st.mode === "draft") return dmStart(S, now);
+  if (novo(S) && multi(S)) { S.lg = ""; if (st.fast) st.timer = 0; return ncAbre(S, now); }
+  if (multi(S)) {
+    S.lg = ""; addLog(S, `Várias ligas: ${(st.ligas || []).length ? ligasMulti(S).map(l => W.L[l].name).join(", ") : "cada presidente escolhe a sua"}.`, "big"); if (st.fast) st.timer = 0;
+    // sorteio só entre os maiores de cada liga: clube médio no Brasil briga pelo título muito mais que na Europa
+    if (st.pick === "random") { const L = shuffle(S, (st.ligas || []).length ? ligasMulti(S) : ["GB1", "ES1", "IT1", "L1", "FR1", "BRA1"]); S.managers.forEach((m, i) => { const f = l => W.byLeague[l].slice().sort((a, b) => teamStr(S, b) - teamStr(S, a)).slice(0, Math.max(4, Math.ceil(S.managers.length / L.length) + 1)).filter(c => !clubTaken(S, c)); let c = f(L[i % L.length]); if (!c.length) c = clubesLivres(S); setClub(S, i, pick(S, c)); }); toBudget(S, now); }
+    else { S.phase = "clubs"; S.deadline = now + (dl(S, "club", now) - now) * 1.5; }
+    return;
+  }
   if (!lg || !W.L[lg]) {
     const ok = bigLeagues().filter(id => W.byLeague[id].length >= S.managers.length + 2);
     lg = wpick(S, ok, id => ({ GB1: 12, ES1: 10, IT1: 10, L1: 10, FR1: 9, BRA1: 10, PO1: 5, NL1: 4, ARG1: 4, TR1: 3, SA1: 3, MLS1: 3, BE1: 2, MEX1: 2, SC1: 1 }[id] || 0.15));
   }
   S.lg = lg; addLog(S, `Liga: ${W.L[lg].name} (${W.L[lg].country}).`, "big");
   if (st.fast) st.timer = 0;
+  if (novo(S)) return ncAbre(S, now);
   if (st.pick === "random") { const clubs = shuffle(S, W.byLeague[lg]); S.managers.forEach((m, i) => setClub(S, i, clubs[i])); toBudget(S, now); }
   else { S.phase = "clubs"; S.deadline = dl(S, "club", now); }
 }
-function setClub(S, mi, cid) { const m = S.managers[mi]; m.club = cid; m.team = W.C[cid].name; }
+// clube novo: quem já deixou o clube pronto no vestiário não espera; os outros têm o tempo do estúdio
+function ncAbre(S, now) {
+  S.phase = "clubs"; S.deadline = dl(S, "criar", now); S.managers.forEach((m, i) => { m.nvOk = m.nv && !isBot(S, i) ? 1 : 0; });
+  if (ncTodos(S)) ncFecha(S, now);
+}
+const ncTodos = S => S.managers.every((m, i) => m.nvOk || isBot(S, i));
+function setClub(S, mi, cid) { const m = S.managers[mi]; m.club = cid; m.team = cn(S, cid); }
 function clubTaken(S, cid) { return S.managers.some(m => m.club === cid); }
 function budgetFor(S, cid) { const v = squadValue(S, cid); return Math.max(15, Math.round(v * (0.48 + rng(S) * 0.3) / 5) * 5); } // orçamento inicial ~45% maior que antes: dá pra montar um time melhor no primeiro mercado
 /* ---------- base: 2 garotos sobem por temporada em cada clube da sala ---------- */
@@ -1159,23 +1319,24 @@ function promoteYouth(S) {
   const POSS = ["GOL", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA", "ATA"];
   S.managers.forEach((m, mi) => {
     const L = W.L[leagueOf(S, m.club)], nat = natOf(L.country), pool = (W.byLeague[L.id] || []).flatMap(c => W.byClub[c] || []).map(id => W.P[id]).filter(p => p && p.nat === nat);
-    for (let k = 0; k < 2; k++) {
-      const id = YOUTH + (++S.w.yn), age = rint(S, 16, 18), tier = rng(S), pot = tier < 0.6 ? rint(S, 70, 78) : tier < 0.9 ? rint(S, 79, 85) : rint(S, 86, 92), o = Math.min(pot - 6, rint(S, 57, 67));
+    const nb = ncNv(S, m.club, "base"), qt = 2 + (nb >= 2) + (nb >= 4);
+    for (let k = 0; k < qt; k++) {
+      const id = YOUTH + (++S.w.yn), age = rint(S, 16, 18), tier = nb ? Math.min(0.99, rng(S) + 0.06 * nb) : rng(S), pot = tier < 0.6 ? rint(S, 70, 78) : tier < 0.9 ? rint(S, 79, 85) : rint(S, 86, 92), o = Math.min(pot - 6, rint(S, 57, 67));
       const last = pool.length ? pick(S, pool).n.split(" ").slice(-1)[0] : "Silva";
       S.w.youth[id] = { id, n: pick(S, RG_FIRST) + " " + last, c: m.club, pos: pick(S, POSS), age, nat, o, pot, v: valueFor(o, age), fc: 0, ph: 0, y0: S.w.n || 0, youth: 1 };
       S.w.mv[id] = m.club; (m.youth = m.youth || []).push(id);
     }
-    m.newYouth = m.youth.slice(-2);
+    m.newYouth = m.youth.slice(-qt);
   });
   S.w.rev++;
 }
 function toBudget(S, now) {
-  S.managers.forEach((m, i) => { if (!m.club) { const free = W.byLeague[S.lg].filter(c => !clubTaken(S, c)); setClub(S, i, pick(S, free)); } });
+  S.managers.forEach((m, i) => { if (!m.club) setClub(S, i, pick(S, W.byLeague[ligaVaga(S)].filter(c => !clubTaken(S, c)))); });
   S.managers.forEach(m => { m.money = budgetFor(S, m.club); m.budget0 = m.money; });
-  if (S.settings.budget === "equal") { const avg = Math.round(S.managers.reduce((s, m) => s + m.money, 0) / S.managers.length / 5) * 5; S.managers.forEach(m => { m.money = avg; m.budget0 = avg; }); }
+  if (S.settings.budget === "equal" || (novo(S) && !multi(S))) { const avg = Math.round(S.managers.reduce((s, m) => s + m.money, 0) / S.managers.length / 5) * 5; S.managers.forEach(m => { m.money = avg; m.budget0 = avg; }); }
   const bs = S.managers.map(m => m.money).sort((a, b) => a - b); S.B0 = bs[Math.floor(bs.length / 2)]; S.eco = Math.round(bs.reduce((a, b) => a + b, 0) / bs.length);
   newSeason(S); promoteYouth(S);
-  S.phase = "budget"; S.ready = {}; S.deadline = null;
+  S.phase = "budget"; S.ready = {}; S.deadline = null; if (S.nc) ncComeca(S);
   addLog(S, "Clubes definidos! Confira o orçamento de cada um.", "big");
 }
 
@@ -1221,7 +1382,7 @@ function buildPools(S) {
   const n = S.managers.length, mode = career(S) ? "car" : "one";
   const R = mktReach(S); { const os = R.list.map(p => p.o).sort((a, b) => b - a); S.cq = clamp(os[Math.min(os.length - 1, 14)] || 86, 76, 95); const ps = R.list.filter(p => p.age <= 23).map(p => p.pot).sort((a, b) => b - a); S.cp = clamp(ps[Math.min(ps.length - 1, 29)] || 85, 76, 97); }
   const feas = S.feas = cardFeasible(S, R);
-  const presKeys = byFresh(S, "pres", Object.keys(PRES).filter(k => feas[k] !== false && (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && !(S.settings.fast && ["meio", "ataque", "defesa2"].includes(k)) && (k !== "liberta" || W.L[W.C[S.managers[0].club].lg].conf === "CONMEBOL")));
+  const presKeys = byFresh(S, "pres", Object.keys(PRES).filter(k => feas[k] !== false && (!PRES[k].m || PRES[k].m === mode) && (career(S) || PRES[k].t === "mkt") && (k !== "rival" || n > 1) && !(S.settings.fast && ["meio", "ataque", "defesa2"].includes(k)) && (k !== "liberta" || S.managers.some(m => W.L[W.C[m.club].lg].conf === "CONMEBOL"))));
   const pres = []; const CONFL = { liga2: "semTitulo", semTitulo: "liga2", multi: "semTitulo", cofre: "gasta", gasta: "cofre", economia: "bomba", bomba: "economia", jovem: "vet2", vet2: "jovem", semLeilao: "leilao", leilao: "semLeilao" };
   for (const k of presKeys) { if (pres.length >= 2 * n) break; pres.push(k); }
   while (pres.length < 2 * n) pres.push(pick(S, presKeys));
@@ -1241,7 +1402,7 @@ function startDraft(S, stage, now) {
   if (stage === 1 && S.settings.universal) S.draft.uni = shuffle(S, byFresh(S, "uni", Object.keys(UNI).filter(k => uniServe(S, k) && (k !== "craque" || !S.feas || S.feas.craque !== false))).slice(0, 5));
   prepPick(S, now);
 }
-function uniServe(S, k) { const n = S.managers.length; if (["janela3", "prep", "insano", "cobranca"].includes(k) && !career(S)) return false; if (["semJanela", "janela3"].includes(k) && !S.settings.window) return false; if (["sorteio", "cota"].includes(k) && n < 2) return false; return true; }
+function uniServe(S, k) { if (k === "dolar" && multi(S)) return false; const n = S.managers.length; if (["janela3", "prep", "insano", "cobranca"].includes(k) && !career(S)) return false; if (["semJanela", "janela3"].includes(k) && !S.settings.window) return false; if (["sorteio", "cota"].includes(k) && n < 2) return false; return true; }
 function prepPick(S, now) {
   const d = S.draft; d.kind = d.kinds[d.k];
   if (!d.kind) { S.draft = null; return afterDraft(S, now); }
@@ -1995,6 +2156,7 @@ function endOfSeason(S, now) {
     m.sp = { p, det, pos, lg }; m.pts = (m.pts || 0) + p;
     se.titles.filter(x => x.cid === m.club).forEach(x => m.titles.push({ y: se.year, name: x.name, comp: x.comp }));
   });
+  if (S.nc) ncAvalia(S);
   addLog(S, "Fim da temporada!", "big");
 }
 const ROLETA = [
@@ -2063,8 +2225,9 @@ function offseason(S, now) {
     if (has("base")) { const { bench } = bestXI(S, m.club); const y = bench.map(id => pl(S, id)).sort((a, b) => a.age - b.age)[0]; if (y) { sendAway(S, y.id); addLog(S, `Roleta do azar: ${m.team} perdeu o garoto ${y.n}.`, "big"); } }
     m.last = { sobra: m.money, base: r05(base), prize: r05(prize), titles: r05(titles), queda: r05(queda), fine: r05(fine + torc), extra };
     m.last.renew = r05(renew);
+    const nv = ncVirada(S, m, ref); if (nv) Object.assign(m.last, nv);
     const guarda = Math.min(m.money, lim); m.last.perde = r05(m.money - guarda);
-    m.money = r05(Math.max(5, guarda + base + prize + titles - queda - fine - torc + extra - renew)); m.budget0 = m.money;
+    m.money = r05(Math.max(5, guarda + base + prize + titles - queda - fine - torc + extra - renew + (nv ? nv.est + nv.patro : 0))); m.budget0 = m.money;
     m.prevPres = m.pres.map(c => c.k); m.prevFin = m.fin.map(f => f.t); m.prevCor = m.cor.map(c => c.k);
     m.pres = []; m.fin = []; m.cor = []; m.pen = has("forca") ? 2 : 0; m.noWin = has("semjan"); m.sp = null; m.roleta = null;
   });
@@ -2075,12 +2238,200 @@ function offseason(S, now) {
   S.w.n = (S.w.n || 0) + 1; S.w.mo = 0; S.w.boost = {}; if (S.w.pv == null) S.w.pv = S.w.n; S.w.rev++;
   S.growth = Object.entries(before).map(([id, [o, mi]]) => { const p = pl(S, +id); return p && !p.ret ? [+id, o, p.o, mi] : null; }).filter(x => x && x[2] !== x[1]).sort((a, b) => Math.abs(b[2] - b[1]) - Math.abs(a[2] - a[1])).slice(0, 40);
   S.uni = null; S.mk = null; S.win = null; S.pools = null;
-  moves.filter(x => HUMAN(S, x[0])).forEach(([c, d]) => addLog(S, `${W.C[c].name} ${d === "up" ? "subiu de divisão!" : "foi rebaixado..."}`, "big"));
+  moves.filter(x => HUMAN(S, x[0])).forEach(([c, d]) => addLog(S, `${cn(S, c)} ${d === "up" ? "subiu de divisão!" : "foi rebaixado..."}`, "big"));
   S.prevSeason = { n: se.n, year: se.year, moves };
   newSeason(S); promoteYouth(S);
   revelacoes(S); S.B0 = Math.round(ref);
-  S.phase = "budget"; S.ready = {}; S.deadline = null;
+  S.phase = "budget"; S.ready = {}; S.deadline = null; if (S.nc) ncComeca(S);
   addLog(S, `Começa a temporada ${S.season.year}/${String(S.season.year + 1).slice(2)}! Orçamentos atualizados.`, "big");
+}
+
+/* ================= CLUBE NOVO =================
+   Cada presidente cria um clube do zero (nome, escudo e uniformes) e sorteia o elenco. O clube entra na vaga de um clube fraco da liga
+   e usa o mesmo número dele, então ligas, copas e mundiais funcionam igual. Tudo fica em S.nc[número do clube]; W é de todas as salas e não muda. */
+const CD = typeof CLB_D !== "undefined" ? CLB_D : require("./clube-dados.js");
+const novo = S => !!S.settings.novo && career(S);
+const ncDe = (S, m) => (m && m.club && S.nc && S.nc[m.club]) || null;
+const cn = (S, c) => S.nc && S.nc[c] ? S.nc[c].n : W.C[c].name, cs = (S, c) => S.nc && S.nc[c] ? S.nc[c].n : W.C[c].short;
+const NC_NOMES = ["Trovão Azul", "Real Madrugada", "Unidos do Asfalto", "Estrela da Vila", "Atlético Meia-Noite", "Leões do Porto", "Furacão do Sul", "Sporting Capivara", "Racing do Morro", "Dínamo Paulista", "Juventude Rebelde", "Águias de Aço", "Independente da Serra", "Olympique Tropical", "Galácticos FC", "Tubarões da Costa", "Inter de Itapema", "Coral do Norte", "Esporte Clube Pantera", "Nova Aliança"];
+const ncNorm = s => String(s || "").normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+// departamentos: nível 0 a 4. custo = parte da referência da sala (ecoRef) para chegar em cada nível
+const NC_DEP = {
+  est: { n: "Estádio", k: 1.3, nv: ["Campo da vila", "Estádio acanhado", "Estádio da cidade", "Arena", "Templo do futebol"], fx: l => l ? `${NC_CAP[l].toLocaleString("pt-BR")} lugares: bilheteria ${[1, 3, 5, 7, 10][l]} vezes maior que a do campo da vila e mais força em casa${l === 3 ? ". Libera a venda do nome do estádio" : ""}.` : `${NC_CAP[0].toLocaleString("pt-BR")} lugares e pouca bilheteria.` },
+  base: { n: "Categorias de base", k: 1, nv: ["Peneira na praça", "Alojamento", "Academia", "Fábrica de talentos", "Escola de craques"], fx: l => `${2 + (l >= 2) + (l >= 4)} garotos sobem por temporada${l ? ", com mais chance de sair craque" : ""}.` },
+  ct: { n: "Centro de treinamento", k: 1, nv: ["Terreno emprestado", "Campo próprio", "CT com academia", "CT completo", "CT de elite"], fx: l => l ? `+${String(l * 15 / 100).replace(".", ",")} de força em todo jogo e o potencial dos titulares jovens sobe mais.` : "Ainda não dá nenhum bônus." },
+  def: { n: "Escola de defesa", k: 0.7, nv: ["Bronca do zagueiro", "Preparador de goleiros", "Treinador de zaga", "Estudo dos rivais", "Muralha"], fx: l => l ? `Goleiro e defesa: o time sofre ${ncPct(l)}% menos gols.` : "Ainda não dá nenhum bônus." },
+  mei: { n: "Laboratório do meio", k: 0.7, nv: ["Rachão de sexta", "Treino de passe", "Campo reduzido", "Sala de análise", "Cérebro do time"], fx: l => l ? `Meio-campo: ${ncPct(l / 2)}% mais gols feitos e ${ncPct(l / 2)}% menos gols sofridos.` : "Ainda não dá nenhum bônus." },
+  ata: { n: "Centro de finalização", k: 0.7, nv: ["Chute no muro", "Traves pequenas", "Treinador de ataque", "Cabine de cruzamentos", "Fábrica de gols"], fx: l => l ? `Ataque: o time faz ${ncPct(l)}% mais gols.` : "Ainda não dá nenhum bônus." },
+  med: { n: "Departamento médico", k: 0.8, nv: ["Bolsa de gelo", "Fisioterapeuta", "Clínica", "Laboratório", "Centro de recuperação"], fx: l => l ? `${l * 15}% menos lesões${l >= 3 ? ", e ninguém fica fora mais de um mês" : ""}.` : "Ainda não dá nenhum bônus." },
+  olh: { n: "Olheiros", k: 0.8, nv: ["O primo que entende", "Olheiro da região", "Rede nacional", "Rede internacional", "Olhos no mundo todo"], fx: l => l ? `Todo começo de temporada chega de graça um jovem para a posição mais fraca do time${l >= 3 ? ". Neste nível, quase sempre com cara de craque" : ""}.` : "Ainda não acham ninguém." },
+  mkt: { n: "Marketing", k: 0.9, nv: ["Panfleto na feira", "Rede social", "Agência", "Marca forte", "Marca mundial"], fx: l => l ? `Contratos pagam ${l * 6}% mais e as marcas grandes aparecem mais nas cartas.` : "Ainda não dá nenhum bônus." }
+};
+const NC_CUSTO = [0.06, 0.1, 0.15, 0.21], NC_MAXN = 4, NC_OBRAS = 2, NC_CAP = [4000, 12000, 28000, 48000, 82000];
+const NC_SET = 0.005, ncPct = l => String(Math.round(l * 50) / 100).replace(".", ","); // cada nível de setor vale 0,5% nos gols; com 1,2% quem só fazia essas obras disparava
+const ncSetor = (S, c) => S.nc && S.nc[c] ? [NC_SET * (ncNv(S, c, "ata") + ncNv(S, c, "mei") / 2), NC_SET * (ncNv(S, c, "def") + ncNv(S, c, "mei") / 2)] : [0, 0];
+const ncNv = (S, cid, k) => (S.nc && S.nc[cid] && S.nc[cid].up[k]) || 0;
+const ncCusto = (S, c, k) => (c.up[k] || 0) >= NC_MAXN ? 0 : Math.max(1, r05(ecoRef(S) * NC_CUSTO[c.up[k] || 0] * NC_DEP[k].k));
+const ncRenda = (S, c, ref) => r05(ref * (0.014 + 0.03 * c.up.est) * (0.6 + 0.8 * c.fama / 100));
+// marcas: [nome, porte de 1 a 4, jeito de escrever na camisa]. As inventadas têm logo desenhado em marcas.js; as de verdade são só o nome escrito
+const NC_MARCA = {
+  m: [["PADARIA 2 IRMÃOS", 1, "texto"], ["POSTO ESTRELA", 1, "placa"], ["MERCADO DA VILA", 1, "contorno"], ["ZÉ AUTOPEÇAS", 1, "placa"], ["ÓTICA VISÃO", 1, "texto"], ["ALÔ TELECOM", 2, "inclinado"], ["GUARANÁ ONÇA", 2, "texto"], ["ZAP ENTREGAS", 2, "inclinado"], ["MURALHA OBRAS", 2, "contorno"], ["CAFÉ SERRANO", 2, "placa"], ["BANCO MARÉ", 3, "texto"], ["SOLARIS", 3, "contorno"], ["AEROSUL", 3, "inclinado"], ["MEGALOJA", 3, "placa"], ["SHEIK AIRWAYS", 4, "texto"], ["ORBITAL", 4, "contorno"], ["FALCO MOTORS", 4, "inclinado"]],
+  f: [["Topper", 1], ["Penalty", 1], ["Lotto", 1], ["Diadora", 1], ["Joma", 1], ["Raiz", 1], ["Olympikus", 2], ["Kappa", 2], ["Umbro", 2], ["Mizuno", 2], ["Fila", 2], ["Vulcano", 2], ["New Balance", 3], ["Puma", 3], ["Under Armour", 3], ["Arpão", 3], ["Nike", 4], ["Adidas", 4], ["Zênite", 4]],
+  n: [["PADARIA 2 IRMÃOS", 1], ["RÁDIO DA CIDADE", 1], ["ALÔ TELECOM", 2], ["CAFÉ SERRANO", 2], ["BANCO MARÉ", 3], ["SOLARIS", 3], ["ORBITAL", 4], ["SHEIK AIRWAYS", 4]]
+};
+const NC_TIPO = { m: "Patrocínio master", f: "Fornecedor de material", n: "Nome do estádio" }, NC_PORTE = ["", "Marca local", "Marca nacional", "Marca continental", "Marca mundial"];
+const NC_PAGA = { m: [0.04, 0.07, 0.1, 0.14], f: [0.025, 0.045, 0.065, 0.09], n: [0.03, 0.045, 0.06, 0.08] }, NC_CARTAS = 5;
+const NC_META = { // meta do contrato: texto e conferência no fim da temporada (x = { pos, n, row, tits, rk })
+  top: [() => "Terminar a liga na metade de cima", x => x.pos <= Math.ceil(x.n / 2), 0.35], g4: [() => "Terminar a liga entre os 4 primeiros", x => x.pos <= 4, 0.6],
+  copa: [() => "Chegar às quartas de uma copa", x => x.rk >= 4, 0.5], tit: [() => "Ganhar um título", x => x.tits > 0, 0.9],
+  gols: [v => `Marcar ${v} gols na liga`, (x, v) => x.row[5] >= v, 0.45], def: [v => `Levar no máximo ${v} gols na liga`, (x, v) => x.row[6] <= v, 0.45],
+  vit: [v => `Vencer ${v} jogos na liga`, (x, v) => x.row[2] >= v, 0.45], jov: [() => "Terminar com um titular de até 20 anos", x => x.jov, 0.4]
+};
+const NC_METAS = { m: ["top", "g4", "copa", "tit"], f: ["gols", "def", "jov", "tit"], n: ["top", "vit", "vit", "copa"] };
+const ncMetaTxt = g => NC_META[g.k][0](g.v);
+function ncOferta(S, m, k, ja) { // ja = marcas que já saíram nesta mesa: só repete se o porte não tiver outra
+  const c = ncDe(S, m), f = clamp((c.fama + c.up.mkt * 12) / 100, 0, 1.4), w = [0, 50 * Math.max(0.15, 1 - f * 0.8), 30, 15 * (1 + 1.5 * f), 5 * (1 + 4 * f)];
+  const porte = wpick(S, [1, 2, 3, 4], t => w[t]), L = NC_MARCA[k].filter(x => x[1] === porte), L2 = L.filter(x => !(ja || []).includes(x[0])), b = pick(S, L2.length ? L2 : L), g = { k: pick(S, NC_METAS[k]) }, jogos = Math.max(10, (leagueClubs(S, leagueOf(S, m.club)).length - 1) * 2);
+  if (g.k === "gols") g.v = Math.round(jogos * 1.5 / 5) * 5; if (g.k === "def") g.v = Math.round(jogos * 1.1 / 5) * 5; if (g.k === "vit") g.v = Math.round(jogos * 0.45);
+  const pay = Math.max(0.5, r05(ecoRef(S) * NC_PAGA[k][porte - 1] * (0.88 + rng(S) * 0.24) * (1 + 0.06 * c.up.mkt)));
+  return { b: b[0], t: porte, s: b[2], pay, anos: rint(S, 1, 3), g, bon: Math.max(0.5, r05(pay * NC_META[g.k][2])) };
+}
+function ncPaga(S, m, v) { m.money = r05(m.money + v); m.budget0 = r05(m.budget0 + v); if (m.last) m.last.patro = r05((m.last.patro || 0) + v); }
+// vira uma das cartas: as ofertas só nascem na hora, então ninguém consegue espiar
+function ncVira(S, mi, k, i) {
+  const m = S.managers[mi], c = ncDe(S, m); if (!c || !(c.deal || {})[k] || !(i >= 0 && i < NC_CARTAS)) return false;
+  const of = []; while (of.length < NC_CARTAS) of.push(ncOferta(S, m, k, of.map(x => x.b))); const o = of[i];
+  c.ct[k] = Object.assign({ left: o.anos }, o); c.abriu = Object.assign({}, c.abriu, { [k]: { of, i } }); delete c.deal[k]; ncPaga(S, m, o.pay);
+  addLog(S, `${m.team} fechou com ${o.b}: ${fmtM(o.pay)} por temporada (${NC_TIPO[k].toLowerCase()}).`, "big"); return true;
+}
+// uma vez por temporada dá para recusar uma oferta e virar outra carta; a segunda vale
+function ncTroca(S, mi, k) {
+  const m = S.managers[mi], c = ncDe(S, m); if (!c || c.trocou || !c.abriu || !c.abriu[k] || !c.ct[k]) return false;
+  ncPaga(S, m, -c.ct[k].pay); delete c.ct[k]; delete c.abriu[k]; c.trocou = 1; c.deal[k] = 1; return true;
+}
+function ncObra(S, mi, k) {
+  const m = S.managers[mi], c = ncDe(S, m); if (!c || !NC_DEP[k] || !NC_OBRA_PH.includes(S.phase) || c.up[k] >= NC_MAXN || (c.ob || 0) >= NC_OBRAS) return false;
+  const v = ncCusto(S, c, k); if (m.money < v) return false;
+  m.money = r05(m.money - v); c.up[k] = (c.up[k] || 0) + 1; c.ob = (c.ob || 0) + 1; c.gasto = r05((c.gasto || 0) + v);
+  if (k === "est" && c.up.est === 3 && S.phase === "budget" && !c.ct.n) c.deal.n = 1;
+  if (S.season && S.season.str) S.season.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10;
+  addLog(S, `${m.team} melhorou: ${NC_DEP[k].n.toLowerCase()} agora é ${NC_DEP[k].nv[c.up[k]].toLowerCase()}.`, "big"); return true;
+}
+const NC_OBRA_PH = ["budget", "mktend", "sim", "half", "end", "summary"], NC_UNI_PH = ["budget", "draw", "market", "mktend"];
+const ncPodeUni = (S, c) => !!c && NC_UNI_PH.includes(S.phase) && S.season.n > 1 && c.ku !== S.season.n;
+const ncKit = k => { const v = CD.validKit(k); if (!v) return null; v.sp = v.sp2 = ""; v.fo = "nenhum"; return v; };
+const ncCrest = k => { const v = CD.validCrest(k); if (!v) return null; v.stars = v.scup = 0; v.sa = "auto"; return v; };
+// uniformes extras: sem desenho próprio, o terceiro usa a cor de destaque e o goleiro uma cor que nenhum dos dois usa
+function ncExtras(o, crest, kit, kit2) {
+  const cor = c => CD.validCrest(crest)[c] || "#ffffff", viva = ["#f2c230", "#2fbf71", "#ff7a1a", "#7b4be0", "#19b5c9", "#e8488b"].sort((a, b) => Math.min(CD.longeCor(b, kit.c1), CD.longeCor(b, kit2.c1)) - Math.min(CD.longeCor(a, kit.c1), CD.longeCor(a, kit2.c1)))[0];
+  const c3 = cor("i2"), t3 = CD.longeCor(c3, kit.c1) > 90 && CD.longeCor(c3, kit2.c1) > 90 ? c3 : kit.c2;
+  const faz = (a, b) => ncKit(Object.assign({}, kit, { c1: a, c2: b, c3: null, pat2: "liso", ton: true, num: CD.lerCor(a, [b, "#ffffff", "#111318"]), nc: null, gc: b, pc: b, cm: null, gr: "nenhum", sh: a, sh2: b, mi: a, mi2: b, ex: [] }));
+  return { kit3: ncKit(o && o.kit3) || faz(t3, CD.lerCor(t3, [kit.c1, kit.c2])), kitg: ncKit(o && o.kitg) || faz(viva, "#15171c") };
+}
+// estádio e identidade: só aparência
+const NC_GR = { listras: "Listras", diagonal: "Diagonal", xadrez: "Xadrez", aneis: "Anéis", liso: "Liso" }, NC_HORA = { noite: "Noite", tarde: "Fim de tarde", dia: "Dia" }, NC_MOS = { nenhum: "Só as cores", sigla: "Sigla gigante", escudo: "Escudo gigante", listras: "Listras", papel: "Chuva de papel" };
+function ncX(x) {
+  x = x && typeof x === "object" ? x : {}; const h = v => /^#[0-9a-fA-F]{6}$/.test(v) ? v : null, um = (L, v, d) => Object.prototype.hasOwnProperty.call(L, v) ? v : d, tx = (v, n) => CD.limpaTxt(v, n).trim();
+  return { ap: tx(x.ap, 24), torc: tx(x.torc, 24), grito: tx(x.grito, 42), masc: CD.CREST_ICONS.includes(x.masc) && !["letra", "nenhum"].includes(x.masc) ? x.masc : "", cad: h(x.cad), cob: h(x.cob), gr: um(NC_GR, x.gr, "listras"), hora: um(NC_HORA, x.hora, "noite"), mos: um(NC_MOS, x.mos, "nenhum") };
+}
+// uniforme novo da temporada: a torcida corre para a loja, e isso rende conforme a fama
+function ncUniforme(S, mi, a) {
+  const m = S.managers[mi], c = ncDe(S, m), k = ncKit(a.kit), k2 = ncKit(a.kit2); if (!ncPodeUni(S, c) || !k || !k2 || JSON.stringify(k) === JSON.stringify(ncKit(c.kit))) return false;
+  c.kit = k; c.kit2 = k2; Object.assign(c, ncExtras(a, c.crest, k, k2)); c.ku = S.season.n; c.loja = Math.max(0.5, r05(ecoRef(S) * (0.01 + 0.03 * c.fama / 100))); ncPaga(S, m, c.loja);
+  addLog(S, `${m.team} lançou o uniforme novo e vendeu ${fmtM(c.loja)} em camisas.`, "big"); return true;
+}
+// guarda só o que foge do padrão, para o museu de camisas não pesar na sala
+const ncCurto = k => { const z = CD.validKit({}), o = {}; for (const f in k) if (JSON.stringify(k[f]) !== JSON.stringify(z[f])) o[f] = k[f]; return o; };
+// estrelas: dourada para liga, continental e mundial; prateada para copa nacional e supercopa. O escudo mostra até 7
+const ncOuro = t => ["sm", "inter"].includes(t.comp) || (!!CONT[t.comp] && !["usc", "rec"].includes(t.comp)) || !!W.L[t.comp];
+function ncEstrelas(m) { const g = m.titles.filter(ncOuro).length, ouro = Math.min(7, g), prata = Math.min(7 - ouro, m.titles.length - g); return { stars: ouro + prata, scup: prata, ouro: g, prata: m.titles.length - g }; }
+// o visual completo do clube hoje: escudo com estrelas, camisas com patrocinador e fornecedor
+function ncVisual(S, cid) {
+  const c = S.nc && S.nc[cid], m = S.managers.find(x => x.club === cid); if (!c || !m) return null;
+  const e = ncEstrelas(m), marca = k => k && Object.assign({}, k, c.ct.m ? { sp: c.ct.m.b, sps: c.ct.m.s } : {}, c.ct.f ? { fn: c.ct.f.b.toUpperCase() } : {}, c.ct.n ? { sp2: c.ct.n.b.slice(0, 12) } : {}, c.campeao ? { __ch: "LIGA" } : {});
+  return { crest: Object.assign({}, c.crest, { stars: e.stars, scup: e.scup, sa: "auto" }), kit: marca(c.kit), kit2: marca(c.kit2), kit3: marca(c.kit3 || c.kit2), kitg: marca(c.kitg || c.kit2) };
+}
+/* ---------- criação e sorteio do elenco ---------- */
+function ncGuarda(S, m, a) {
+  const n = CD.limpaTxt(a.n, 22).trim(), crest = ncCrest(a.crest), kit = ncKit(a.kit), kit2 = ncKit(a.kit2); if (n.length < 2 || !crest || !kit || !kit2) return false;
+  m.nv = { n, es: CD.limpaTxt(a.es, 26).trim(), lg: W.L[a.lg] ? a.lg : "", crest, kit, kit2, x: ncX(a.x), ...ncExtras(a, crest, kit, kit2) }; return true;
+}
+function ncFecha(S, now) {
+  S.nc = {}; const nomes = shuffle(S, NC_NOMES), ja = new Set();
+  shuffle(S, S.managers.map((m, i) => i)).forEach(i => {
+    const m = S.managers[i]; let v = m.nv;
+    if (!v) { let nm; do nm = nomes.pop() || "Clube " + (i + 1); while (ja.has(ncNorm(nm)) && nomes.length); v = Object.assign({ n: nm, es: "" }, CD.sorteia(() => rng(S), nm)); v.crest = ncCrest(v.crest); v.kit = ncKit(v.kit); v.kit2 = ncKit(v.kit2); }
+    let n = v.n; for (let k = 2; ja.has(ncNorm(n)); k++) n = v.n.slice(0, 19) + " " + k; ja.add(ncNorm(n));
+    const vaga = l => W.byLeague[l].filter(c => !clubTaken(S, c)), lg = multi(S) && ligasMulti(S).includes(v.lg) && vaga(v.lg).length ? v.lg : ligaVaga(S), L = vaga(lg);
+    const cid = L.find(c => [W.C[c].name, W.C[c].short].some(x => ncNorm(x) === ncNorm(n))) || L.sort((a, b) => teamStr(S, a) - teamStr(S, b))[0]; // entra no lugar do mais fraco (ou do clube de mesmo nome)
+    S.nc[cid] = { n, es: v.es || "Estádio " + n, no: W.C[cid].name, col: [v.crest.c1, v.crest.c2], crest: v.crest, kit: v.kit, kit2: v.kit2, ...ncExtras(v, v.crest, v.kit, v.kit2), x: ncX(v.x || { gr: pick(S, Object.keys(NC_GR)), hora: pick(S, Object.keys(NC_HORA)), mos: pick(S, Object.keys(NC_MOS)) }), up: Object.fromEntries(Object.keys(NC_DEP).map(k => [k, 0])), fama: 10, ct: {}, deal: {}, hist: [] };
+    setClub(S, i, cid); delete m.nvOk;
+  });
+  ncSorteio(S); toBudget(S, now);
+}
+const NC_XI = [6, 4, 3, 2, 1, 0, 0, -1, -2, -3, -3], NC_BANCO = ["GOL", "ZAG", "LD", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA", "ZAG"];
+// todo elenco tem a mesma receita (um craque, alguns bons, o resto mediano e duas promessas), medida pelo meio da tabela da liga
+function ncSorteio(S) {
+  const hum = new Set(S.managers.map(m => m.club)), usados = new Set(), tirou = {}, pos = {}, meio = {};
+  Object.keys(W.P).forEach(id => { const p = pl(S, +id); if (p && !p.ret && !hum.has(p.c)) (pos[p.pos] = pos[p.pos] || []).push(p); });
+  const tira = (ps, alvo, ok, nat) => {
+    for (let t = 0; t < 12; t++) { const L = pos[ps].filter(p => Math.abs(p.o - alvo) === t && !usados.has(p.id) && ok(p) && (tirou[p.c] || 0) < 3); if (L.length) { const p = wpick(S, L, x => x.nat === nat ? 9 : 1); usados.add(p.id); tirou[p.c] = (tirou[p.c] || 0) + 1; return p; } }
+    return null;
+  };
+  const M = shuffle(S, S.managers), rec = M.map(m => {
+    const lg = leagueOf(S, m.club); if (meio[lg] == null) { const f = leagueClubs(S, lg).filter(c => !hum.has(c)).map(c => xiStats(S, c).avg).sort((a, b) => a - b); meio[lg] = f[Math.floor(f.length / 2)] || 70; }
+    const L = Math.round(meio[lg]), adulto = p => p.age >= 21 && p.age <= 31;
+    return { m, nat: natOf(W.L[lg].country), el: [], fila: shuffle(S, NC_XI).map((d, i) => [POS11[i], L + d, adulto]).concat(NC_BANCO.map(ps => [ps, L - rint(S, 5, 8), adulto]), [0, 1].map(() => [pick(S, ["ZAG", "VOL", "MC", "MEI", "PE", "PD", "ATA"]), L - 8, p => p.age <= 20 && p.pot >= L + 4])) };
+  });
+  const maior = Math.max(...rec.map(r => r.fila.length)); for (let k = 0; k < maior; k++) rec.forEach(r => { const f = r.fila[k], p = f && tira(f[0], f[1], f[2], r.nat); if (p) r.el.push(p); });
+  // troca direta: quem chega vem de um clube, e um antigo da mesma posição vai para lá. Nenhum elenco do mundo encolhe
+  rec.forEach(({ m, el }) => {
+    const old = roster(S, m.club).map(id => pl(S, id)), sai = [];
+    el.forEach(p => { let k = old.findIndex(q => q.pos === p.pos); if (k < 0) k = 0; const q = old.splice(k, 1)[0]; if (q) sai.push([q.id, p.c]); });
+    old.forEach(q => sai.push([q.id, pick(S, el).c])); sai.forEach(([id, c]) => moveTo(S, id, c)); el.forEach(p => moveTo(S, p.id, m.club));
+    S.nc[m.club].el = el.map(p => p.id);
+  });
+}
+/* ---------- começo de temporada, fim de temporada e bots ---------- */
+function ncComeca(S) {
+  S.managers.forEach((m, i) => {
+    const c = ncDe(S, m); if (!c) return; c.ob = 0; c.gasto = 0; c.abriu = {}; c.trocou = 0; c.deal = {}; c.achado = null; c.meta = null; c.loja = 0;
+    ["m", "f"].concat(c.up.est >= 3 ? ["n"] : []).forEach(k => { if (!c.ct[k]) c.deal[k] = 1; });
+    if (c.up.olh && S.season.n > 1) ncAchado(S, m, c);
+    if (isBot(S, i)) ncBot(S, i);
+  });
+}
+// olheiros: um garoto de clube pequeno para a posição em que o time é mais fraco
+function ncAchado(S, m, c) {
+  const { xi } = bestXI(S, m.club), v = POS11.map((ps, i) => [ps, xi[i] ? fitOvr(pl(S, xi[i]), ps) : 0]).sort((a, b) => a[1] - b[1]), L = xiStats(S, m.club).avg, nv = c.up.olh, hum = new Set(S.managers.map(x => x.club));
+  for (const [ps] of v) {
+    const cand = Object.keys(W.P).map(id => pl(S, +id)).filter(p => p && !p.ret && p.pos === ps && p.age <= 22 && !hum.has(p.c) && p.o >= L - 13 + nv && p.o <= L - 5 + nv && p.pot >= L - 2 + nv * 2 && p.pot <= L + 3 + nv * 2 && roster(S, p.c).length > 18);
+    if (!cand.length) continue; const p = pick(S, cand); moveTo(S, p.id, m.club); c.achado = p.id; if (S.season.str) S.season.str[m.club] = Math.round(teamStr(S, m.club) * 10) / 10;
+    addLog(S, `Os olheiros do ${m.team} acharam ${p.n}, ${p.age} anos.`, "big"); return;
+  }
+}
+function ncBot(S, mi) {
+  const m = S.managers[mi], c = ncDe(S, m); if (!c) return; Object.keys(c.deal).forEach(k => ncVira(S, mi, k, rint(S, 0, NC_CARTAS - 1)));
+  if (!m.cpu || S.season.n < 2) return;
+  if (ncPodeUni(S, c) && rng(S) < 0.6) { const q = CD.makeId(pick(S, CD.CLUB_IDS), [c.crest.c1, c.crest.c2, c.crest.i2 || "#ffffff"], c.n); ncUniforme(S, mi, q); }
+  for (let k = 0; k < NC_OBRAS; k++) { const L = Object.keys(NC_DEP).filter(d => c.up[d] < NC_MAXN && ncCusto(S, c, d) <= m.money * 0.14); if (L.length && S.phase === "budget") ncObra(S, mi, pick(S, L)); }
+}
+// fim da temporada: confere as metas dos contratos e mexe na fama
+function ncAvalia(S) {
+  const se = S.season; S.managers.forEach(m => {
+    const c = ncDe(S, m); if (!c) return; const lg = leagueOf(S, m.club), t = sortTable(se.comps[lg].table), pos = t.findIndex(r => r[0] === m.club) + 1, meus = se.titles.filter(x => x.cid === m.club), rs = Object.entries((se.reach || {})[m.club] || {}).filter(([k]) => k !== lg && !k.startsWith("sc:") && !["rec", "usc"].includes(k));
+    const x = { pos, n: t.length, row: t[pos - 1], tits: meus.length, rk: Math.max(0, ...rs.map(([, r]) => r[1])), jov: teamXI(S, m.club).xi.some(id => id && pl(S, id).age <= 20) };
+    c.meta = {}; Object.keys(c.ct).forEach(k => { c.meta[k] = NC_META[c.ct[k].g.k][1](x, c.ct[k].g.v) ? 1 : 0; });
+    const caiu = relegated(S, m.club, lg, t); let d = meus.reduce((s, y) => s + Math.min(14, TITLE_PTS(y.comp, lg)), 0) + (pos <= 4 ? 6 : pos <= t.length / 2 ? 3 : -3) + (x.rk >= 5 ? 3 : 0) - (caiu ? 12 : 0) - (c.fama > 60 ? 3 : 0);
+    const f = clamp(Math.round(c.fama + clamp(d, -15, 25)), 5, 100); c.famaD = f - c.fama; c.fama = f; c.campeao = meus.some(y => y.comp === lg) ? 1 : 0; c.caiu = caiu ? 1 : 0;
+    c.hist = c.hist.concat({ y: se.year, k: ncCurto(ncVisual(S, m.club).kit), pos, tit: meus.map(y => y.name) }).slice(-12);
+  });
+}
+// virada: bilheteria, contratos que continuam e metas cumpridas. Quem cai perde o patrocinador master
+function ncVirada(S, m, ref) {
+  const c = ncDe(S, m); if (!c) return null; const est = ncRenda(S, c, ref); let patro = 0;
+  Object.keys(c.ct).forEach(k => { const x = c.ct[k]; if (c.meta && c.meta[k]) patro += x.bon; x.left--; if (x.left <= 0 || (k === "m" && c.caiu)) { if (x.left > 0) addLog(S, `${x.b} rompeu com o ${m.team} por causa do rebaixamento.`, "big"); delete c.ct[k]; } else patro += x.pay; });
+  return { est, patro: r05(patro) };
 }
 
 /* ================= AÇÕES DOS JOGADORES ================= */
@@ -2146,11 +2497,14 @@ function applyAction(S, a, mi, adm, now) {
       if (v.seasons != null) st.seasons = clamp(+v.seasons | 0, 0, 20);
       if (v.pick) st.pick = v.pick === "random" ? "random" : "choose";
       if (v.league != null) st.league = W.L[v.league] ? v.league : "";
+      if (v.multi != null) st.multi = !!v.multi;
+      if (v.ligas) st.ligas = (Array.isArray(v.ligas) ? v.ligas : []).filter((l, i, A) => W.L[l] && A.indexOf(l) === i).slice(0, 12);
       if (v.timer != null) st.timer = clamp(+v.timer | 0, 0, 3);
       if (v.window != null) st.window = !!v.window;
       if (v.lastday != null) st.lastday = !!v.lastday;
       if (v.universal != null) st.universal = !!v.universal;
       if (v.budget) st.budget = v.budget === "equal" ? "equal" : "club";
+      if (v.novo != null) st.novo = !!v.novo;
       if (v.fast != null) st.fast = !!v.fast;
       if (v.big != null) st.big = !!v.big;
       if (v.sm) st.sm = ["real", "todo", "nao"].includes(v.sm) ? v.sm : "real";
@@ -2158,12 +2512,21 @@ function applyAction(S, a, mi, adm, now) {
     }
     case "addbot": { if (!adm || S.phase !== "lobby") return false; const used = S.managers.map(x => x.name); return !!addManager(S, "bot" + Date.now() + Math.random(), BOT_NAMES.find(n => !used.includes(n)) || "Bot", true); }
     case "kick": { if (!adm || S.phase !== "lobby") return false; const t = S.managers[a.mi]; if (!t || t.pid === S.hostPid) return false; S.managers.splice(a.mi, 1); return true; }
-    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; if (S.settings.mode !== "draft" && S.settings.league && W.byLeague[S.settings.league] && W.byLeague[S.settings.league].length < S.managers.length) return false; startGame(S, now); return true; }
+    case "start": { if (!adm || S.phase !== "lobby" || S.managers.length < 1) return false; if (multi(S) ? clubesLivres(S).length < S.managers.length : S.settings.mode !== "draft" && S.settings.league && W.byLeague[S.settings.league] && W.byLeague[S.settings.league].length < S.managers.length) return false; startGame(S, now); return true; }
     case "club": {
-      if (S.phase !== "clubs" || !m || m.club) return false; const c = W.C[a.cid]; if (!c || c.lg !== S.lg || clubTaken(S, a.cid)) return false;
+      if (S.phase !== "clubs" || !m || m.club || novo(S)) return false; const c = W.C[a.cid]; if (!c || !(multi(S) ? ligasMulti(S).includes(c.lg) : c.lg === S.lg) || clubTaken(S, a.cid)) return false;
       setClub(S, mi, a.cid); addLog(S, `${m.name} escolheu o ${c.name}.`);
       if (S.managers.every(x => x.club)) toBudget(S, now); return true;
     }
+    case "criar": {
+      if (!m || !novo(S) || !["lobby", "clubs"].includes(S.phase) || !ncGuarda(S, m, a)) return false;
+      if (S.phase === "clubs") { m.nvOk = a.ok ? 1 : 0; if (ncTodos(S)) ncFecha(S, now); } return true;
+    }
+    case "patro": return !!m && S.phase === "budget" && !!NC_TIPO[a.k] && ncVira(S, mi, a.k, a.i | 0);
+    case "patrotroca": return !!m && S.phase === "budget" && ncTroca(S, mi, a.k);
+    case "obra": return !!m && !!S.nc && ncObra(S, mi, a.k);
+    case "visual": { const c = ncDe(S, m); if (!c) return false; c.x = ncX(a.x); return true; }
+    case "uniforme": return !!m && !!S.nc && ncUniforme(S, mi, a);
     case "ready": { if (!m || !READY_PH.includes(S.phase)) return false; S.ready[mi] = true; checkReady(S, now); return true; }
     case "next": { if (!adm) return false; return advance(S, now); }
     case "tac": {
@@ -2201,9 +2564,9 @@ function applyAction(S, a, mi, adm, now) {
     case "skip": { if (!adm) return false; S.deadline = now; if (S.mk) { if (S.mk.auc) S.mk.auc.deadline = now; S.mk.deadline = now; } if (S.draft) S.draft.deadline = now; if (S.win) S.win.deadline = now; return gameTick(S, now + 1) || true; }
     case "rematch": { if (!m || (S.phase !== "final" && S.phase !== "dmend")) return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
     case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
-      if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph })), st = Object.assign({}, S.settings), owner = S.owner;
-      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, on: S.on, ranked: 0, dm: null, dms: null });
-      keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
+      if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph, nv: x.nv })), st = Object.assign({}, S.settings), owner = S.owner;
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, nc: null, dilV: null, on: S.on, ranked: 0, dm: null, dms: null });
+      keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph, nv: k.nv }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
     }
   }
   return false;
@@ -2212,7 +2575,7 @@ function checkReady(S, now) { if (S.managers.every((m, i) => S.ready[i] || isBot
 function advance(S, now) {
   switch (S.phase) {
     case "clubs": S.deadline = now; return gameTick(S, now) || true;
-    case "budget": S.ready = {}; buildPools(S); startDraft(S, 1, now); return true;
+    case "budget": S.ready = {}; if (S.nc) S.managers.forEach((x, i) => { const c = ncDe(S, x); if (!c) return; Object.keys(c.deal).forEach(k => ncVira(S, i, k, rint(S, 0, NC_CARTAS - 1))); delete c.el; }); buildPools(S); startDraft(S, 1, now); return true;
     case "mktend": toFirstHalf(S, now); return true;
     case "half": afterHalf(S, now); return true;
     case "end": toSummary(S, now); return true;
@@ -2231,8 +2594,9 @@ function gameTick(S, now) {
   if (S.phase === "dmprep" || S.phase === "dmseason") return dmTickSeason(S, now);
   switch (S.phase) {
     case "clubs": {
+      if (novo(S)) { if (ncTodos(S) || late(S.deadline)) { ncFecha(S, now); ch = true; } break; }
       const humansDone = S.managers.every((m, i) => m.club || isBot(S, i));
-      S.managers.forEach((m, i) => { if (!m.club && ((isBot(S, i) && humansDone && now >= (S.botClubAt || 0)) || late(S.deadline))) { if (isBot(S, i)) S.botClubAt = now + 900; const free = W.byLeague[S.lg].filter(c => !clubTaken(S, c)).sort((a, b) => squadValue(S, b) - squadValue(S, a)); const c = pick(S, free.slice(0, Math.max(3, Math.ceil(free.length / 2)))); setClub(S, i, c); addLog(S, `${m.name} ficou com o ${W.C[c].name}${isBot(S, i) ? "" : " (tempo esgotado)"}.`); ch = true; if (isBot(S, i) && !late(S.deadline)) return; } });
+      S.managers.forEach((m, i) => { if (!m.club && ((isBot(S, i) && humansDone && now >= (S.botClubAt || 0)) || late(S.deadline))) { if (isBot(S, i)) S.botClubAt = now + 900; const free = W.byLeague[ligaVaga(S)].filter(c => !clubTaken(S, c)).sort((a, b) => squadValue(S, b) - squadValue(S, a)); const c = pick(S, free.slice(0, Math.max(3, Math.ceil(free.length / 2)))); setClub(S, i, c); addLog(S, `${m.name} ficou com o ${W.C[c].name}${isBot(S, i) ? "" : " (tempo esgotado)"}.`); ch = true; if (isBot(S, i) && !late(S.deadline)) return; } });
       if (S.managers.every(x => x.club)) { toBudget(S, now); ch = true; } break;
     }
     case "budget": case "mktend": case "half": case "end": case "summary": case "sim": {
@@ -2654,4 +3018,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { novo, cn, ncSetor, ncDe, NC_DEP, NC_MARCA, NC_TIPO, NC_META, ncVisual, ncEstrelas, ncCusto, ncRenda, ncPodeUni, NC_XI, NC_CARTAS, NC_OBRAS, NC_MAXN, multi, ligasMulti, clubesLivres, ligaVaga, smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

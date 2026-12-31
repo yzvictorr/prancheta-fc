@@ -2,7 +2,7 @@
 
 **Monte o time. Ganhe a resenha.**
 
-Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no estilo dos quadros de reconstrução do YouTube. Cada presidente pega um clube da mesma liga, tira as cartas da diretoria, reconstrói o elenco posição por posição no mercado e disputa os jogadores no leilão. Depois, o futebol do mundo inteiro é simulado mês a mês, com ligas, copas e continentais.
+Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no estilo dos quadros de reconstrução do YouTube. Cada presidente pega um clube, na mesma liga ou cada um na sua, tira as cartas da diretoria, reconstrói o elenco posição por posição no mercado e disputa os jogadores no leilão. Depois, o futebol do mundo inteiro é simulado mês a mês, com ligas, copas e continentais.
 
 🌐 **Jogar:** https://pranchetafc-jogo.vercel.app
 
@@ -10,7 +10,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 ## Como é uma partida
 
-1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Todos pegam um clube da mesma liga, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
+1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Cada um pega um clube, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
 2. **Draft de cartas**: cada presidente tira 2 cartas presidenciais (missões da diretoria), 2 financeiras (dinheiro que entra ou sai) e 1 coringa secreta por temporada. A carta universal vale para todos.
 3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões. Em toda rodada o jogo procura opções que cada presidente consiga pagar. Quem está com o caixa baixo ainda recebe **Oportunidades**: jogadores com 40% de desconto que só esse grupo pode levar, até 2 por mercado.
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
@@ -27,6 +27,34 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 - **Carreira**: várias temporadas, com veteranos, jogadores no auge e promessas, evolução de over e potencial, garotos da base, aposentadorias, acesso e rebaixamento.
 - **Modo rápido**: uma partida em uns 20 minutos.
 - **Solo**: você contra bots, para treinar.
+
+## Clube novo 🏗️
+Na Carreira, a opção "Cada um cria o seu" troca os clubes de verdade por clubes criados na hora.
+- **Estúdio**: nome, estádio, escudo e quatro uniformes (principal, reserva, terceiro e goleiro), com as peças do Kings e mais 10 estampas, 1 gola, 10 combinações de cores e 6 identidades. Quem tem time salvo no Kings traz com a mesma conta. O clube fica guardado para as próximas partidas.
+- **Elenco sorteado**: a receita é igual para todos (um craque, alguns bons, o resto mediano e duas promessas). O clube criado entra na vaga de um dos mais fracos da liga.
+- **Contratos na sorte**: 5 cartas fechadas para o patrocínio master, 5 para o fornecedor e, com o estádio no nível Arena, 5 para o nome do estádio. Cada contrato tem valor, duração e meta com bônus, e a marca aparece no uniforme. Os patrocinadores e 4 fornecedores são inventados e têm logo desenhado em `src/marcas.js`. As 15 marcas de verdade usam o símbolo oficial (traçados do Simple Icons e da Wikimedia); na camisa vai só o símbolo. Uma troca por temporada.
+- **Melhorias**: 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
+- **Estádio e identidade**: gramado, mosaico, hora, cores, apelido, torcida, grito e mascote. Só aparência (`c.x`, ação `visual`).
+- **Fama**: sobe e desce com a campanha, e aumenta contratos e venda de camisas.
+- **Estrelas**: dourada para liga, continental e mundial; prateada para copa nacional e supercopa.
+- **Uniforme novo**: um por temporada, a partir da segunda. As camisas antigas vão para o museu da aba Clube.
+
+Arquivos: regras na seção "CLUBE NOVO" de `src/engine.js`, telas em `src/clube-tela.js`. `src/clube-dados.js` e `src/clube-arte.js` são gerados por `python -X utf8 tools/traz_estudio.py`, que lê a pasta do Kings ao lado: mude o desenho lá e rode de novo. Os dados do clube ficam na sala (`S.nc`), nunca na lista de clubes, que é dividida entre as salas do servidor.
+
+Teste: `node tests/test_clube.js` (ou com um número de 0 a 4 para rodar uma parte) e `node tests/test_clube_save.js` (salvar e voltar outro dia).
+
+## Situações do mês 📅
+Antes de cada mês, cada presidente resolve uma situação. São 39 (`DIL`, em `src/engine.js`), 5 delas só para quem criou o clube. `S.dilV` guarda as que cada pessoa já viu, valendo pela carreira toda, então nada se repete antes de acabar a lista. O efeito fica em até 2 pontos de força por poucos meses, para situação nova não desequilibrar.
+
+Teste: `node tests/test_decisoes.js`.
+
+## Várias ligas na mesma sala 🗺️
+Na sala, "Cada um na sua liga" deixa uma pessoa jogar com time da Premier League e outra com time da LaLiga. Quem cria a sala marca as ligas que valem (até 12); sem marcar nenhuma, valem todas as primeiras divisões grandes.
+- Todos disputam a mesma pontuação. Quem está em ligas diferentes se enfrenta nas copas continentais e nos mundiais; quem está na mesma liga também tem clássico nela.
+- No sorteio de clubes só entram os maiores de cada liga. Um clube médio do Brasil briga pelo título muito mais do que um da Europa, e a medição mostrou que isso desequilibrava a sala.
+- Salas e carreiras salvas antes desta opção continuam com uma liga só.
+
+Teste: `node tests/test_ligas.js`.
 
 ## Destaques
 
@@ -55,7 +83,7 @@ Além dos clássicos entre presidentes, vão ao vivo: a final da Champions, da L
 ## Super Mundial 🌍
 De 4 em 4 anos, como na vida real (2029, 2033, 2037...), depois das finais de maio. A sala também pode escolher "Todo ano" ou "Não".
 - 32 clubes em 8 grupos, passam 2 de cada, e mata-mata de jogo único em campo neutro.
-- Campeão continental das últimas 4 temporadas tem vaga garantida. O resto vai para o ranking (força e campanha nas continentais), no máximo 2 por país.
+- Campeão continental das últimas 4 temporadas tem vaga garantida. O resto vai para o ranking (força e campanha nas continentais), no máximo 2 por país. Os campeões não contam nesse limite, então um país pode ter 3 ou mais clubes. Na Concacaf o limite também não vale, porque o jogo só tem clubes dos Estados Unidos e do México.
 - O jogo não tem clubes da África e da Oceania: as vagas deles foram divididas. Ficam 14 da Europa, 8 da América do Sul, 5 da Concacaf e 5 da Ásia.
 - Vale 30 pontos, conta como título do jogador e para a carta "Dono do mundo". A Intercontinental continua todo ano.
 
@@ -95,6 +123,27 @@ Teste: `node tests/test_mercado.js`.
 
 ## Modo claro e escuro
 Modo claro e modo escuro: o botão fica no topo e, no celular, no menu ☰, também durante a partida. A escolha fica guardada no aparelho.
+
+## Como jogar e novidades 📖
+O botão de regras abre o guia do jogo: a partida passo a passo, um exemplo, dicas e as regras completas. O megafone no topo da página inicial mostra o que mudou em cada atualização, com um ponto vermelho enquanto houver novidade não vista.
+- `src/guia-texto.js`: os textos do guia deste jogo.
+- `src/novidades.json`: a lista de atualizações, da mais nova para a mais antiga. **Toda publicação ganha uma entrada aqui**: `d` é a data, `t` o título e `i` os itens. O `build.py` copia para `docs/novidades.json`, que a Central da Resenha lê.
+- `src/guia.js`: a janela, igual nos 9 jogos. Mudou num, copie para os outros.
+
+## Contas e ranking de todos os jogos 🏅
+O servidor do Prancheta guarda o login e o ranking da turma para a Central e os outros jogos (`src/contas.js`), porque as chaves do Discord e do Google já estão nele.
+- **Login de um site para o outro**: cada jogo tem o próprio endereço, então quem sai de um para o outro leva um passe que vale uma vez, por 5 minutos (`/conta/passe` e `/conta/troca`). O login nunca vai no link.
+- **Resultados**: só os servidores das salas mandam, pela classe `Contas`, que é uma ligação interna do Cloudflare e não tem endereço na internet.
+- **Pontos**: 5 por terminar, 10 por pessoa que ficou atrás e mais 10 para quem venceu. Em jogo de time, quem venceu ganha 10 por metade da sala. O total é multiplicado pelo peso do jogo (`PESO`: 1 rápido, 2 médio, 3 longo).
+- **Não conta**: bot, partida de uma pessoa só, partida com menos de 2 minutos e a mesma conta duas vezes na sala.
+- O mês vira no horário de Brasília. Cada conta guarda os últimos 13 meses e o total.
+- Quem já tinha partidas no ranking do Prancheta começa com elas no total, com pontos estimados: 15 por partida e 60 por vitória.
+- Quem joga junto entra no ranking um do outro. Quem foi tirado não volta sozinho.
+- O Sintonia em grupo manda `rec` em vez de colocação: não soma ponto, guarda a melhor marca (`recordeDe`).
+- `/conta/perfil` guarda o perfil do Kings. Com dois aparelhos salvando vale o último, mas título e temporada nunca somem.
+- Jogo novo com conta: ponha o peso em `PESO`, copie `conta.js` e `conta-sala.js`, escreva o `placar.js` do jogo e marque `conta: 1` em `src/jogos.js` da Central.
+
+Teste: `node tests/test_contas.js` (usa também os servidores dos outros jogos, se estiverem na pasta ao lado).
 
 ## Dados
 

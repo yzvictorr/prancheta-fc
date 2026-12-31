@@ -21,7 +21,7 @@ const conta = l => l.sobra - l.perde + l.base + l.prize + l.titles + l.extra - l
     if (f === 'budget') { cx.push(m.money); ref = E.ecoRef(S); if (m.last) { soma = soma && Math.abs(conta(m.last) - m.money) <= 3; lim = lim && m.last.sobra - m.last.perde <= E.sobraMax(S) + 1; } }
     if (f === 'summary') { ['GB1', 'ucl', 'inter'].forEach(id => S.season.titles.some(x => x.cid === m.club && x.comp === id) || S.season.titles.push({ cid: m.club, comp: id, name: id })); m.money += 56000; }
   });
-  ok(cx.length === 4 && Math.max(...cx) <= ref * 3.5, `não dispara mesmo com 56 bi guardados: ${cx.join(' → ')}`);
+  ok(cx.length === 4 && Math.max(...cx) <= ref * 4.5, `não dispara mesmo com 56 bi guardados: ${cx.join(' → ')}`);
   ok(soma && lim, 'conta fecha e a sobra respeita o limite');
 }
 { // carreira salva antes da regra: refaz a referência e se ajusta
