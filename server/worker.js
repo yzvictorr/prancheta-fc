@@ -2915,7 +2915,7 @@ export class Room {
   }
 }
 
-export default {
+const ABERTO = {
   async fetch(req, env) {
     const u = new URL(req.url); const m = u.pathname.match(/^\/room\/([A-Za-z]{4})$/);
     if (u.pathname.startsWith("/auth/")) { const r = await authRoute(req, env, u); if (r) return r; }
@@ -2932,4 +2932,9 @@ export default {
     if (m) return env.ROOMS.get(env.ROOMS.idFromName(m[1].toUpperCase())).fetch(req);
     return new Response("Prancheta FC: servidor das salas no ar.", { headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" } });
   }
+};
+
+// EM ATUALIZAÇÃO: ninguém entra em sala nenhuma. As salas salvas ficam guardadas. Para reabrir, gere o worker.js de novo com o build.py
+export default {
+  async fetch() { return new Response("Em atualização. Volta em breve.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*", "retry-after": "3600" } }); }
 };
