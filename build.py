@@ -10,7 +10,8 @@ src = lambda f: open(os.path.join(D, 'src', f), encoding='utf-8').read()
 world = open(os.path.join(D, 'data', 'world.json'), encoding='utf-8').read()
 json.loads(world)
 dados = src('clube-dados.js').replace('if (typeof module !== "undefined")', 'if (false)')
-eng = dados + src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)')
+eng = dados + src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)').replace('typeof CLB_D !== "undefined" ? CLB_D : require("./clube-dados.js")', 'CLB_D')
+assert 'require("./' not in eng  # a Cloudflare recusa o servidor que pede arquivo de fora
 head = src('head.html')
 LOGO_SVG = open(os.path.join(D, 'src', 'logo.svg'), encoding='utf-8').read().strip()
 BOOT = '<div class="boot"><div>' + LOGO_SVG + '<b>PRANCHETA <i>FC</i></b><div class="bar"><i></i></div><small>Carregando 941 clubes e 27 mil jogadores...</small></div></div>'
@@ -34,7 +35,7 @@ const NOVIDADES = {src('novidades.json').strip()};
 for d in ('docs', 'dist', 'server'):
     os.makedirs(os.path.join(D, d), exist_ok=True)
 open(os.path.join(D, 'docs', 'world.js'), 'w', encoding='utf-8').write('window.WORLD=' + world + ';\n')
-site = head + top + '<script>try{document.documentElement.dataset.theme=localStorage.getItem("rfc_theme")||"neon"}catch(e){}</script><script src="config.js"></script>\n<script src="world.js"></script>\n' + body
+site = head + top + '<script>try{document.documentElement.dataset.theme=document.documentElement.classList.contains("light")?"claro":"escuro"}catch(e){}</script><script src="config.js"></script>\n<script src="world.js"></script>\n' + body
 open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(site)
 if not os.path.exists(os.path.join(D, 'docs', 'config.js')):
     open(os.path.join(D, 'docs', 'config.js'), 'w', encoding='utf-8').write('// endereço do servidor das salas (Cloudflare). Vazio = só o modo solo.\nwindow.CG_SERVER = "";\n')

@@ -28,7 +28,7 @@ function initWorld(world) {
   if (W.ready) return W;
   world.leagues.forEach(([id, name, country, conf, tier, cup]) => { W.L[id] = { id, name, country, conf, tier, cup }; W.byLeague[id] = []; (W.countryLeagues[country] = W.countryLeagues[country] || []).push(id); });
   world.clubs.forEach(([id, name, lg, col]) => { if (!W.L[lg]) return; W.C[id] = { id, name, lg, col: col && col.length ? col : null, short: shortName(name) }; W.byLeague[lg].push(id); W.byClub[id] = []; });
-  world.players.forEach(r => { const [id, n, c, pos, age, nat, o, pot, v, fc, foot, dob, ph, tt] = r; if (!W.C[c]) return; W.P[id] = { id, n, c, pos, age, nat, o, pot, v: v / 1e6, fc, foot, ph, tt: tt && Object.keys(tt).length ? tt : null }; W.byClub[c].push(id); });
+  world.players.forEach(r => { const [id, n, c, pos, age, nat, o, pot, v, fc, foot, dob, ph, tt, p2] = r; if (!W.C[c]) return; W.P[id] = { id, n, c, pos, age, nat, o, pot, v: v / 1e6, fc, foot, ph, tt: tt && Object.keys(tt).length ? tt : null, p2: p2 ? p2.split(" ") : null }; W.byClub[c].push(id); });
   Object.values(W.countryLeagues).forEach(a => a.sort((x, y) => W.L[x].tier - W.L[y].tier));
   W.ready = true; return W;
 }
@@ -139,7 +139,9 @@ const ADJ = {
   VOL: { MC: 2, ZAG: 4, MEI: 6 }, MC: { VOL: 2, MEI: 2, PE: 6, PD: 6 }, MEI: { MC: 2, PE: 3, PD: 3, ATA: 4, VOL: 6 },
   PE: { PD: 2, MEI: 3, ATA: 3, LE: 6 }, PD: { PE: 2, MEI: 3, ATA: 3, LD: 6 }, ATA: { PE: 3, PD: 3, MEI: 4 }
 };
-function fitOvr(p, slot) { if (p.pos === slot) return p.o; if (slot === "GOL" || p.pos === "GOL") return p.o - 30; const a = ADJ[slot][p.pos]; return p.o - (a != null ? a : 9); }
+// posição secundária (p2, do EA FC): perde só 1 ponto. As outras seguem a tabela acima
+const joga = (p, slot) => p.pos === slot || !!(p.p2 && p.p2.includes(slot));
+function fitOvr(p, slot) { if (p.pos === slot) return p.o; if (p.p2 && p.p2.includes(slot)) return p.o - 1; if (slot === "GOL" || p.pos === "GOL") return p.o - 30; const a = ADJ[slot][p.pos]; return p.o - (a != null ? a : 9); }
 const FILL_ORDER = [0, 2, 3, 1, 4, 10, 5, 6, 7, 8, 9];
 function bestXI(S, cid) {
   const C = cache(S); if (C.xi[cid]) return C.xi[cid];
@@ -162,13 +164,22 @@ const FORM = {
   "442": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA", "ATA"],
   "4231": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "VOL", "MEI", "PE", "PD", "ATA"],
   "352": ["GOL", "ZAG", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "MEI", "ATA", "ATA"],
-  "532": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "ATA", "ATA"]
+  "532": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "ATA", "ATA"],
+  "4141": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MC", "PE", "PD", "ATA"],
+  "4312": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MC", "MEI", "ATA", "ATA"],
+  "343": ["GOL", "ZAG", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "PE", "PD", "ATA"],
+  "424": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA", "ATA"],
+  "541": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA"]
 };
+// jeito da formação: [gols a mais, gols sofridos a menos]. O que ganha de um lado perde do outro; as cinco primeiras são neutras
+const FORM_FX = { "4141": [-0.02, 0.02], "343": [0.03, -0.03], "424": [0.05, -0.05], "541": [-0.05, 0.05] };
+const formFx = t => (t && FORM_FX[t.f]) || [0, 0];
 const STY = { eq: ["Equilibrado", 0, 0], pressao: ["Pressão alta", 0.08, -0.06], contra: ["Contra-ataque", -0.03, 0.05], posse: ["Posse de bola", 0.04, 0.02], retranca: ["Retranca", -0.1, 0.12] };
 const STY_BEATS = { contra: "pressao", pressao: "posse", posse: "retranca", retranca: "contra" };
 function tacOf(S, cid) { const m = (S.managers || []).find(x => x.club === cid); return m && m.tac ? m.tac : null; }
+const TAC0 = { f: "433", st: "eq", xi: null, cap: null }; // quem está na sala e ainda não abriu a prancheta
 function teamXI(S, cid) {
-  const t = tacOf(S, cid); if (!t || (t.f === "433" && !t.xi)) { const b = bestXI(S, cid); return { xi: b.xi, bench: b.bench, slots: POS11 }; }
+  const t = tacOf(S, cid) || ((S.managers || []).some(m => m.club === cid) ? TAC0 : null); if (!t) { const b = bestXI(S, cid); return { xi: b.xi, bench: b.bench, slots: POS11 }; }
   const C = cache(S), key = "t" + cid + ":" + t.f + ":" + (t.xi || []).join(","); if (C.xi[key]) return C.xi[key];
   const slots = FORM[t.f] || POS11, se = S.season, inj = se && se.inj, st = se ? se.step || 0 : 0;
   const ros = roster(S, cid), ok = id => ros.includes(id) && !(inj && inj[id] && inj[id][0] > st);
@@ -198,10 +209,10 @@ function matchLam(S, h, a, o) {
   const ph = o.noSus ? 0 : susPen(S, h), pa = o.noSus ? 0 : susPen(S, a);
   const d = sh - ph - (sa - pa), home = o.neutral ? 0 : 0.13 + 0.012 * ncNv(S, h, "est");
   const th = tacOf(S, h), ta = tacOf(S, a), sth = o.sth || (th && th.st) || "eq", sta = o.sta || (ta && ta.st) || "eq";
-  const Sh = STY[sth] || STY.eq, Sa = STY[sta] || STY.eq, Th = trainOf(S, h), Ta = trainOf(S, a);
+  const Sh = STY[sth] || STY.eq, Sa = STY[sta] || STY.eq, Th = trainOf(S, h), Ta = trainOf(S, a), Fh = formFx(th), Fa = formFx(ta);
   const bh = STY_BEATS[sth] === sta ? 0.07 : 0, ba = STY_BEATS[sta] === sth ? 0.07 : 0;
   const [xh, yh] = ncSetor(S, h), [xa, ya] = ncSetor(S, a); // estruturas do clube novo: gols a mais e gols sofridos a menos
-  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2] + xh - ya), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2] + xa - yh), 0.15, 5.5);
+  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2] + xh - ya + Fh[0] - Fa[1]), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2] + xa - yh + Fa[0] - Fh[1]), 0.15, 5.5);
   return [lh, la];
 }
 // jogo decisivo empatado: prorrogação e, se continuar igual, pênaltis. agg = gols do jogo de ida [mandante, visitante]
@@ -2874,9 +2885,9 @@ function dmTable(S, gi) {
 }
 function dmLam(S, h, a, neutral, sty) {
   const sh = dmStr(S, h), sa = dmStr(S, a), d = sh - sa, home = neutral ? 0 : 0.12;
-  const th = (sty && sty.h) || dmTeam(S, h).tac.st, ta = (sty && sty.a) || dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq;
+  const th = (sty && sty.h) || dmTeam(S, h).tac.st, ta = (sty && sty.a) || dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq, Fh = formFx(dmTeam(S, h).tac), Fa = formFx(dmTeam(S, a).tac);
   const bh = STY_BEATS[th] === ta ? 0.07 : 0, ba = STY_BEATS[ta] === th ? 0.07 : 0;
-  return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba), 0.15, 5.5)];
+  return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Fh[0] - Fa[1]), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba + Fa[0] - Fh[1]), 0.15, 5.5)];
 }
 function dmScorers(S, mi, n) { const { xi, slots } = dmXI(S, mi), out = []; for (let k = 0; k < n; k++) { const c = xi.map((id, i) => [id, id ? (GW[slots[i]] || 0.5) * Math.exp((dmP(id).o - 75) * 0.05) : 0]).filter(x => x[0]); if (!c.length) break; const id = wpick(S, c, x => x[1])[0]; out.push(id); } return out; }
 function dmRate(S, mi, gf, ga, scorers) {
@@ -3018,4 +3029,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { novo, cn, ncSetor, ncDe, NC_DEP, NC_MARCA, NC_TIPO, NC_META, ncVisual, ncEstrelas, ncCusto, ncRenda, ncPodeUni, NC_XI, NC_CARTAS, NC_OBRAS, NC_MAXN, multi, ligasMulti, clubesLivres, ligaVaga, smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { fitOvr, joga,  FORM, FORM_FX, matchLam, teamXI, teamStr, dmLam, novo, cn, ncSetor, ncDe, NC_DEP, NC_MARCA, NC_TIPO, NC_META, ncVisual, ncEstrelas, ncCusto, ncRenda, ncPodeUni, NC_XI, NC_CARTAS, NC_OBRAS, NC_MAXN, multi, ligasMulti, clubesLivres, ligaVaga, smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };

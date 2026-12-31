@@ -47,7 +47,7 @@ for (const [v, g, b, temps] of SALAS.filter((x, i) => !PARTE || +PARTE === i + 1
   t = anda(S, t, x => x.phase === 'final', (x, tt) => {
     if (x.phase + x.season.n === ult) return; ult = x.phase + x.season.n;
     if (x.phase === 'budget' && x.season.n > 1) {
-      x.managers.forEach(m => { const l = m.last, gasto = E.ncDe(x, m).gasto; soma = soma && (m.money === 5 || Math.abs(l.sobra - l.perde + l.base + l.prize + l.titles + l.extra - l.queda - l.fine - l.renew + l.est + l.patro - gasto - m.money) <= 3); });
+      x.managers.forEach(m => { const l = m.last, cl = E.ncDe(x, m), gasto = cl.gasto, piso = 5 + Object.values(cl.abriu || {}).reduce((s, o) => s + o.of[o.i].pay, 0) + (cl.loja || 0) - gasto; soma = soma && (Math.abs(m.money - piso) < .1 || Math.abs(l.sobra - l.perde + l.base + l.prize + l.titles + l.extra - l.queda - l.fine - l.renew + l.est + l.patro - gasto - m.money) <= 3); });
       if (E.applyAction(x, Object.assign({ t: 'uniforme' }, olha('q')), 0, true, tt)) uni++; ok(!E.applyAction(x, Object.assign({ t: 'uniforme' }, olha('q')), 0, true, tt), 'dois uniformes no ano');
     }
     if (x.phase === 'end') { const u = x.uid, y = JSON.parse(JSON.stringify(x)); Object.assign(x, y); x.uid = u; }

@@ -33,7 +33,7 @@ Na Carreira, a opção "Cada um cria o seu" troca os clubes de verdade por clube
 - **Estúdio**: nome, estádio, escudo e quatro uniformes (principal, reserva, terceiro e goleiro), com as peças do Kings e mais 10 estampas, 1 gola, 10 combinações de cores e 6 identidades. Quem tem time salvo no Kings traz com a mesma conta. O clube fica guardado para as próximas partidas.
 - **Elenco sorteado**: a receita é igual para todos (um craque, alguns bons, o resto mediano e duas promessas). O clube criado entra na vaga de um dos mais fracos da liga.
 - **Contratos na sorte**: 5 cartas fechadas para o patrocínio master, 5 para o fornecedor e, com o estádio no nível Arena, 5 para o nome do estádio. Cada contrato tem valor, duração e meta com bônus, e a marca aparece no uniforme. Os patrocinadores e 4 fornecedores são inventados e têm logo desenhado em `src/marcas.js`. As 15 marcas de verdade usam o símbolo oficial (traçados do Simple Icons e da Wikimedia); na camisa vai só o símbolo. Uma troca por temporada.
-- **Melhorias**: 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
+- **Melhorias**: cada obra mostra o caminho inteiro, do nível atual ao último. São 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
 - **Estádio e identidade**: gramado, mosaico, hora, cores, apelido, torcida, grito e mascote. Só aparência (`c.x`, ação `visual`).
 - **Fama**: sobe e desce com a campanha, e aumenta contratos e venda de camisas.
 - **Estrelas**: dourada para liga, continental e mundial; prateada para copa nacional e supercopa.
@@ -60,7 +60,8 @@ Teste: `node tests/test_ligas.js`.
 
 - 🏆 **Copa espera o clássico**: os outros resultados da fase, o próximo sorteio e a fase seguinte só saem quando o último clássico daquela copa acaba. No modo rápido, a simulação para no mês em que houver clássico de copa.
 - ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, na liga e nas copas (fase de grupos, mata-mata com ida e volta, prorrogação e pênaltis, finais e supercopas), com escolha de estilo no intervalo, secreta até a bola voltar a rolar. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
-- 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
+- 📋 **Prancheta**: 10 formações, cada uma com a força do seu time nela (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2, 4-1-4-1, 4-3-1-2, 3-4-3, 4-2-4 e 5-4-1), estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador. Formação aberta faz e sofre mais gols; fechada, o contrário (`FORM_FX`).
+- 🔀 **Posições secundárias**: 11 mil jogadores jogam em mais de um lugar e perdem só 1 ponto na secundária. Vêm do EA FC (SoFIFA) por `tools/posicoes.py`, na coluna `pos2` de `data/world.json`.
 - 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês, de over, potencial e valor, para o mundo inteiro: clubes da sala, clubes do computador e jogadores do mercado. A carta mostra ▲ ou ▼ com quanto o over mudou.
 - 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
 - 💾 **Salvar e continuar outro dia**: quem comanda a sala salva a partida, e todo mundo volta depois pela página inicial ou pelo código, com os mesmos clubes, elencos, dinheiro e títulos. O relógio para e ninguém vira bot enquanto isso. Se todo mundo sair sem salvar, a sala guarda sozinha.
@@ -69,7 +70,7 @@ Teste: `node tests/test_ligas.js`.
 - 🔐 **Conta com Discord ou Google**: perfil, foto, histórico e salas em qualquer aparelho.
 - 👀 **Espectadores**: quem chega com a sala cheia ou o jogo começado assiste ao vivo.
 - 🎥 **Modo streamer**: esconde o código da sala e as escolhas secretas.
-- 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar. No Modo Draft, a imagem traz quem foi campeão, o placar da final, o time titular no campo, o craque, quem fez mais gols e a colocação de todo mundo.
+- 🎨 Narração, som da torcida, reações e imagem do resultado para compartilhar. No Modo Draft, a imagem traz quem foi campeão, o placar da final, o time titular no campo, o craque, quem fez mais gols e a colocação de todo mundo.
 
 ## Momentos grandes
 No fim da temporada, o título mais importante conquistado por um presidente da sala aparece em tela cheia, com o escudo do clube no troféu 3D. O campeão da resenha também ganha a sua cena. Um toque pula.
@@ -144,6 +145,9 @@ O servidor do Prancheta guarda o login e o ranking da turma para a Central e os 
 - Jogo novo com conta: ponha o peso em `PESO`, copie `conta.js` e `conta-sala.js`, escreva o `placar.js` do jogo e marque `conta: 1` em `src/jogos.js` da Central.
 
 Teste: `node tests/test_contas.js` (usa também os servidores dos outros jogos, se estiverem na pasta ao lado).
+
+## Sala parada 😴
+Se ninguém mexe por 3 minutos e não há cronômetro correndo, a sala dorme no servidor para não gastar à toa. Ninguém é desconectado: a primeira jogada de qualquer pessoa acorda a sala do jeito que estava. Teste: `node tests/test_sono.js`.
 
 ## Dados
 
