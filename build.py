@@ -10,7 +10,8 @@ src = lambda f: open(os.path.join(D, 'src', f), encoding='utf-8').read()
 world = open(os.path.join(D, 'data', 'world.json'), encoding='utf-8').read()
 json.loads(world)
 dados = src('clube-dados.js').replace('if (typeof module !== "undefined")', 'if (false)')
-eng = dados + src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)')
+eng = dados + src('engine.js').replace('if (typeof module !== "undefined")', 'if (false)').replace('typeof CLB_D !== "undefined" ? CLB_D : require("./clube-dados.js")', 'CLB_D')
+assert 'require("./' not in eng  # a Cloudflare recusa o servidor que pede arquivo de fora
 head = src('head.html')
 LOGO_SVG = open(os.path.join(D, 'src', 'logo.svg'), encoding='utf-8').read().strip()
 BOOT = '<div class="boot"><div>' + LOGO_SVG + '<b>PRANCHETA <i>FC</i></b><div class="bar"><i></i></div><small>Carregando 941 clubes e 27 mil jogadores...</small></div></div>'

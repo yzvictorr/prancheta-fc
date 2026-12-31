@@ -145,6 +145,9 @@ O servidor do Prancheta guarda o login e o ranking da turma para a Central e os 
 
 Teste: `node tests/test_contas.js` (usa também os servidores dos outros jogos, se estiverem na pasta ao lado).
 
+## Sala parada 😴
+Se ninguém mexe por 3 minutos e não há cronômetro correndo, a sala dorme no servidor para não gastar à toa. Ninguém é desconectado: a primeira jogada de qualquer pessoa acorda a sala do jeito que estava. Teste: `node tests/test_sono.js`.
+
 ## Dados
 
 56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.

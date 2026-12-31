@@ -4110,7 +4110,7 @@ function offseason(S, now) {
 /* ================= CLUBE NOVO =================
    Cada presidente cria um clube do zero (nome, escudo e uniformes) e sorteia o elenco. O clube entra na vaga de um clube fraco da liga
    e usa o mesmo número dele, então ligas, copas e mundiais funcionam igual. Tudo fica em S.nc[número do clube]; W é de todas as salas e não muda. */
-const CD = typeof CLB_D !== "undefined" ? CLB_D : require("./clube-dados.js");
+const CD = CLB_D;
 const novo = S => !!S.settings.novo && career(S);
 const ncDe = (S, m) => (m && m.club && S.nc && S.nc[m.club]) || null;
 const cn = (S, c) => S.nc && S.nc[c] ? S.nc[c].n : W.C[c].name, cs = (S, c) => S.nc && S.nc[c] ? S.nc[c].n : W.C[c].short;

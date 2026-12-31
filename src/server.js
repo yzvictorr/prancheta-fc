@@ -78,6 +78,7 @@ async function userRoute(req, env, u) {
   const stub = env.ROOMS.get(env.ROOMS.idFromName("user:" + uid));
   return stub.fetch(new Request("https://x/acct/u", { method: req.method === "POST" ? "POST" : "GET", body: req.method === "POST" ? body : undefined }));
 }
+const HB = '{"t":"hb"}', PARADA_MS = 180000; // depois de 3 min sem ninguém mexer e sem cronômetro, a sala dorme
 export class Room {
   constructor(state, env) {
     this.state = state; this.env = env; this.S = null;
@@ -85,7 +86,8 @@ export class Room {
     this.dirty = false; this.lastS = 0; this.lastSave = 0; this.saveDirty = false; this.loop = null; this.since = Date.now(); this.awayChk = 0;
     // o estado passa de 128 KB: é guardado em pedaços
     this.uids = {};
-    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); this.velho = true; } } catch (e) { } });
+    this.tentou = 0; this.recolhe();
+    state.blockConcurrencyWhile(async () => { try { this.uids = (await state.storage.get("uids")) || {}; } catch (e) { } try { const n = await state.storage.get("n"); if (n) { const parts = await state.storage.get(Array.from({ length: n }, (_, i) => "s" + i)); let j = ""; for (let i = 0; i < n; i++) j += parts.get("s" + i) || ""; this.S = JSON.parse(j); this.velho = !this.socks.size; } } catch (e) { } });
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -94,10 +96,7 @@ export class Room {
     if (url.pathname.startsWith("/placar/")) return placarRota(this.state.storage, req, url);
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Prancheta FC: sala " + (this.S ? this.S.code : "vazia"), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
-    ws.accept(); ws.pid = null; this.socks.add(ws);
-    ws.addEventListener("message", ev => { try { this.onMsg(ws, JSON.parse(ev.data)); } catch (e) { } });
-    const gone = () => { if (!this.socks.has(ws)) return; this.socks.delete(ws); if (ws.pid) this.closedAt[ws.pid] = Date.now(); this.awayChk = 0; };
-    ws.addEventListener("close", gone); ws.addEventListener("error", gone);
+    this.state.acceptWebSocket(ws); ws.pid = null; this.socks.add(ws); this.mexeu = Date.now();
     this.startLoop();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -118,7 +117,7 @@ export class Room {
   all(o) { const s = JSON.stringify(o); this.socks.forEach(ws => { if (ws.ok) this.send(ws, s); }); }
   online(pid, t) {
     if (!pid) return false;
-    for (const ws of this.socks) if (ws.pid === pid && t - (this.last[pid] || 0) < SILENT_MS) return true;
+    for (const ws of this.socks) if (ws.pid === pid && t - this.visto(ws) < SILENT_MS) return true;
     if (this.bye[pid]) return false;
     const c = this.closedAt[pid]; return !!c && t - c < AWAY_GRACE;
   }
@@ -150,7 +149,7 @@ export class Room {
     if (m.t === "fullS") { if (this.dirty) this.sendS(t); this.send(ws, { t: "S", S: pubS(this.S) }); return; }
     if (m.t === "in") this.intents(pid, Array.isArray(m.q) ? m.q : [m]);
   }
-  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: pubS(this.S) }); ws.ok = true; }
+  welcome(ws) { if (this.dirty || !this.prevS) this.sendS(Date.now()); this.send(ws, { t: "S", S: pubS(this.S) }); ws.ok = true; this.marca(ws); }
   sendS(t) {
     this.dirty = false; this.lastS = t; this.S.now = t; const S = pubS(this.S);
     const base = this.prevRev, df = mkDiff(this.prevS, S); this.prevS = df.next; this.prevRev = S.rev;
@@ -171,6 +170,40 @@ export class Room {
     if (changed && q.some(it => it && it.a && it.a.t === "pause")) this.save(true);
   }
   commit() { this.S.rev = (this.S.rev || 0) + 1; this.dirty = true; this.saveDirty = true; }
+  // ---- sala parada dorme: a conexão continua aberta, mas o Cloudflare tira a sala da memória e para de cobrar.
+  // Quem responde ao "estou aqui" (hb) é o próprio Cloudflare; a primeira ação de alguém acorda tudo onde estava.
+  recolhe() { // conexões que já existiam antes da soneca
+    try { this.state.setWebSocketAutoResponse(new WebSocketRequestResponsePair(HB, HB)); } catch (e) { }
+    this.state.getWebSockets().forEach(ws => this.adota(ws));
+    this.mexeu = this.socks.size ? 0 : Date.now(); if (this.socks.size) this.since = 0;
+  }
+  adota(ws) { if (this.socks.has(ws)) return; const a = ws.deserializeAttachment() || {}; ws.pid = a.pid || null; ws.ok = !!a.ok; this.socks.add(ws); }
+  marca(ws) { try { ws.serializeAttachment({ pid: ws.pid, ok: ws.ok ? 1 : 0 }); } catch (e) { } }
+  visto(ws) { const a = this.state.getWebSocketAutoResponseTimestamp(ws); return Math.max(this.last[ws.pid] || 0, a ? +a : 0); }
+  webSocketMessage(ws, j) {
+    this.adota(ws); let m; try { m = JSON.parse(j); } catch (e) { return; }
+    if (m && m.t !== "hb") this.mexeu = Date.now();
+    this.startLoop(); try { this.onMsg(ws, m); } catch (e) { }
+  }
+  webSocketClose(ws) { this.adota(ws); this.foi(ws); try { ws.close(1000); } catch (e) { } }
+  webSocketError(ws) { this.adota(ws); this.foi(ws); }
+  foi(ws) {
+    if (!this.socks.has(ws)) return; if (ws.pid) { this.last[ws.pid] = this.visto(ws); this.closedAt[ws.pid] = Date.now(); }
+    this.socks.delete(ws); this.awayChk = 0; this.mexeu = Date.now(); this.startLoop();
+  }
+  parada(t) { // nenhum cronômetro para vencer: testa numa cópia se o jogo andaria sozinho
+    try { const c = JSON.parse(JSON.stringify(this.S)); return !gameTick(c, t + 600000) && !gameTick(c, t + 1200000); } catch (e) { return false; }
+  }
+  async dormir(t) {
+    this.tentou = t; if (!this.parada(t)) return;
+    clearInterval(this.loop); this.loop = null; const st = this.state.storage, nova = !!this.mexeu; this.mexeu = 0;
+    try {
+      await this.save(nova); if (nova) await st.put("sono", t);
+      const z = nova ? t : (await st.get("sono")) || t;
+      if (this.loop) return; if (this.saveDirty) return this.startLoop();
+      await st.setAlarm(Date.now() + (t - z < 600000 ? 60000 : 300000)); // de vez em quando confere se alguém caiu
+    } catch (e) { this.startLoop(); }
+  }
   startLoop() { if (this.loop) return; this.loop = setInterval(() => this.tick(), 250); this.state.storage.setAlarm(Date.now() + 30000).catch(() => { }); }
   tick() {
     const S = this.S, t = Date.now();
@@ -179,9 +212,10 @@ export class Room {
     if ((S.phase === "final" || S.phase === "dmend") && !S.ranked) { S.ranked = 1; this.commit(); this.sendRank(S).catch(() => { }); }
     // quem está logado na mesma sala vira amigo assim que a partida começa (ex.: a galera da call do Discord)
     if (S.phase !== "lobby") { const us = [...new Set(S.managers.filter(m => !m.cpu && this.uids[m.pid]).map(m => this.uids[m.pid]))].sort(), mk = us.join(","); if (us.length > 1 && this.metK !== mk) { this.metK = mk; this.meet(us).catch(() => { }); } }
-    try { if (gameTick(S, t)) this.commit(); if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
+    try { if (gameTick(S, t)) { this.mexeu = t; this.commit(); } if (t - this.awayChk > 2000) { this.awayChk = t; this.awayCheck(t); } } catch (e) { }
     if (this.dirty && t - this.lastS >= 150) this.sendS(t);
     if (this.saveDirty && t - this.lastSave > 10000) this.save();
+    if (!this.dirty && t - this.mexeu > PARADA_MS && t - this.tentou > 30000) this.dormir(t);
   }
   async save(now) {
     if (!this.S || (!this.saveDirty && !now)) return;
