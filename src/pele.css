@@ -1,0 +1,42 @@
+/* Prancheta: a mesa do técnico toda verde. Feltro no fundo, painéis de lousa verde, madeira em volta e post-it só nos avisos */
+html.nova{--lousa:#123c29;--lousa2:#174a33;--risco:#3f7f5c;--surface:#123c29;--surface2:#174a33;--line:#3f7f5c;--ink:#f6f3e4;--muted:#b9d3c0}
+html.nova,html.nova body{background:#1d5138!important}
+html.nova body{background:
+ linear-gradient(90deg,#4a2a15 0 10px,#0000 10px calc(100% - 10px),#4a2a15 calc(100% - 10px)) fixed,
+ repeating-linear-gradient(91deg,#0000 0 5px,#0000000d 5px 6px) fixed,repeating-linear-gradient(1deg,#0000 0 4px,#ffffff08 4px 5px) fixed,
+ radial-gradient(ellipse 80% 70% at 50% 0,#2f7a54,#1d5138 65%,#153d2a) fixed!important}
+html.nova body::before,html.nova body::after{display:none!important}
+/* madeira */
+html.nova .top,html.nova header.top{background:repeating-linear-gradient(1deg,#6b3f20 0 7px,#623819 7px 14px,#734524 14px 20px)!important;border-bottom:5px solid #3a200f!important;box-shadow:0 6px 16px #0007!important;--ink:#fff3d9;--muted:#f0d9b0}
+html.nova .top :is(.btn,.cenbt){background:transparent!important;box-shadow:none!important}html.nova .top :is(.chip,.pill){background:#3a200fcc!important}html.nova .top :is(.chip,.btn,.pill,.cenbt){color:#fff3d9!important;border-color:#a97a45!important}html.nova .top :is(.btn,.cenbt) *{color:inherit!important}html.nova .top .brand,html.nova .top .brand *{color:#fff3d9!important}html.nova .top .brand b,html.nova .top .chip b{color:#ffd35a!important}
+html.nova .steps span{color:#f0d9b0!important;border-color:#a97a45!important;background:none!important}html.nova .steps span.on{background:#ffd35a!important;color:#3a200f!important}
+html.nova .snav{background:#3a200f!important;border:3px solid #6b3f20!important;border-radius:6px!important;box-shadow:0 10px 20px #0007!important;padding:8px!important}
+html.nova .snav .nv{background:#54301a!important;color:#fbe9c8!important;border-radius:3px 12px 12px 3px!important;border:0!important;box-shadow:0 2px 0 #0004}html.nova .snav .nv *{color:inherit}html.nova .snav .nv.on{background:#ffd35a!important;color:#33281a!important;transform:translateX(9px)}
+html.nova :is(.bnav,.mnav2){background:#3a200f!important;border-top:4px solid #6b3f20!important}html.nova .bnav button,html.nova .mnav2 .nv,html.nova .mnav2 .nv *{color:#f0d9b0!important}html.nova .bnav button.on,html.nova .mnav2 .nv.on{background:#ffd35a!important}html.nova .bnav button.on,html.nova .bnav button.on *,html.nova .mnav2 .nv.on,html.nova .mnav2 .nv.on *{color:#33281a!important}html.nova .mnav2 .badge{color:#fff!important}
+/* lousa verde */
+html.nova main :is(.card,.edsec,.st2,.banner,.hero2){border:2px solid var(--risco)!important;border-radius:6px!important;background:linear-gradient(170deg,#ffffff0a,#0000 40%),var(--lousa)!important;box-shadow:0 12px 22px #0006!important}
+html.nova main .banner::before,html.nova main .banner::after{display:none!important}
+html.nova main :is(.roundbar span,.tabs button,.flash){background:var(--lousa2)!important;border-color:var(--risco)!important;color:var(--ink)!important}
+html.nova main .roundbar .now,html.nova main .tabs button.on,html.nova main .dmtabs button.on{background:#ffd35a!important;color:#33281a!important}
+html.nova main .btn:not(.gold):not(.red):not(.go){background:transparent!important;border-color:#8fcaa8!important;color:#f6f3e4!important;box-shadow:none!important}html.nova main .btn:not(.gold):not(.red):not(.go):hover:not(:disabled){background:#ffffff1a!important}
+html.nova :is(input,select,textarea){background:#0c2c1d!important;border-color:var(--risco)!important;color:#f6f3e4!important}
+html.nova main table th{background:#0c2c1d!important;color:#ffe29a!important}
+/* dica e missões: post-it */
+html.nova .tip,html.nova .mis{border:0!important;border-radius:2px!important;background:linear-gradient(#ffe98a,#ffdf66)!important;color:#33281a!important;box-shadow:0 10px 16px -4px #0006!important}html.nova .tip *:not(.btn):not(.btn *),html.nova .mis,html.nova .mis *:not(.pill):not(.btn){color:#33281a!important;text-shadow:none!important}
+html.nova .tip{transform:rotate(-.4deg)}html.nova main .tip .btn:not(.gold):not(.red):not(.go){background:transparent!important;color:#33281a!important;border-color:#33281a55!important}
+/* a prancheta com o campo */
+html.nova .pitchbox{border:0!important;overflow:visible!important;border-radius:4px!important;box-shadow:0 0 0 5px #f6f0dc,0 0 0 22px #8a5a30,0 0 0 25px #5c3817,0 22px 34px 20px #0005!important;margin:64px auto 34px!important;width:calc(100% - 56px)!important;background:repeating-linear-gradient(180deg,#2c8a55 0 9%,#267c4b 9% 18%)!important}
+html.nova .pitchbox::before{content:"";position:absolute;left:50%;top:-52px;width:150px;height:44px;transform:translateX(-50%);z-index:4;border-radius:10px 10px 4px 4px;background:radial-gradient(circle at 50% 13px,#5c3817 7px,#0000 7.500px),linear-gradient(#eef1f4,#9ba5b0);box-shadow:0 4px 6px #0006,inset 0 -4px 0 #7d8894}
+html.nova .pitchbox .pp>:is(img,.silh){border:4px solid #fff8e6!important;box-shadow:0 5px 0 #0c3a22,0 9px 10px #0007!important}
+html.nova .pc{box-shadow:0 14px 22px #0008!important}
+html.nova main .dmclock{border:4px solid #6b3f20!important;border-radius:8px!important}
+html.nova .reactbar,html.nova .reactbar .rtog{background:#3a200f!important;border-color:#a97a45!important}
+html.nova main .live .sty.on{outline:4px solid #ffd35a}
+@media(max-width:700px){html.nova .snav .nv.on{transform:none}html.nova .pitchbox{width:calc(100% - 46px)!important}}
+html.nova .btn.gold{background:transparent!important;color:#ffdc63!important;border-color:#ffdc63!important;box-shadow:none!important}html.nova .btn.gold:hover:not(:disabled){background:#ffdc6326!important}html.nova .btn.gold *{color:inherit!important}
+html.nova .tip .btn.gold{color:#33281a!important;border-color:#33281a!important}html.nova .tip .btn.gold:hover{background:#33281a1f!important}
+html.nova :is(.gd,.gdbox,.gd-box,.sheetbox,.sheetbox2,.mbox,.modal>div){background:#123c29!important;border-color:#3f7f5c!important}
+
+/* janela de regras: fundo cheio e aba marcada legível */
+html.nova dialog{background:#123c29!important;border:2px solid #3f7f5c!important;color:#f4f1e4!important}
+html.nova dialog .gdb button[aria-pressed=true]{color:#123c29!important}html.nova dialog .gda button[aria-pressed=true]{color:#ffd23f!important}

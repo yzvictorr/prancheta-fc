@@ -48,7 +48,7 @@ function ncPainelX(d, aba, nv) {
 function ncEditor(d) { const ab = UI.ncAba || "est"; return `<div class="nctabs" role="tablist">${NC_ABAS.map(([k, n]) => `<button role="tab" aria-selected="${ab === k}" class="${ab === k ? "on" : ""}" data-a="ncaba" data-k="${k}">${n}</button>`).join("")}</div><div class="card">${ab === "est" ? ncEst(d) : ncPainelX(d, ab, 3)}</div>`; }
 function ncCriar() { // fase de criação: o estúdio de cada um e quem já terminou
   const m = me(), d = m ? ncRascunho() : null, pronto = m && m.nvOk;
-  return banner("Clube novo", pronto ? "Clube pronto" : "Crie o seu clube", pronto ? "O elenco é sorteado assim que todos terminarem." : "Escudo, uniformes, nome e estádio. Quando terminar, confirme.", dlEl(S.deadline), "var(--gold)") +
+  return banner("Clube novo", pronto ? "Clube pronto" : "Crie o seu clube", pronto ? "Os pacotes de jogadores abrem assim que todos terminarem." : "Escudo, uniformes, nome e estádio. Quando terminar, confirme.", dlEl(S.deadline, 1), "var(--gold)") +
     `<div class="nclista">${S.managers.map((x, i) => `<span style="--c:${x.color}">${x.nv ? ncEscudo(x.nv.crest) : `<i class="ncv"></i>`}<span><b>${esc(x.nv ? x.nv.n : x.name)}</b><small>${isBot(S, i) ? "Bot, clube sorteado" : x.nvOk ? `${esc(x.name)}, pronto` : `${esc(x.name)}, criando`}</small></span></span>`).join("")}</div>` +
     (!m ? "" : pronto ? `<div class="card ncpronto">${ncEscudo(m.nv.crest, "xl")}${ncDes("f", m.nv.kit, 110, m.nv.crest)}${ncDes("f", m.nv.kit2, 110, m.nv.crest)}<div><h3>${esc(m.nv.n)}</h3><p class="muted">${esc(m.nv.es || "Estádio " + m.nv.n)}</p><button class="btn" data-a="ncvolta">Mexer de novo</button></div></div>`
       : `${ncCampos(d)}${ncEditor(d)}<div class="ncbar"><b>${esc(d.team)}</b><button class="btn gold big" data-a="ncok">Clube pronto</button></div>`);
@@ -59,14 +59,47 @@ function ncLobby() { // cartão "seu clube" no vestiário
   return `<div class="card nclob">${d ? `${ncEscudo(d.crest, "xl")}${ncKits(d, 84)}<div><h3>${esc(d.team)}</h3><p class="muted small">Já está no vestiário. Você ainda pode mudar até a partida começar.</p><button class="btn" data-a="nced">Editar clube</button></div>` : `<div><h3>Seu clube ainda não existe</h3><p class="muted small">Crie agora com calma. Quem começar sem clube tem alguns minutos para criar depois.</p><button class="btn gold" data-a="nced">Criar meu clube</button></div>`}</div>`;
 }
 
-/* ---------- começo da temporada: elenco sorteado, contratos e uniforme ---------- */
-const NC_PACOTE = [["Craque", (p, i) => i === 0], ["Goleiros e defesa", p => ["GOL", "ZAG", "LD", "LE"].includes(p.pos)], ["Meio-campo", p => ["VOL", "MC", "MEI"].includes(p.pos)], ["Ataque", () => true]];
+/* ---------- montagem do elenco em 5 pacotes: abre, marca quem fica, o resto é descartado ---------- */
+const PK_COR = { craque: "c-ouro", joia: "prom", velha: "vet" };
+function pkUI() { const x = S.pk.m[myIdx()], k = [S.uid, x.k, x.tk === x.k ? 1 : 0].join(); if (!UI.pk || UI.pk.key !== k) UI.pk = { key: k, sel: [], ab: x.tk === x.k, t: x.tk === x.k ? Date.now() : 0 }; return UI.pk; } // pacote trocado já vem aberto
+function pkEnv(k, cid, cls, dentro) { const c = S.nc[cid]; return `<span class="pkenv ${PK[k].k} ${cls || ""}">${c ? ncEscudo(c.crest, "lg") : ""}<b>${PK[k].n}</b>${dentro || ""}</span>`; }
+// melhor time com quem já está no clube, no 4-3-3, e o banco
+function pkOnze(ps) {
+  const sl = FORM["433"], xi = new Array(11).fill(null), us = new Set(), L = [];
+  sl.forEach((s, i) => ps.forEach(p => L.push([fitOvr(p, s) + (p.pos === s ? .5 : 0), i, p]))); L.sort((a, b) => b[0] - a[0]).forEach(([v, i, p]) => { if (!xi[i] && !us.has(p.id) && v > p.o - 6) { xi[i] = p; us.add(p.id); } });
+  return { xi, sl, banco: ps.filter(p => !us.has(p.id)).sort((a, b) => b.o - a.o) };
+}
+function pkCampo(ps, novos) {
+  const { xi, sl, banco } = pkOnze(ps), XY = FXY["433"], nv = new Set(novos || []);
+  return `<div class="pitchbox pkcampo"><div class="lines"></div><div class="half"></div><div class="circ"></div><div class="box"></div><div class="box t"></div>${xi.map((p, i) => `<div class="pp ${p ? (nv.has(p.id) ? "new" : "") : "empty"}" style="left:${XY[i][0]}%;top:${XY[i][1]}%">${p ? photo(p, "") : `<span class="pkv">${sl[i]}</span>`}${p ? `<span class="o">${fitOvr(p, sl[i])}</span><span class="n">${esc(p.n.split(" ").slice(-1)[0])}</span>` : ""}</div>`).join("")}</div>
+    ${banco.length ? `<div class="pkbanco">${banco.map(p => `<span class="${nv.has(p.id) ? "nv" : ""}"><i>${p.pos}</i>${esc(p.n.split(" ").slice(-1)[0])}<b class="num">${p.o}</b></span>`).join("")}</div>` : ""}`;
+}
+function pkGente() {
+  return `<div class="pkgente">${S.managers.map((m, i) => { const x = S.pk.m[i]; return `<span style="--c:${m.color}">${crest(m.club)}<span><b>${esc(m.team)}</b><small>${esc(m.name)}${x.fim ? ", elenco pronto" : `, pacote ${x.k + 1} de ${PK.length}`}</small></span></span>`; }).join("")}</div>`;
+}
+function pkView() {
+  const i = myIdx(), m = me(), x = m && S.pk.m[i];
+  if (!x) return banner("Clube novo", "Abrindo os pacotes", "Cada presidente escolhe quem fica no elenco.", dlEl(S.deadline, 1), "var(--gold)") + pkGente();
+  const el = x.el.map(P);
+  if (x.fim) return banner("Clube novo", "Elenco montado", "O orçamento aparece assim que todos terminarem.", dlEl(S.deadline, 1), "var(--gold)") + `<div class="pkfim"><div>${pkCampo(el)}</div><div><h3 class="nch">Quem ainda está escolhendo</h3>${pkGente()}</div></div>`;
+  const u = pkUI(), d = PK[x.k], total = PK.reduce((s, q) => s + q.q, 0), sel = u.sel.filter(id => x.c.includes(id)), erro = pkErro(S, x, sel), cheio = sel.length === d.q, saindo = u.sai ? "sai" : "", dando = Date.now() - u.t < 1100;
+  const trilha = `<ol class="pktrilha">${PK.map((q, k) => `<li class="${k < x.k ? "foi" : k === x.k ? "agora" : ""}">${pkEnv(k, m.club, "mini" + (k < x.k ? " aberto" : ""))}<small>${k < x.k ? "Aberto" : `Ficam ${q.q}`}</small></li>`).join("")}</ol>`;
+  const topo = `<div class="pktopo"><div><h2>Monte o seu elenco</h2><p class="muted">${esc(d.n)}: ${esc(d.t)}</p></div>${dlEl(S.deadline, 1)}</div>`;
+  const f = pkFalta(el.concat(sel.map(P))), falta = pkSoma(f) ? `Para fechar o time: <b>${pkLista(f)}</b>.` : "O time já fecha. O resto é escolha sua.";
+  const lado = `<aside class="pklado"><div class="pkcab"><b>Seu elenco</b><span class="num">${el.length + sel.length}<i> de ${total}</i></span></div>${pkCampo(el.concat(sel.map(P)), sel)}
+    <p class="pkfalta">${falta}</p></aside>`;
+  if (!u.ab) return `${topo}${trilha}<div class="pkmesa"><div class="pkfechado"><button data-a="pkabre" aria-label="Abrir o pacote ${esc(d.n)}">${pkEnv(x.k, m.club, "grande", `<em>${d.c.length} cartas</em>`)}</button><p>Aparecem ${d.c.length} cartas e ficam <b>${d.q}</b>. As outras voltam para o mercado.</p><button class="btn gold big" data-a="pkabre">Abrir pacote</button></div>${lado}</div>`;
+  const cartas = x.c.map((id, n) => {
+    const p = P(id), on = sel.includes(id), fora = !on && cheio;
+    return `<button class="pkc ${on ? "on" : ""} ${fora ? "fora" : ""} ${dando ? "da" : ""} ${saindo}" style="--n:${n}" data-a="pkm" data-id="${id}" aria-pressed="${on}" aria-label="${esc(p.n)}, ${p.pos}, ${p.o}">${fut(p, null, { label: d.um, cls: PK_COR[d.k] || "" })}<span class="pkse">${on ? "Fica" : fora ? "Descartado" : "Ficar com ele"}</span></button>`;
+  }).join("");
+  return `${topo}${trilha}<p class="pkfalta cel">${falta}</p><div class="pkmesa"><div><div class="pkcartas">${cartas}</div></div>${lado}</div>
+    <div class="ncbar pkbar"><div><b class="num">${sel.length} de ${d.q}</b><span class="${cheio && erro ? "bad" : ""}">${erro ? esc(erro) : `${x.c.length - d.q} ${x.c.length - d.q === 1 ? "carta volta" : "cartas voltam"} para o mercado.`}</span></div>${x.tr ? `<button class="btn ghost" data-a="pktroca" title="Descarta o pacote inteiro e abre outro igual. Só uma vez.">${UI.pkSure === x.k + 1 ? "Descartar tudo?" : "Trocar<span> o pacote</span> (1)"}</button>` : ""}<button class="btn gold big" data-a="pkok" ${erro || u.sai ? "disabled" : ""}>Confirmar</button></div>`;
+}
+// na tela do orçamento: o time que saiu dos pacotes
 function ncElenco() {
-  const m = me(), c = m && ncDe(S, m); if (!c || !c.el) return ""; const ps = c.el.map(P).filter(Boolean).sort((a, b) => b.o - a.o), G = NC_PACOTE.map(() => []); ps.forEach((p, i) => G[NC_PACOTE.findIndex(x => x[1](p, i))].push(p));
-  const ab = UI.ncAb = UI.ncAb && UI.ncAb.u === S.uid ? UI.ncAb : { u: S.uid }, falta = G.some((x, i) => !ab[i]);
-  return `<div class="sec"><h2>O elenco sorteado</h2><span class="muted small">A receita é a mesma para todos: um craque, alguns bons, o resto mediano e duas promessas.</span></div>
-    <div class="ncpacs">${G.map((L, i) => ab[i] ? "" : `<button class="ncpac p${i}" data-a="ncpac" data-k="${i}" style="--a:${c.col[0]};--b:${c.col[1]}">${ncEscudo(c.crest, "lg")}<b>${NC_PACOTE[i][0]}</b><small>${L.length} ${L.length === 1 ? "jogador" : "jogadores"}</small></button>`).join("")}${falta ? `<button class="btn" data-a="ncpac" data-k="t">Abrir todos</button>` : ""}</div>
-    ${G.map((L, i) => ab[i] ? `<h3 class="nch">${NC_PACOTE[i][0]}</h3><div class="${i ? "growth" : "cards"} ncel">${L.map((p, k) => i ? `<div class="gro" style="--c:${m.color};--d:${k * 40}ms">${photo(p, "gph")}<div><b>${esc(p.n)}</b><div class="small muted">${p.pos} · ${p.age} anos · veio do ${esc((NCO[W.P[p.id].c] || W.C[W.P[p.id].c]).short)}</div></div><div class="gnum num"><span>${p.o}</span><s>pot ${p.pot}</s></div></div>` : fut(p, null, { label: "Seu craque" })).join("")}</div>` : "").join("")}`;
+  const m = me(), c = m && ncDe(S, m); if (!c || !c.el) return ""; const ps = c.el.map(P).filter(Boolean);
+  return `<div class="sec"><h2>Seu elenco</h2><span class="muted small">Os ${ps.length} que você escolheu. No mercado dá para trocar os titulares.</span></div><div class="pkres">${pkCampo(ps)}</div>`;
 }
 // a marca na carta: logo e nome; quando o logo já é o nome escrito, só ele
 const NC_LETRA = { russo: "'Russo One',sans-serif", sans: "Archivo,Arial,sans-serif", display: "var(--display)" };
@@ -128,8 +161,8 @@ function ncEstadio(c) {
 function ncObras(m, c, curto) {
   const i = S.managers.indexOf(m), eu = i === myIdx(), pode = eu && NC_OBRA_PH.includes(S.phase), resta = NC_OBRAS - (c.ob || 0);
   return `<div class="sec"><h2>Melhorias do clube</h2><span class="muted small">${eu ? (pode ? (resta ? `${resta === 1 ? "Mais uma obra" : `${resta} obras`} nesta temporada. Em caixa: ${money(m.money)}.` : "As obras desta temporada já acabaram.") : "As obras param durante as cartas, o mercado e a janela.") : ""}</span></div>
-  <div class="ncdeps">${Object.keys(NC_DEP).map(k => { const D = NC_DEP[k], l = c.up[k], v = ncCusto(S, c, k), max = l >= NC_MAXN;
-    return `<div class="ncdep" style="--a:${c.col[0]}"><header><span class="ncdi">${ico(NC_ICO[k])}</span><span><b>${D.n}</b><small>${D.nv[l]}</small></span></header><div class="ncnv" role="img" aria-label="Nível ${l} de ${NC_MAXN}">${Array.from({ length: NC_MAXN }, (_, j) => `<i class="${j < l ? "on" : ""}"></i>`).join("")}</div><p>${D.fx(l)}</p>${max ? `<p class="ncprox"><b>Nível máximo</b></p>` : `<p class="ncprox"><b>Próximo: ${D.nv[l + 1]}</b>${D.fx(l + 1)}</p>`}${eu && !max ? `<button class="btn ${pode && resta && m.money >= v ? "gold" : ""}" data-a="ncobra" data-k="${k}" ${pode && resta && m.money >= v ? "" : "disabled"}>${m.money < v && pode && resta ? `Faltam ${money(r05(v - m.money))}` : `Melhorar por ${money(v)}`}</button>` : ""}</div>`; }).join("")}</div>`;
+  <div class="obras">${[["No campo", ["ct", "def", "mei", "ata"]], ["Gente nova e saúde", ["base", "olh", "med"]], ["Dinheiro", ["est", "mkt"]]].map(([g, ks]) => `<h3 class="obg">${g}</h3>${ks.map(k => { const D = NC_DEP[k], l = c.up[k], v = ncCusto(S, c, k), max = l >= NC_MAXN, da = pode && resta && m.money >= v;
+    return `<div class="obra"><div class="obn">${ico(NC_ICO[k])}<b>${D.n}</b></div><ol class="obt" aria-label="${D.n}: nível ${l} de ${NC_MAXN}">${D.nv.map((t, j) => `<li class="${j < l ? "foi" : j === l ? "aqui" : j === l + 1 ? "prox" : ""}" ${j === l ? 'aria-current="step"' : ""}>${t}</li>`).join("")}</ol><p class="obe">${D.fx(l)}${max ? "" : `<span>Depois: ${D.fx(l + 1).replace(/^./, x => x.toLowerCase())}</span>`}</p>${max ? `<span class="obmax">Obra completa</span>` : eu ? `<button class="btn ${da ? "gold" : ""}" data-a="ncobra" data-k="${k}" ${da ? "" : "disabled"}>${m.money < v && pode && resta ? `<small>Faltam</small>${money(r05(v - m.money))}` : `<small>Construir</small>${money(v)}`}</button>` : ""}</div>`; }).join("")}`).join("")}</div>`;
 }
 function ncFama(c) { const T = [[80, "Potência mundial"], [60, "Grande do continente"], [40, "Conhecido no país"], [20, "Sensação da região"], [0, "Time de bairro"]].find(x => c.fama >= x[0])[1]; return `<div class="ncfama"><div class="row" style="justify-content:space-between"><b>Fama: ${T}</b><span class="num">${c.fama}${c.famaD ? `<small class="${c.famaD > 0 ? "ok" : "bad"}"> ${c.famaD > 0 ? "+" : "−"}${Math.abs(c.famaD)}</small>` : ""}</span></div><div class="gauge"><i style="width:${c.fama}%"></i></div></div>`; }
 function clubeTab() {
@@ -175,7 +208,18 @@ document.addEventListener("click", async ev => {
   else if (a === "ncvolta") { const m = me(); ncManda(Object.assign({ team: m.nv.n }, m.nv), false); }
   else if (a === "ncsort") { const n = NC_NOMES[Math.floor(Math.random() * NC_NOMES.length)]; UI.nd = Object.assign({ team: n, es: "", lg: (UI.nd || {}).lg || "" }, CLB_D.sorteia(Math.random, n)); ncAv1(true); }
   else if (a === "nckings") { b.disabled = true; let j = null; try { j = await ctPede("perfil", { t: store("rfc_tok"), k: "kings" }); } catch (e) { } const p = j && j.ok && j.d; if (!p || !p.crest || !p.kit) { b.disabled = false; return toast(j && j.ok ? "Você ainda não tem time salvo no Kings com esta conta." : "Não deu para buscar agora. Tente de novo."); } const L = CLB_D; UI.nd = { team: L.limpaTxt(p.team, 22).trim() || "Meu Time", es: (UI.nd || {}).es || "", lg: (UI.nd || {}).lg || "", crest: L.validCrest(p.crest), kit: L.validKit(p.kit), kit2: L.validKit(p.kit2 || L.awayKit(p.kit)) }; ncAv1(true); toast("Time do Kings trazido. Agora é só ajustar."); }
-  else if (a === "ncpac") { if (d.k === "t") NC_PACOTE.forEach((x, i) => { UI.ncAb[i] = 1; }); else UI.ncAb[d.k] = 1; if (d.k !== "1") confetti(); render(); }
+  else if (a === "pkabre" && S.pk) { const u = pkUI(); u.ab = true; u.t = Date.now(); render(); window.scrollTo(0, 0); setTimeout(() => { if (S && S.phase === "packs") render(); }, 1150); if (PK[S.pk.m[myIdx()].k].k === "craque") confetti(); }
+  else if (a === "pkm" && S.pk) {
+    const u = pkUI(), x = S.pk.m[myIdx()], id = +d.id, q = PK[x.k].q; if (u.sai) return; u.t = 0;
+    if (u.sel.includes(id)) u.sel = u.sel.filter(y => y !== id);
+    else { if (u.sel.length >= q) return toast(`Já são ${q}. Toque em quem fica para liberar a vaga.`); u.sel = u.sel.concat(id); }
+    render();
+  }
+  else if (a === "pktroca" && S.pk) { const x = S.pk.m[myIdx()]; if (!UI.pkSure || UI.pkSure !== x.k + 1) { UI.pkSure = x.k + 1; setTimeout(() => { if (UI.pkSure) { UI.pkSure = 0; if (S && S.phase === "packs") render(); } }, 4000); return render(); } UI.pkSure = 0; act({ t: "pacote", op: "troca", k: x.k }); window.scrollTo(0, 0); }
+  else if (a === "pkok" && S.pk) {
+    const u = pkUI(), x = S.pk.m[myIdx()], k = x.k, ids = u.sel.slice(); if (u.sai || pkErro(S, x, ids)) return; u.sai = 1; render();
+    setTimeout(() => { act({ t: "pacote", k, ids }); window.scrollTo(0, 0); setTimeout(() => { if (u.sai) { u.sai = 0; if (S && S.phase === "packs" && S.pk.m[myIdx()].k === k) render(); } }, 4000); }, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 480);
+  }
   else if (a === "ncvira") act({ t: "patro", k: d.k, i: +d.i });
   else if (a === "nctroca") act({ t: "patrotroca", k: d.k });
   else if (a === "ncobra") act({ t: "obra", k: d.k });

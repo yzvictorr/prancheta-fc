@@ -11,7 +11,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 ## Como é uma partida
 
 1. **Sala e clube**: quem cria a sala escolhe a liga, o modo e as regras, e manda o link para os amigos. Cada um pega um clube, e os bots escolhem por último. O orçamento depende do tamanho do clube, com um sorteio em cima.
-2. **Draft de cartas**: cada presidente tira 2 cartas presidenciais (missões da diretoria), 2 financeiras (dinheiro que entra ou sai) e 1 coringa secreta por temporada. A carta universal vale para todos.
+2. **Draft de cartas**: cada presidente tira 2 missões da diretoria (envelope lacrado), 2 extratos (dinheiro que entra ou sai) e 1 carta na manga (secreta) por temporada. A manchete do dia vale para todos.
 3. **Mercado**: uma posição por vez. Em sentido horário, cada um decide se vende ou mantém o titular, e depois escolhe um reforço em segredo. Tem uma opção para cada presidente, e os selos mostram quem ajuda (verde) ou atrapalha (vermelho) nas missões. Em toda rodada o jogo procura opções que cada presidente consiga pagar. Quem está com o caixa baixo ainda recebe **Oportunidades**: jogadores com 40% de desconto que só esse grupo pode levar, até 2 por mercado.
 4. **Leilão**: dois presidentes no mesmo jogador? Quem paga mais leva.
 5. **Temporada**: o mundo todo é simulado mês a mês. O jogo para nos sorteios e no mata-mata, e os resultados são revelados um por um. **Todo mês você decide**: um dilema (poupar titulares, aumento do craque, bicho, briga no vestiário, garoto da base...) com efeito em força, dinheiro ou lesões, e se a prioridade é a liga ou as copas. No meio da temporada abre a janela de transferências, que termina com o **último dia da janela**: 3 jogadores e lances fechados ao mesmo tempo (dá para desligar na sala).
@@ -31,9 +31,9 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 ## Clube novo 🏗️
 Na Carreira, a opção "Cada um cria o seu" troca os clubes de verdade por clubes criados na hora.
 - **Estúdio**: nome, estádio, escudo e quatro uniformes (principal, reserva, terceiro e goleiro), com as peças do Kings e mais 10 estampas, 1 gola, 10 combinações de cores e 6 identidades. Quem tem time salvo no Kings traz com a mesma conta. O clube fica guardado para as próximas partidas.
-- **Elenco sorteado**: a receita é igual para todos (um craque, alguns bons, o resto mediano e duas promessas). O clube criado entra na vaga de um dos mais fracos da liga.
+- **Elenco em 5 pacotes**: Espinha dorsal, Craques, Joias, Velha guarda e Operários (`PK`, em `src/engine.js`). Cada um só traz jogadores da categoria dele e mostra de 6 a 10 cartas; a pessoa escolhe de 3 a 6 e o resto volta para o mercado, até fechar 24 jogadores. A receita é a mesma para todos, medida pelo meio da tabela da liga. O jogo não deixa terminar sem 2 goleiros, 3 zagueiros, 1 lateral de cada lado, 5 de meio e 4 de ataque (`PK_MIN`). Dá para trocar um pacote inteiro uma vez. Quem deixa o tempo acabar tem a escolha feita pelo jogo. O clube criado entra na vaga de um dos mais fracos da liga. Teste: `node tests/test_pacotes.js`.
 - **Contratos na sorte**: 5 cartas fechadas para o patrocínio master, 5 para o fornecedor e, com o estádio no nível Arena, 5 para o nome do estádio. Cada contrato tem valor, duração e meta com bônus, e a marca aparece no uniforme. Os patrocinadores e 4 fornecedores são inventados e têm logo desenhado em `src/marcas.js`. As 15 marcas de verdade usam o símbolo oficial (traçados do Simple Icons e da Wikimedia); na camisa vai só o símbolo. Uma troca por temporada.
-- **Melhorias**: 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
+- **Melhorias**: cada obra mostra o caminho inteiro, do nível atual ao último. São 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
 - **Estádio e identidade**: gramado, mosaico, hora, cores, apelido, torcida, grito e mascote. Só aparência (`c.x`, ação `visual`).
 - **Fama**: sobe e desce com a campanha, e aumenta contratos e venda de camisas.
 - **Estrelas**: dourada para liga, continental e mundial; prateada para copa nacional e supercopa.
@@ -60,7 +60,8 @@ Teste: `node tests/test_ligas.js`.
 
 - 🏆 **Copa espera o clássico**: os outros resultados da fase, o próximo sorteio e a fase seguinte só saem quando o último clássico daquela copa acaba. No modo rápido, a simulação para no mês em que houver clássico de copa.
 - ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, na liga e nas copas (fase de grupos, mata-mata com ida e volta, prorrogação e pênaltis, finais e supercopas), com escolha de estilo no intervalo, secreta até a bola voltar a rolar. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
-- 📋 **Prancheta**: formação, estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador.
+- 📋 **Prancheta**: 10 formações, cada uma com a força do seu time nela (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2, 4-1-4-1, 4-3-1-2, 3-4-3, 4-2-4 e 5-4-1), estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador. Formação aberta faz e sofre mais gols; fechada, o contrário (`FORM_FX`).
+- 🔀 **Posições secundárias**: 11 mil jogadores jogam em mais de um lugar e perdem só 1 ponto na secundária. Vêm do EA FC (SoFIFA) por `tools/posicoes.py`, na coluna `pos2` de `data/world.json`.
 - 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês, de over, potencial e valor, para o mundo inteiro: clubes da sala, clubes do computador e jogadores do mercado. A carta mostra ▲ ou ▼ com quanto o over mudou.
 - 🏆 **Premiações**: campeões de todas as competições, prêmios individuais e seleção do campeonato.
 - 💾 **Salvar e continuar outro dia**: quem comanda a sala salva a partida, e todo mundo volta depois pela página inicial ou pelo código, com os mesmos clubes, elencos, dinheiro e títulos. O relógio para e ninguém vira bot enquanto isso. Se todo mundo sair sem salvar, a sala guarda sozinha.
@@ -69,7 +70,7 @@ Teste: `node tests/test_ligas.js`.
 - 🔐 **Conta com Discord ou Google**: perfil, foto, histórico e salas em qualquer aparelho.
 - 👀 **Espectadores**: quem chega com a sala cheia ou o jogo começado assiste ao vivo.
 - 🎥 **Modo streamer**: esconde o código da sala e as escolhas secretas.
-- 🎨 Temas Estádio, TV e eSports neon, narração, som da torcida, reações e imagem do resultado para compartilhar. No Modo Draft, a imagem traz quem foi campeão, o placar da final, o time titular no campo, o craque, quem fez mais gols e a colocação de todo mundo.
+- 🎨 Narração, som da torcida, reações e imagem do resultado para compartilhar. No Modo Draft, a imagem traz quem foi campeão, o placar da final, o time titular no campo, o craque, quem fez mais gols e a colocação de todo mundo.
 
 ## Momentos grandes
 No fim da temporada, o título mais importante conquistado por um presidente da sala aparece em tela cheia, com o escudo do clube no troféu 3D. O campeão da resenha também ganha a sua cena. Um toque pula.
@@ -91,13 +92,13 @@ Teste: `node tests/test_mundial.js`.
 
 ## Cartas
 
-114 presidenciais, 27 universais, 18 coringas e várias financeiras (metade boas, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
+114 missões da diretoria, 27 manchetes do dia, 18 cartas na manga e vários extratos (metade bons, metade ruins). Dá para ver todas no site, em **Todas as cartas**.
 
 - **Sem carta de graça nem impossível**: as metas de fim de temporada só saem para clubes em que elas são um desafio, conforme a força do elenco na liga. "Título" é para os mais fortes, "não cair" é para os mais fracos.
 - **Contagem ao vivo**: cada missão mostra quanto falta (2/3 no mercado, 5/7 vitórias fora, melhor série). Missão que sai no meio do mercado avisa a partir de qual rodada conta.
 - **O que vale é o momento da compra**: clube, liga, over e títulos que o jogador tinha quando foi contratado.
 - Metas de "não faça tal coisa" também pedem contratações, então ficar parado não cumpre.
-- Coringa **Perdão da diretoria**: a primeira missão não cumprida é perdoada, sem perder pontos e sem roleta do azar.
+- Carta na manga **Perdão da diretoria**: a primeira missão não cumprida é perdoada, sem perder pontos e sem roleta do azar.
 
 ### Títulos ganhos na carreira 🏆
 Quem estava no elenco do campeão leva a taça para o currículo, em qualquer clube do mundo: liga, copa nacional, continentais e Mundial. A taça aparece dourada na carta do jogador, com "nesta carreira", e passa a contar para as missões. Um jogador sem liga na vida real que foi campeão na temporada 1 já serve para "contrate um campeão de liga" na temporada 2.
@@ -148,3 +149,12 @@ Teste: `node tests/test_contas.js` (usa também os servidores dos outros jogos, 
 ## Dados
 
 56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.
+
+## Visual e sala de espera 🎨
+- O visual novo fica em `src/pele.css` e `src/pele.js`, por cima do estilo de base. É verde, com o campo em pé.
+- Na sala de espera, cada presidente tem um armário com a sua camisa (`src/espera.js`).
+  Não há uma segunda lista de nomes: remover alguém fica embaixo do armário.
+- Os botões têm só o contorno. As opções já escolhidas continuam preenchidas.
+- Cada missão mostra o prazo (`presPrazo`, em `src/app.js`): uma casinha por rodada do mercado, quantas faltam e de qual até qual ela vale. Missão de fim de temporada mostra os jogos da liga que faltam.
+- As cartas do draft são objetos (`src/cartas.js`): o envelope da **missão da diretoria**, o papel do **extrato**, a **carta na manga** do paletó e o jornal da **manchete do dia**. Quem tira a carta vê a cena grande; os outros veem um resumo na mesa, e a carta na manga continua secreta. No código elas seguem como `pres`, `fin`, `cor` e `uni`, por causa das carreiras salvas.
+- O modo streamer também esconde o estilo escolhido no intervalo.

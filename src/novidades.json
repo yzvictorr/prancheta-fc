@@ -1,9 +1,108 @@
 [
-  {"d": "2026-12-31", "t": "Clube novo na carreira", "i": ["Crie o seu clube do zero: nome, estádio, escudo e uniformes. O elenco é sorteado com a mesma receita para todos.", "O patrocínio master e o fornecedor saem numa carta virada na sorte e aparecem na camisa.", "São 9 estruturas para melhorar na nova aba <b>Clube</b>, e cada uma ajuda um setor: defesa, meio-campo, ataque, base, finanças e mais.", "Cada título põe uma estrela no escudo, e dá para lançar um uniforme novo por temporada.", "Personalize também o terceiro uniforme, a camisa de goleiro, o estádio, o mascote e o grito da torcida."]},
-  {"d": "2026-12-31", "t": "Mais situações na temporada", "i": ["São 30 situações novas para resolver durante o ano. Você só revê uma depois de passar por todas.", "A narração dos jogos ao vivo ganhou muito mais lances: faltas, impedimentos, contra-ataques, dribles e VAR."]},
-  {"d": "2026-12-30", "t": "Conta única e ranking da resenha", "i": ["Entre uma vez na <b>Central da Resenha</b> e chegue logado aqui.", "Toda partida com 2 pessoas ou mais vale ponto no <b>ranking</b> da turma, que tem a tabela do mês e a de sempre.", "Seu login do Prancheta agora vale para os outros jogos. Partidas e vitórias antigas entram no total."]},
-  {"d": "2026-12-30", "t": "Cada um na sua liga", "i": ["A sala pode misturar ligas: uma pessoa com time da Premier League, outra com time da LaLiga. Quem cria a sala escolhe quais ligas valem.", "Nas finais ao vivo, todo gol mostra quem marcou.", "O <b>Como jogar</b> agora mostra a partida passo a passo, com um exemplo e as regras completas.", "A regra de vagas do Super Mundial ficou mais clara."]},
-  {"d": "2026-12-30", "t": "Super Mundial, jogos grandes e taças", "i": ["Super Mundial com 32 clubes a cada 4 anos.", "As finais das copas e dos mundiais passam ao vivo mesmo sem clássico.", "Cada competição tem a sua taça desenhada.", "78 cartas novas, e as antigas foram revisadas."]},
-  {"d": "2026-12-29", "t": "Clássicos das copas ao vivo", "i": ["Os jogadores do mercado evoluem todo mês.", "A tática do intervalo fica em segredo.", "Tabela completa das copas."]},
-  {"d": "2026-12-28", "t": "Salvar a carreira", "i": ["Dá para parar e continuar a carreira em outro dia.", "Aba com todos os títulos.", "Título de copa abre mais uma vaga na competição continental."]}
+ {
+  "d": "2027-01-01",
+  "t": "Visual novo e cartas com nome novo",
+  "i": [
+   "Visual verde novo em todas as telas.",
+   "Na sala de espera, a camisa de cada presidente fica no seu armário.",
+   "O <b>modo streamer</b> também esconde o estilo que você escolhe no intervalo.",
+   "Ícone de carta desenhado para o jogo.",
+   "As cartas do draft têm nome e animação novos: <b>Missão da diretoria</b>, <b>Extrato</b>, <b>Carta na manga</b> e <b>Manchete do dia</b>.",
+   "Botões só com o contorno.",
+   "Sala de espera mais curta: a lista de nomes repetida saiu e tudo fica junto do armário.",
+   "Cada missão da diretoria mostra <b>em quais rodadas do mercado ela vale</b> e quantas faltam. As de fim de temporada mostram quantos jogos da liga faltam."
+  ]
+ },
+ {
+  "d": "2026-12-31",
+  "t": "Monte o elenco em 5 pacotes",
+  "i": [
+   "No clube novo, o elenco não vem mais pronto: são <b>5 pacotes</b> (Espinha dorsal, Craques, Joias, Velha guarda e Operários), cada um só com jogadores daquela categoria, e você escolhe quem fica. O resto volta para o mercado.",
+   "O campo ao lado mostra o time se formando e avisa o que ainda falta.",
+   "Uma vez por montagem dá para <b>trocar um pacote inteiro</b>."
+  ]
+ },
+ {
+  "d": "2026-12-31",
+  "t": "Posições secundárias e mais formações",
+  "i": [
+   "Mais de 11 mil jogadores agora têm <b>posição secundária</b>. Nela, o jogador perde só 1 ponto. Aparece na carta, no elenco e na Prancheta.",
+   "São <b>cinco formações novas</b>: 4-1-4-1, 4-3-1-2, 3-4-3, 4-2-4 e 5-4-1. As abertas fazem e sofrem mais gols; as fechadas, o contrário.",
+   "Cada botão de formação mostra a força do seu time nela, e o time automático escala melhor no 4-3-3."
+  ]
+ },
+ {
+  "d": "2026-12-31",
+  "t": "Obras do clube e visual mais limpo",
+  "i": [
+   "As melhorias do clube agora mostram o caminho inteiro de cada obra, do começo ao último nível, com o que muda no próximo.",
+   "Saíram as linhas e os brilhos neon que ainda apareciam no jogo."
+  ]
+ },
+ {
+  "d": "2026-12-31",
+  "t": "Clube novo na carreira",
+  "i": [
+   "Crie o seu clube do zero: nome, estádio, escudo e uniformes. O elenco sai com a mesma receita para todos.",
+   "O patrocínio master e o fornecedor saem numa carta virada na sorte e aparecem na camisa.",
+   "São 9 estruturas para melhorar na nova aba <b>Clube</b>, e cada uma ajuda um setor: defesa, meio-campo, ataque, base, finanças e mais.",
+   "Cada título põe uma estrela no escudo, e dá para lançar um uniforme novo por temporada.",
+   "Personalize também o terceiro uniforme, a camisa de goleiro, o estádio, o mascote e o grito da torcida."
+  ]
+ },
+ {
+  "d": "2026-12-31",
+  "t": "Mais situações na temporada",
+  "i": [
+   "São 30 situações novas para resolver durante o ano. Você só revê uma depois de passar por todas.",
+   "A narração dos jogos ao vivo ganhou muito mais lances: faltas, impedimentos, contra-ataques, dribles e VAR."
+  ]
+ },
+ {
+  "d": "2026-12-30",
+  "t": "Conta única e ranking da resenha",
+  "i": [
+   "Entre uma vez na <b>Central da Resenha</b> e chegue logado aqui.",
+   "Toda partida com 2 pessoas ou mais vale ponto no <b>ranking</b> da turma, que tem a tabela do mês e a de sempre.",
+   "Seu login do Prancheta agora vale para os outros jogos. Partidas e vitórias antigas entram no total."
+  ]
+ },
+ {
+  "d": "2026-12-30",
+  "t": "Cada um na sua liga",
+  "i": [
+   "A sala pode misturar ligas: uma pessoa com time da Premier League, outra com time da LaLiga. Quem cria a sala escolhe quais ligas valem.",
+   "Nas finais ao vivo, todo gol mostra quem marcou.",
+   "O <b>Como jogar</b> agora mostra a partida passo a passo, com um exemplo e as regras completas.",
+   "A regra de vagas do Super Mundial ficou mais clara."
+  ]
+ },
+ {
+  "d": "2026-12-30",
+  "t": "Super Mundial, jogos grandes e taças",
+  "i": [
+   "Super Mundial com 32 clubes a cada 4 anos.",
+   "As finais das copas e dos mundiais passam ao vivo mesmo sem clássico.",
+   "Cada competição tem a sua taça desenhada.",
+   "78 cartas novas, e as antigas foram revisadas."
+  ]
+ },
+ {
+  "d": "2026-12-29",
+  "t": "Clássicos das copas ao vivo",
+  "i": [
+   "Os jogadores do mercado evoluem todo mês.",
+   "A tática do intervalo fica em segredo.",
+   "Tabela completa das copas."
+  ]
+ },
+ {
+  "d": "2026-12-28",
+  "t": "Salvar a carreira",
+  "i": [
+   "Dá para parar e continuar a carreira em outro dia.",
+   "Aba com todos os títulos.",
+   "Título de copa abre mais uma vaga na competição continental."
+  ]
+ }
 ]

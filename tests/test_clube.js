@@ -12,6 +12,8 @@ function anda(S, t, alvo, passo) {
   let g = 0; while (!alvo(S) && g++ < 200000) { t += 1500; if (passo) passo(S, t); if (BOAS.includes(S.phase) && !(S.phase === 'sim' && E.livePending(S))) E.applyAction(S, { t: 'next' }, 0, true, t); else E.gameTick(S, t); }
   ok(alvo(S), 'travou em ' + S.phase); return t;
 }
+// cada pessoa escolhe os 5 pacotes (o resto das regras está em test_pacotes.js)
+const pacotes = (S, t) => S.managers.forEach((m, i) => { while (S.phase === 'packs' && !S.pk.m[i].fim) ok(E.applyAction(S, { t: 'pacote', k: S.pk.m[i].k, ids: E.pkAuto(S, S.pk.m[i]) }, i, !i, t), 'recusou pacote'); });
 const forca = S => S.managers.map(m => E.xiStats(S, m.club).avg);
 const PARTE = process.argv[2]; // sem número roda tudo; 0 a 4 roda só uma parte
 if (!PARTE || PARTE === '0') { // criação
@@ -22,9 +24,9 @@ if (!PARTE || PARTE === '0') { // criação
   const c0 = olha('Ana FC'); c0.crest.stars = 7; c0.kit.sp = 'GRATIS'; E.applyAction(S, Object.assign({ t: 'criar' }, c0), 0, true, t); ok(S.managers[0].nv.crest.stars === 0 && !S.managers[0].nv.kit.sp, 'estrela ou patrocínio de graça');
   E.applyAction(S, { t: 'start' }, 0, true, t); ok(S.phase === 'clubs' && !E.applyAction(S, { t: 'club', cid: 614 }, 1, false, t), 'escolheu clube de verdade');
   E.applyAction(S, Object.assign({ t: 'criar', ok: 1 }, olha('Ana FC')), 1, false, t); ok(S.phase === 'clubs', 'começou sem todo mundo'); E.applyAction(S, Object.assign({ t: 'criar', ok: 1 }, olha('Flamengo')), 2, false, t);
-  ok(S.phase === 'budget', 'não começou'); ok(new Set(S.managers.map(m => m.team)).size === 8 && new Set(S.managers.map(m => m.club)).size === 8, 'nome ou vaga repetida: ' + S.managers.map(m => m.team));
+  ok(S.phase === 'packs', 'não abriu os pacotes'); pacotes(S, t); ok(S.phase === 'budget', 'não começou'); ok(new Set(S.managers.map(m => m.team)).size === 8 && new Set(S.managers.map(m => m.club)).size === 8, 'nome ou vaga repetida: ' + S.managers.map(m => m.team));
   ok(S.managers[2].club === 614, 'clube de mesmo nome não ficou com a vaga'); ok(JSON.stringify(Object.values(W.C).slice(0, 900).map(c => c.name)) === nomes0, 'mudou o nome no mundo de todas as salas');
-  const f = forca(S); ok(Math.max(...f) - Math.min(...f) < 1.6, 'elencos desiguais ' + f.map(x => x.toFixed(1))); ok(new Set(S.managers.flatMap(m => E.roster(S, m.club))).size === S.managers.reduce((s, m) => s + E.roster(S, m.club).length, 0), 'jogador em dois clubes');
+  const f = forca(S); ok(Math.max(...f) - Math.min(...f) < 3.2, 'elencos desiguais ' + f.map(x => x.toFixed(1))); ok(new Set(S.managers.flatMap(m => E.roster(S, m.club))).size === S.managers.reduce((s, m) => s + E.roster(S, m.club).length, 0), 'jogador em dois clubes');
   ok(S.managers.every(m => { const r = E.roster(S, m.club); return r.length >= 22 && r.length <= 30 && r.filter(i => E.pl(S, i).pos === 'GOL').length >= 2; }), 'elenco torto ' + S.managers.map(m => E.roster(S, m.club).length));
   const hum = new Set(S.managers.map(m => m.club)); ok(Object.keys(W.C).every(c => hum.has(+c) || W.byClub[c].length < 16 || E.roster(S, +c).length >= Math.min(16, W.byClub[c].length)), 'clube esvaziado');
   // contratos
@@ -43,11 +45,12 @@ if (!PARTE || PARTE === '0') { // criação
 const SALAS = [[{}, 2, 10, 3], [{ league: 'GB1' }, 1, 5, 3], [{ league: 'BRA2' }, 1, 3, 3], [{ multi: 1, ligas: ['GB1', 'BRA1'] }, 2, 4, 2]];
 for (const [v, g, b, temps] of SALAS.filter((x, i) => !PARTE || +PARTE === i + 1)) { // carreira inteira com salvar no meio
   let S = sala(Object.assign({ seasons: temps }, v), g, b), t = 1e6; for (let i = 0; i < g; i++) E.applyAction(S, Object.assign({ t: 'criar', lg: 'GB1' }, olha('Clube ' + 'ABC'[i])), i, !i, t);
-  E.applyAction(S, { t: 'start' }, 0, true, t); let uni = 0, ult = '', soma = 1;
+  E.applyAction(S, { t: 'start' }, 0, true, t); if (S.phase === 'packs' && temps === 3) pacotes(S, t); let uni = 0, ult = '', soma = 1;
   t = anda(S, t, x => x.phase === 'final', (x, tt) => {
+    if (!x.season) return;
     if (x.phase + x.season.n === ult) return; ult = x.phase + x.season.n;
     if (x.phase === 'budget' && x.season.n > 1) {
-      x.managers.forEach(m => { const l = m.last, gasto = E.ncDe(x, m).gasto; soma = soma && (m.money === 5 || Math.abs(l.sobra - l.perde + l.base + l.prize + l.titles + l.extra - l.queda - l.fine - l.renew + l.est + l.patro - gasto - m.money) <= 3); });
+      x.managers.forEach(m => { const l = m.last, cl = E.ncDe(x, m), gasto = cl.gasto, piso = 5 + Object.values(cl.abriu || {}).reduce((s, o) => s + o.of[o.i].pay, 0) + (cl.loja || 0) - gasto; soma = soma && (Math.abs(m.money - piso) < .1 || Math.abs(l.sobra - l.perde + l.base + l.prize + l.titles + l.extra - l.queda - l.fine - l.renew + l.est + l.patro - gasto - m.money) <= 3); });
       if (E.applyAction(x, Object.assign({ t: 'uniforme' }, olha('q')), 0, true, tt)) uni++; ok(!E.applyAction(x, Object.assign({ t: 'uniforme' }, olha('q')), 0, true, tt), 'dois uniformes no ano');
     }
     if (x.phase === 'end') { const u = x.uid, y = JSON.parse(JSON.stringify(x)); Object.assign(x, y); x.uid = u; }

@@ -28,7 +28,7 @@ function initWorld(world) {
   if (W.ready) return W;
   world.leagues.forEach(([id, name, country, conf, tier, cup]) => { W.L[id] = { id, name, country, conf, tier, cup }; W.byLeague[id] = []; (W.countryLeagues[country] = W.countryLeagues[country] || []).push(id); });
   world.clubs.forEach(([id, name, lg, col]) => { if (!W.L[lg]) return; W.C[id] = { id, name, lg, col: col && col.length ? col : null, short: shortName(name) }; W.byLeague[lg].push(id); W.byClub[id] = []; });
-  world.players.forEach(r => { const [id, n, c, pos, age, nat, o, pot, v, fc, foot, dob, ph, tt] = r; if (!W.C[c]) return; W.P[id] = { id, n, c, pos, age, nat, o, pot, v: v / 1e6, fc, foot, ph, tt: tt && Object.keys(tt).length ? tt : null }; W.byClub[c].push(id); });
+  world.players.forEach(r => { const [id, n, c, pos, age, nat, o, pot, v, fc, foot, dob, ph, tt, p2] = r; if (!W.C[c]) return; W.P[id] = { id, n, c, pos, age, nat, o, pot, v: v / 1e6, fc, foot, ph, tt: tt && Object.keys(tt).length ? tt : null, p2: p2 ? p2.split(" ") : null }; W.byClub[c].push(id); });
   Object.values(W.countryLeagues).forEach(a => a.sort((x, y) => W.L[x].tier - W.L[y].tier));
   W.ready = true; return W;
 }
@@ -139,7 +139,9 @@ const ADJ = {
   VOL: { MC: 2, ZAG: 4, MEI: 6 }, MC: { VOL: 2, MEI: 2, PE: 6, PD: 6 }, MEI: { MC: 2, PE: 3, PD: 3, ATA: 4, VOL: 6 },
   PE: { PD: 2, MEI: 3, ATA: 3, LE: 6 }, PD: { PE: 2, MEI: 3, ATA: 3, LD: 6 }, ATA: { PE: 3, PD: 3, MEI: 4 }
 };
-function fitOvr(p, slot) { if (p.pos === slot) return p.o; if (slot === "GOL" || p.pos === "GOL") return p.o - 30; const a = ADJ[slot][p.pos]; return p.o - (a != null ? a : 9); }
+// posição secundária (p2, do EA FC): perde só 1 ponto. As outras seguem a tabela acima
+const joga = (p, slot) => p.pos === slot || !!(p.p2 && p.p2.includes(slot));
+function fitOvr(p, slot) { if (p.pos === slot) return p.o; if (p.p2 && p.p2.includes(slot)) return p.o - 1; if (slot === "GOL" || p.pos === "GOL") return p.o - 30; const a = ADJ[slot][p.pos]; return p.o - (a != null ? a : 9); }
 const FILL_ORDER = [0, 2, 3, 1, 4, 10, 5, 6, 7, 8, 9];
 function bestXI(S, cid) {
   const C = cache(S); if (C.xi[cid]) return C.xi[cid];
@@ -162,13 +164,22 @@ const FORM = {
   "442": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA", "ATA"],
   "4231": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "VOL", "MEI", "PE", "PD", "ATA"],
   "352": ["GOL", "ZAG", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "MEI", "ATA", "ATA"],
-  "532": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "ATA", "ATA"]
+  "532": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "MEI", "ATA", "ATA"],
+  "4141": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MC", "PE", "PD", "ATA"],
+  "4312": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "MC", "MEI", "ATA", "ATA"],
+  "343": ["GOL", "ZAG", "ZAG", "ZAG", "LD", "LE", "VOL", "MC", "PE", "PD", "ATA"],
+  "424": ["GOL", "LD", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA", "ATA"],
+  "541": ["GOL", "LD", "ZAG", "ZAG", "ZAG", "LE", "VOL", "MC", "PE", "PD", "ATA"]
 };
+// jeito da formação: [gols a mais, gols sofridos a menos]. O que ganha de um lado perde do outro; as cinco primeiras são neutras
+const FORM_FX = { "4141": [-0.02, 0.02], "343": [0.03, -0.03], "424": [0.05, -0.05], "541": [-0.05, 0.05] };
+const formFx = t => (t && FORM_FX[t.f]) || [0, 0];
 const STY = { eq: ["Equilibrado", 0, 0], pressao: ["Pressão alta", 0.08, -0.06], contra: ["Contra-ataque", -0.03, 0.05], posse: ["Posse de bola", 0.04, 0.02], retranca: ["Retranca", -0.1, 0.12] };
 const STY_BEATS = { contra: "pressao", pressao: "posse", posse: "retranca", retranca: "contra" };
 function tacOf(S, cid) { const m = (S.managers || []).find(x => x.club === cid); return m && m.tac ? m.tac : null; }
+const TAC0 = { f: "433", st: "eq", xi: null, cap: null }; // quem está na sala e ainda não abriu a prancheta
 function teamXI(S, cid) {
-  const t = tacOf(S, cid); if (!t || (t.f === "433" && !t.xi)) { const b = bestXI(S, cid); return { xi: b.xi, bench: b.bench, slots: POS11 }; }
+  const t = tacOf(S, cid) || ((S.managers || []).some(m => m.club === cid) ? TAC0 : null); if (!t) { const b = bestXI(S, cid); return { xi: b.xi, bench: b.bench, slots: POS11 }; }
   const C = cache(S), key = "t" + cid + ":" + t.f + ":" + (t.xi || []).join(","); if (C.xi[key]) return C.xi[key];
   const slots = FORM[t.f] || POS11, se = S.season, inj = se && se.inj, st = se ? se.step || 0 : 0;
   const ros = roster(S, cid), ok = id => ros.includes(id) && !(inj && inj[id] && inj[id][0] > st);
@@ -198,10 +209,10 @@ function matchLam(S, h, a, o) {
   const ph = o.noSus ? 0 : susPen(S, h), pa = o.noSus ? 0 : susPen(S, a);
   const d = sh - ph - (sa - pa), home = o.neutral ? 0 : 0.13 + 0.012 * ncNv(S, h, "est");
   const th = tacOf(S, h), ta = tacOf(S, a), sth = o.sth || (th && th.st) || "eq", sta = o.sta || (ta && ta.st) || "eq";
-  const Sh = STY[sth] || STY.eq, Sa = STY[sta] || STY.eq, Th = trainOf(S, h), Ta = trainOf(S, a);
+  const Sh = STY[sth] || STY.eq, Sa = STY[sta] || STY.eq, Th = trainOf(S, h), Ta = trainOf(S, a), Fh = formFx(th), Fa = formFx(ta);
   const bh = STY_BEATS[sth] === sta ? 0.07 : 0, ba = STY_BEATS[sta] === sth ? 0.07 : 0;
   const [xh, yh] = ncSetor(S, h), [xa, ya] = ncSetor(S, a); // estruturas do clube novo: gols a mais e gols sofridos a menos
-  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2] + xh - ya), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2] + xa - yh), 0.15, 5.5);
+  const lh = clamp(1.28 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Th[1] - Ta[2] + xh - ya + Fh[0] - Fa[1]), 0.15, 5.5), la = clamp(1.28 * Math.exp(-0.085 * d / 2 - (o.neutral ? 0 : 0.07) + Sa[1] - Sh[2] + ba + Ta[1] - Th[2] + xa - yh + Fa[0] - Fh[1]), 0.15, 5.5);
   return [lh, la];
 }
 // jogo decisivo empatado: prorrogação e, se continuar igual, pênaltis. agg = gols do jogo de ida [mandante, visitante]
@@ -1045,13 +1056,13 @@ const PRES = {
   nac4: { t: "mkt", txt: () => "Elenco global: contrate jogadores de 5 nacionalidades diferentes.", ok: x => new Set(x.buys.map(b => b.nat)).size >= 5 },
   noBronzeAtk: { t: "mkt", m: "one", txt: () => "Ataque de primeira: contrate pelo menos 1 atacante (PE, PD ou centroavante), e nenhum de bronze.", quebra: x => x.buys.some(b => b.tier === "bronze" && ATK_POS.includes(b.slot)), ok: x => x.buys.some(b => ATK_POS.includes(b.slot)), live: 1 },
   noPromAtk: { t: "mkt", m: "car", txt: () => "Ataque pronto: contrate pelo menos 1 atacante (PE, PD ou centroavante), e nenhum da categoria Promessas.", quebra: x => x.buys.some(b => b.cat === "prom" && ATK_POS.includes(b.slot)), ok: x => x.buys.some(b => ATK_POS.includes(b.slot)), live: 1 },
-  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas daqui pra frente (pode falhar em uma).", quebra: x => x.rounds.filter(r => !x.buys.some(b => b.r === r)).length > 1, ok: () => true, live: 1 },
+  reform: { t: "mkt", txt: () => "Reformulação de elenco: contrate em todas as rodadas do mercado daqui pra frente (pode falhar em uma).", quebra: x => x.rounds.filter(r => !x.buys.some(b => b.r === r)).length > 1, ok: () => true, live: 1 },
   craque: { t: "mkt", txt: (L, S) => `Traga um craque: um jogador de ${cqOf(S)}+ de over.`, ok: x => x.buys.some(b => b.o >= cqOf(x.S)) },
   base: { t: "mkt", txt: () => "Aposta na base: contrate 2 jogadores com 21 anos ou menos.", ok: x => x.buys.filter(b => b.age <= 21).length >= 2 },
   vet2: { t: "mkt", txt: () => "Queremos experiência: contrate 2 jogadores com 30 anos ou mais.", ok: x => x.buys.filter(b => b.age >= 30).length >= 2 },
   cofre: { t: "mkt", txt: () => "Cofre cheio: termine o mercado com pelo menos 20% do orçamento inicial.", ok: x => x.m.money >= x.m.budget0 * 0.2 },
   gasta: { t: "mkt", txt: () => "Torra tudo: termine o mercado com menos de 10% do orçamento inicial.", ok: x => x.m.money < x.m.budget0 * 0.1 },
-  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular nas próximas 5 rodadas.", quebra: x => x.sells.some(s => s.r <= x.c.from + 5 && !s.forced && !s.bench), ok: () => true, live: 1 },
+  fiel: { t: "mkt", txt: () => "Fidelidade: não venda nenhum titular por 5 rodadas do mercado.", quebra: x => x.sells.some(s => s.r <= x.c.from + 5 && !s.forced && !s.bench), ok: () => true, live: 1 },
   pl2: { t: "mkt", txt: () => "Mercado inglês: contrate 2 jogadores que jogam na Inglaterra.", ok: x => x.buys.filter(b => ENG_LEAGUES.includes(leagueOf(x.S, b.from))).length >= 2 },
   mesmaLiga: { t: "mkt", txt: () => "Conhece o campeonato: contrate 2 jogadores que já jogam na sua liga.", ok: x => x.buys.filter(b => leagueOf(x.S, b.from) === x.lg).length >= 2 },
   ouro2: { t: "mkt", m: "one", txt: () => "Só prateleira de cima: contrate pelo menos 2 jogadores de ouro.", ok: x => x.buys.filter(b => b.tier === "ouro").length >= 2 },
@@ -1229,7 +1240,7 @@ const COR = {
   chance: { name: "Segunda chance", when: "Quando perder um jogador", txt: "Perdeu no leilão ou na carta sem disputa? Leve uma das opções que sobraram." },
   forcada: { name: "Venda forçada", when: "Na hora de vender", txt: "Obrigue um rival a vender o titular desta posição e ir ao mercado." },
   posicao: { name: "Eu escolho a posição", when: "Na escolha da posição", txt: "Tome a vez e escolha você a posição desta rodada." },
-  escudo: { name: "Escudo", when: "Automático", txt: "Anula a primeira coringa que um rival usar contra você (bloqueio, venda forçada ou aumento de preço)." },
+  escudo: { name: "Escudo", when: "Automático", txt: "Anula a primeira carta na manga que um rival usar contra você (bloqueio, venda forçada ou aumento de preço)." },
   dobro: { name: "Contratação dupla", when: "Junto com a sua escolha", txt: "Nesta rodada você pode levar mais um jogador entre os que sobrarem." },
   martelo: { name: "Martelo", when: "Num leilão em que você está na frente", txt: "Bate o martelo: o leilão acaba na hora com o seu lance." },
   reroll: { name: "Mercado novo", when: "Na hora de vender", txt: "Troca todas as opções desta rodada por outras." },
@@ -1246,7 +1257,7 @@ function finScale(S) { const B = S.B0 || 300; return clamp(B / 300, 0.1, 3); }
 /* ================= ESTADO DO JOGO ================= */
 const COLORS = ["#f5c542", "#4cc9f0", "#ff4d61", "#2fd47e", "#b388ff", "#ff9f43", "#f06292", "#26c6da", "#cddc39", "#a1887f", "#90a4ae", "#ffffff", "#e056fd", "#1e6bd6", "#ff6b6b", "#00e5ff", "#c6a15b", "#7ee787", "#ff9ecb", "#8d6e63"];
 const MAX_MGR = 20;
-const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, criar: 480, win: 90, last: 50, lastres: 30, bench: 40, ready: 120 };
+const TIMER = { pos: 20, sell: 20, cat: 25, pick: 35, repick: 20, auc: 12, draw: 20, club: 60, criar: 480, packs: 300, win: 90, last: 50, lastres: 30, bench: 40, ready: 120 };
 function newGame(code, pid, name, mode) {
   const S = {
     code, uid: code + ":" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rev: 0, rs: (Math.random() * 2 ** 31) | 0,
@@ -1414,7 +1425,7 @@ function draftPick(S, mi, num, now) {
   const m = S.managers[mi], L = W.L[leagueOf(S, m.club)];
   if (d.kind === "uni") {
     if (num < 1 || num > d.uni.length) return false;
-    S.uni = d.uni[num - 1]; d.uniPick = num; markSeen(S, "uni", S.uni); adaptToUni(S); addLog(S, `${m.name} virou a carta presidencial universal: ${uniTxt(S, S.uni)}`, "big");
+    S.uni = d.uni[num - 1]; d.uniPick = num; markSeen(S, "uni", S.uni); adaptToUni(S); addLog(S, `${m.name} abriu o jornal. Manchete do dia: ${uniTxt(S, S.uni)}`, "big");
     if (S.uni === "crise" || S.uni === "tv") S.managers.forEach(x => { x.money = r05(x.money * (S.uni === "crise" ? 0.85 : 1.1)); });
     if (S.uni === "cota") { const v = r05((S.B0 || 100) * 0.15), L = S.managers.slice().sort((a, b) => a.money - b.money).slice(0, Math.floor(S.managers.length / 2)); L.forEach(x => { x.money = r05(x.money + v); }); if (L.length) addLog(S, `Cota solidária: ${L.map(x => x.team).join(", ")} ${L.length > 1 ? "recebem" : "recebe"} ${fmtM(v)}${L.length > 1 ? " cada" : ""}.`, "fin+"); }
     d.k++; d.i = 0; prepPick(S, now); return true;
@@ -1434,13 +1445,13 @@ function draftPick(S, mi, num, now) {
       if (alt.length) k = slot.c = alt[Math.floor(rng(S) * Math.min(6, alt.length))]; }
     const c = { k, st: null, from: S.mk ? S.mk.round : 0, base: Math.round(xiStats(S, m.club).avg * 10) / 10 };
     if (k === "rival") sorteiaRival(S, mi);
-    m.pres.push(c); markSeen(S, "pres", k); addLog(S, `${m.name} tirou a presidencial nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
+    m.pres.push(c); markSeen(S, "pres", k); addLog(S, `${m.name} abriu o envelope nº ${num}: ${PRES[k].txt(L, S, m)}`, "pres");
   } else if (d.kind === "fin") {
     const [t, base] = slot.c; const amt = Math.round(base * finScale(S) * 2) / 2;
     m.money = r05(Math.max(0, m.money + amt)); m.fin.push({ t, amt });
-    addLog(S, `${m.name} tirou a financeira nº ${num}: ${t} (${amt >= 0 ? "+" : "−"}${fmtM(Math.abs(amt))}).`, amt >= 0 ? "fin+" : "fin-");
+    addLog(S, `${m.name} tirou o extrato nº ${num}: ${t} (${amt >= 0 ? "+" : "−"}${fmtM(Math.abs(amt))}).`, amt >= 0 ? "fin+" : "fin-");
   } else if (d.kind === "cor") {
-    m.cor.push({ k: slot.c, used: false, half: d.stage }); markSeen(S, "cor", slot.c); addLog(S, `${m.name} pegou a coringa nº ${num} (segredo).`, "cor");
+    m.cor.push({ k: slot.c, used: false, half: d.stage }); markSeen(S, "cor", slot.c); addLog(S, `${m.name} guardou a carta na manga nº ${num} (segredo).`, "cor");
   }
   d.i++; if (d.i >= d.order.length) { d.k++; d.i = 0; }
   prepPick(S, now); return true;
@@ -1598,7 +1609,7 @@ function cardMarks(S, mi, o) {
     x.cur = overAntes(S, mi, o);
     try { if (PBAD[c.k] && PBAD[c.k](p, x, o)) out.push({ k: c.k, good: false, t: PSHORT[c.k] }); else if (PF[c.k] && presGot(c.k, x) < presNeed(c.k) && PF[c.k](p, x, o)) out.push({ k: c.k, good: true, t: c.k === "craque" ? `craque ${cqOf(S)}+` : PBOM[c.k] || PSHORT[c.k] }); } catch (e) { }
   });
-  const U = S.uni && UNI[S.uni] && UNI[S.uni].goal && !S.mk.done && UPF[S.uni]; if (U && !uniOk(S, mi) && U[0](p, S, m)) out.push({ k: "uni", good: true, t: "universal: " + U[1] });
+  const U = S.uni && UNI[S.uni] && UNI[S.uni].goal && !S.mk.done && UPF[S.uni]; if (U && !uniOk(S, mi) && U[0](p, S, m)) out.push({ k: "uni", good: true, t: "manchete: " + U[1] });
   return out;
 }
 /* ---------- opções garantidas ----------
@@ -1765,7 +1776,7 @@ function sellPrice(S, p, valor) { let k = S.uni === "venda" ? 1 : 0.9; if (valor
 function useCor(S, mi, k) { const m = S.managers[mi]; const c = m.cor.find(c => c.k === k && !c.used); if (!c) return false; c.used = true; c.when = S.mk ? S.mk.round : 0; return true; }
 function hasCor(S, mi, k) { return S.managers[mi].cor.some(c => c.k === k && !c.used); }
 // escudo: a primeira coringa contra você é anulada
-function shielded(S, target, by, what) { if (!hasCor(S, target, "escudo")) return false; useCor(S, target, "escudo"); addLog(S, `${S.managers[target].name} tinha um Escudo! A coringa ${what} de ${S.managers[by].name} foi anulada.`, "cor"); return true; }
+function shielded(S, target, by, what) { if (!hasCor(S, target, "escudo")) return false; useCor(S, target, "escudo"); addLog(S, `${S.managers[target].name} tinha um Escudo! A carta na manga ${what} de ${S.managers[by].name} foi anulada.`, "cor"); return true; }
 function captainOf(S, mi) { const { xi } = bestXI(S, S.managers[mi].club); let b = null; xi.forEach(id => { if (!id) return; const p = pl(S, id); if (!b || p.v > b.v) b = p; }); return b && b.id; }
 
 // ---- vender ou manter ----
@@ -1994,7 +2005,7 @@ function endMarket(S, now) {
   S.w.shown = mk.seen.slice(-500);
   S.managers.forEach(m => { const f = m.pres.filter(c => c.st === "fail").length; if (!career(S)) m.pen = 2 * f; });
   S.phase = "mktend"; S.ready = {}; S.deadline = null;
-  addLog(S, "Mercado fechado! Hora de conferir os times e as cartas presidenciais.", "big");
+  addLog(S, "Mercado fechado! Hora de conferir os times e as missões da diretoria.", "big");
 }
 function xiStats(S, cid) { const { xi } = bestXI(S, cid); const ps = xi.filter(Boolean).map(id => pl(S, id)); return { avg: ps.reduce((s, p) => s + p.o, 0) / Math.max(1, ps.length), age: ps.reduce((s, p) => s + p.age, 0) / Math.max(1, ps.length), ps }; }
 function evalCards(S, when) {
@@ -2152,7 +2163,7 @@ function endOfSeason(S, now) {
     Object.entries((se.reach || {})[m.club] || {}).forEach(([comp, [lbl, rk]]) => { if (comp === lg || !(comp === "inter" || comp === "sm" || CONT[comp] || comp.startsWith("cup:")) || se.titles.some(x => x.cid === m.club && x.comp === comp)) return; const v = comp === "inter" ? (rk >= 7 ? 6 : 3) : (RUN_PTS[rk] || 0) * (CONT[comp] || comp === "sm" ? 2 : 1); if (v) { p += v; det.push([`${comp === "inter" ? "Mundial" : compLabel(S, comp)}: ${lbl === "Final" ? "vice" : lbl.toLowerCase()}`, v]); } });
     (se.awards || []).filter(a => a.c === m.club).forEach(a => { p += 1; det.push([a.n.split(" · ")[0], 1]); });
     const ty = (se.toty || {})[lg]; if (ty) { const cnt = mm => ty.filter(id => id && pl(S, id) && pl(S, id).c === mm.club).length; const mine = cnt(m), best = Math.max(...S.managers.filter(x => leagueOf(S, x.club) === lg).map(cnt)); if (mine > 0 && mine === best) { p += 1; det.push([`Seleção do campeonato (${mine} jogadores)`, 1]); } }
-    m.pres.forEach(c => { if (c.counted) return; c.counted = true; const v = (c.st === "ok" ? 2 : c.st === "fail" ? -3 : 0) * (S.uni === "cobranca" ? 2 : 1); if (v) { p += v; det.push([c.uni ? "Meta universal" : "Carta presidencial", v]); } });
+    m.pres.forEach(c => { if (c.counted) return; c.counted = true; const v = (c.st === "ok" ? 2 : c.st === "fail" ? -3 : 0) * (S.uni === "cobranca" ? 2 : 1); if (v) { p += v; det.push([c.uni ? "Meta da manchete" : "Missão da diretoria", v]); } });
     m.sp = { p, det, pos, lg }; m.pts = (m.pts || 0) + p;
     se.titles.filter(x => x.cid === m.club).forEach(x => m.titles.push({ y: se.year, name: x.name, comp: x.comp }));
   });
@@ -2247,7 +2258,7 @@ function offseason(S, now) {
 }
 
 /* ================= CLUBE NOVO =================
-   Cada presidente cria um clube do zero (nome, escudo e uniformes) e sorteia o elenco. O clube entra na vaga de um clube fraco da liga
+   Cada presidente cria um clube do zero (nome, escudo e uniformes) e monta o elenco em 5 pacotes. O clube entra na vaga de um clube fraco da liga
    e usa o mesmo número dele, então ligas, copas e mundiais funcionam igual. Tudo fica em S.nc[número do clube]; W é de todas as salas e não muda. */
 const CD = typeof CLB_D !== "undefined" ? CLB_D : require("./clube-dados.js");
 const novo = S => !!S.settings.novo && career(S);
@@ -2367,30 +2378,113 @@ function ncFecha(S, now) {
     S.nc[cid] = { n, es: v.es || "Estádio " + n, no: W.C[cid].name, col: [v.crest.c1, v.crest.c2], crest: v.crest, kit: v.kit, kit2: v.kit2, ...ncExtras(v, v.crest, v.kit, v.kit2), x: ncX(v.x || { gr: pick(S, Object.keys(NC_GR)), hora: pick(S, Object.keys(NC_HORA)), mos: pick(S, Object.keys(NC_MOS)) }), up: Object.fromEntries(Object.keys(NC_DEP).map(k => [k, 0])), fama: 10, ct: {}, deal: {}, hist: [] };
     setClub(S, i, cid); delete m.nvOk;
   });
-  ncSorteio(S); toBudget(S, now);
+  pkAbre(S, now);
 }
-const NC_XI = [6, 4, 3, 2, 1, 0, 0, -1, -2, -3, -3], NC_BANCO = ["GOL", "ZAG", "LD", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA", "ZAG"];
-// todo elenco tem a mesma receita (um craque, alguns bons, o resto mediano e duas promessas), medida pelo meio da tabela da liga
-function ncSorteio(S) {
-  const hum = new Set(S.managers.map(m => m.club)), usados = new Set(), tirou = {}, pos = {}, meio = {};
-  Object.keys(W.P).forEach(id => { const p = pl(S, +id); if (p && !p.ret && !hum.has(p.c)) (pos[p.pos] = pos[p.pos] || []).push(p); });
-  const tira = (ps, alvo, ok, nat) => {
-    for (let t = 0; t < 12; t++) { const L = pos[ps].filter(p => Math.abs(p.o - alvo) === t && !usados.has(p.id) && ok(p) && (tirou[p.c] || 0) < 3); if (L.length) { const p = wpick(S, L, x => x.nat === nat ? 9 : 1); usados.add(p.id); tirou[p.c] = (tirou[p.c] || 0) + 1; return p; } }
-    return null;
-  };
-  const M = shuffle(S, S.managers), rec = M.map(m => {
-    const lg = leagueOf(S, m.club); if (meio[lg] == null) { const f = leagueClubs(S, lg).filter(c => !hum.has(c)).map(c => xiStats(S, c).avg).sort((a, b) => a - b); meio[lg] = f[Math.floor(f.length / 2)] || 70; }
-    const L = Math.round(meio[lg]), adulto = p => p.age >= 21 && p.age <= 31;
-    return { m, nat: natOf(W.L[lg].country), el: [], fila: shuffle(S, NC_XI).map((d, i) => [POS11[i], L + d, adulto]).concat(NC_BANCO.map(ps => [ps, L - rint(S, 5, 8), adulto]), [0, 1].map(() => [pick(S, ["ZAG", "VOL", "MC", "MEI", "PE", "PD", "ATA"]), L - 8, p => p.age <= 20 && p.pot >= L + 4])) };
+/* ---------- elenco em 5 pacotes ----------
+   Cada pacote mostra mais cartas do que cabem: a pessoa escolhe quem fica e o resto volta para o mercado. As cartas saem só na hora de
+   abrir e a força delas é medida pelo meio da tabela da liga, então todos abrem a mesma receita. Ao fim dos 5 são 24 jogadores.
+   Cada pacote só traz gente da categoria dele. c: distância de cada carta para a média da liga. ok: quem é da categoria (o segundo teste
+   só vale se faltar gente no mundo, e continua dentro da categoria). pos: posições que podem sair. */
+const PK_ADULTO = p => p.age >= 21 && p.age <= 31;
+const PK = [
+  { k: "espinha", n: "Espinha dorsal", t: "Só o eixo do time: goleiro, zagueiro, meio-campo e centroavante.", um: "Titular", q: 6, c: [2, 1, 1, 0, 0, -1, -1, -2, -3, -4], pos: ["GOL", "ZAG", "VOL", "MC", "MEI", "ATA"], ok: [PK_ADULTO, p => p.age <= 33] },
+  { k: "craque", n: "Craques", t: "Só gente de cima. São os melhores do seu time.", um: "Craque", q: 3, c: [5, 5, 4, 4, 3, 3], ok: [PK_ADULTO, p => p.age <= 33] },
+  { k: "joia", n: "Joias", t: "Só garotos de até 20 anos: rendem pouco agora e muito daqui a uns anos.", um: "Joia", q: 4, c: [-5, -6, -7, -7, -8, -8, -9, -10], pos: ["ZAG", "LD", "LE", "VOL", "MC", "MEI", "PE", "PD", "ATA"], ok: [(p, L) => p.age <= 20 && p.pot >= L + 3, (p, L) => p.age <= 20 && p.pot >= L - 1] },
+  { k: "velha", n: "Velha guarda", t: "Só veteranos de 32 anos ou mais: fortes hoje, com pouco tempo de futebol.", um: "Veterano", q: 5, c: [3, 2, 1, 0, 0, -1, -2, -3, -4], ok: [p => p.age >= 32 && p.age <= 36, p => p.age >= 32] },
+  { k: "ultimo", n: "Operários", t: "Só gente de elenco, nas posições que ainda faltam.", um: "Operário", q: 6, c: [-1, -2, -2, -3, -3, -4, -4, -5, -5, -6], ok: [PK_ADULTO, PK_ADULTO] }];
+const PK_GR = { GOL: "GOL", ZAG: "ZAG", LD: "LD", LE: "LE", VOL: "MEI", MC: "MEI", MEI: "MEI", PE: "ATA", PD: "ATA", ATA: "ATA" };
+const PK_MIN = { GOL: 2, ZAG: 3, LD: 1, LE: 1, MEI: 5, ATA: 4 }; // sem isso o time não fecha; as outras 8 vagas são livres
+const PK_SAI = [["GOL", 3], ["ZAG", 5], ["LD", 3], ["LE", 3], ["VOL", 3], ["MC", 4], ["MEI", 3], ["PE", 3], ["PD", 3], ["ATA", 4]];
+const pkFalta = L => { const f = Object.assign({}, PK_MIN); L.forEach(p => { const g = PK_GR[p.pos]; if (f[g] > 0) f[g]--; }); return f; };
+const pkSoma = f => Object.values(f).reduce((a, b) => a + b, 0);
+const pkResto = k => PK.slice(k + 1).reduce((s, x) => s + x.q, 0); // vagas que ainda vêm depois do pacote k
+let PKI = null; // jogadores por posição e força: a lista do mundo não muda, serve para todas as salas
+function pkMundo() { if (!PKI) { PKI = {}; Object.keys(W.P).forEach(id => { const p = W.P[id]; ((PKI[p.pos] = PKI[p.pos] || {})[p.o] = PKI[p.pos][p.o] || []).push(p); }); } return PKI; }
+function pkPosicoes(S, el, k) { // posições do pacote: variadas, mas sempre com o que falta para fechar o time
+  const n = PK[k].c.length, pode = PK[k].pos || Object.keys(PK_GR), L = [], qtd = ps => L.filter(x => x === ps).length;
+  while (L.length < n) L.push(wpick(S, PK_SAI.filter(x => pode.includes(x[0]) && qtd(x[0]) < (x[0] === "ZAG" ? 3 : 2)), x => x[1])[0]);
+  const f = pkFalta(el); Object.keys(f).forEach(g => { if (!pode.some(ps => PK_GR[ps] === g)) delete f[g]; }); const alvo = Math.min(PK[k].q, pkSoma(f));
+  for (let v = 0; v < 40; v++) {
+    const c = {}; L.forEach(ps => { const g = PK_GR[ps]; c[g] = (c[g] || 0) + 1; });
+    if (Object.keys(f).reduce((s, g) => s + Math.min(f[g], c[g] || 0), 0) >= alvo) break;
+    const g = pick(S, Object.keys(f).filter(x => f[x] > (c[x] || 0))), sobra = L.map((ps, i) => i).filter(i => (c[PK_GR[L[i]]] || 0) > f[PK_GR[L[i]]]);
+    if (!sobra.length) break; L[pick(S, sobra)] = pick(S, Object.keys(PK_GR).filter(ps => PK_GR[ps] === g && pode.includes(ps)));
+  }
+  return shuffle(S, L);
+}
+function pkGera(S, mi) { // abre o próximo pacote desta pessoa
+  const m = S.managers[mi], x = S.pk.m[mi], d = PK[x.k], lg = leagueOf(S, m.club), hum = new Set(S.managers.map(q => q.club)), M = pkMundo();
+  const usados = new Set(x.v), clubes = {}; S.pk.m.forEach(y => y.el.concat(y.c).forEach(id => { usados.add(id); const c = W.P[id].c; clubes[c] = (clubes[c] || 0) + 1; }));
+  const L = S.pk.lv[lg], nat = natOf(W.L[lg].country), ps = pkPosicoes(S, x.el.map(id => pl(S, id)), x.k);
+  x.c = [];
+  // as posições são as sorteadas; qual carta fica com qual depende de quem existe no mundo
+  d.c.forEach(o => {
+    let achou = null;
+    for (let afrouxa = 0; afrouxa < 2 && !achou; afrouxa++) for (let t = 0; t < 14 && !achou; t++) {
+      const C = [...new Set([L + o - t, L + o + t])].flatMap(ov => [...new Set(ps)].flatMap(q => (M[q] || {})[ov] || [])).filter(p => !usados.has(p.id) && !hum.has(p.c) && (clubes[p.c] || 0) < 4 && d.ok[afrouxa](p, L));
+      if (C.length) achou = wpick(S, C, p => p.nat === nat ? 9 : 1);
+    }
+    if (!achou) return; ps.splice(ps.indexOf(achou.pos), 1); usados.add(achou.id); clubes[achou.c] = (clubes[achou.c] || 0) + 1; x.c.push(achou.id);
   });
-  const maior = Math.max(...rec.map(r => r.fila.length)); for (let k = 0; k < maior; k++) rec.forEach(r => { const f = r.fila[k], p = f && tira(f[0], f[1], f[2], r.nat); if (p) r.el.push(p); });
-  // troca direta: quem chega vem de um clube, e um antigo da mesma posição vai para lá. Nenhum elenco do mundo encolhe
-  rec.forEach(({ m, el }) => {
-    const old = roster(S, m.club).map(id => pl(S, id)), sai = [];
+  x.c = shuffle(S, x.c); x.v = x.v.concat(x.c);
+}
+// por que a escolha não vale ("" = vale). A tela usa a mesma conta para avisar antes de confirmar
+function pkErro(S, x, ids) {
+  const d = PK[x.k]; if (ids.length !== d.q) return ids.length < d.q ? `Escolha mais ${d.q - ids.length}.` : `Passou da conta: ficam só ${d.q}.`;
+  const f = pkFalta(x.el.concat(ids).map(id => pl(S, id))), vagas = pkResto(x.k); if (pkSoma(f) <= vagas) return "";
+  return (vagas ? "Assim não sobra vaga para fechar o time. Ainda falta " : "Para fechar o time falta ") + pkLista(f) + ".";
+}
+const pkLista = f => { // "2 goleiros, 1 zagueiro"
+  const N = { GOL: ["goleiro", "goleiros"], ZAG: ["zagueiro", "zagueiros"], LD: ["lateral direito", "laterais direitos"], LE: ["lateral esquerdo", "laterais esquerdos"], MEI: ["de meio", "de meio"], ATA: ["de ataque", "de ataque"] };
+  return Object.keys(f).filter(g => f[g]).map(g => f[g] + " " + N[g][f[g] > 1 ? 1 : 0]).join(", ");
+};
+function pkAuto(S, x) { // escolha do bot e de quem deixou o tempo acabar
+  const P = x.c.map(id => pl(S, id)), fica = [], n = PK[x.k].q, vagas = pkResto(x.k), base = x.el.map(id => pl(S, id));
+  while (fica.length < n) {
+    const jun = base.concat(fica), f = pkFalta(jun), livre = n - fica.length + vagas - pkSoma(f);
+    const nota = p => { const mesma = jun.filter(q => q.pos === p.pos), dono = Math.max(0, ...mesma.map(q => q.o)); return p.o + Math.max(0, p.pot - p.o) * (p.age <= 21 ? .35 : .1) + (f[PK_GR[p.pos]] ? 3 : 0) + (mesma.length ? Math.min(0, p.o - dono) * .3 - mesma.length * 2 : 2); };
+    const C = P.filter(p => !fica.includes(p) && (livre > 0 || f[PK_GR[p.pos]])).sort((a, b) => nota(b) - nota(a)); if (!C.length) break; fica.push(C[0]);
+  }
+  return fica.map(p => p.id);
+}
+function pkFica(S, mi, ids) {
+  const x = S.pk.m[mi], m = S.managers[mi], cr = PK[x.k].k === "craque" && ids.slice().sort((a, b) => W.P[b].o - W.P[a].o)[0]; x.el = x.el.concat(ids); if (cr) addLog(S, `${m.name} abriu ${W.P[cr].n} (${W.P[cr].o}) e ficou com ele no ${m.team}.`, "big");
+  x.k++; x.c = []; if (x.k < PK.length) pkGera(S, mi); else { x.fim = 1; delete x.v; }
+}
+const pkTermina = (S, i) => { while (!S.pk.m[i].fim) pkFica(S, i, pkAuto(S, S.pk.m[i])); };
+function pkAbre(S, now) {
+  const hum = new Set(S.managers.map(m => m.club)), lv = {};
+  // meio da tabela dos rivais. Com a sala cheia sobram só os gigantes da liga, e não há craque desse nível para todos: aí vale a liga inteira
+  const meio = (lg, ok) => { const f = leagueClubs(S, lg).filter(ok).map(c => xiStats(S, c).avg).sort((a, b) => a - b); return f[Math.floor(f.length / 2)] || 99; };
+  S.managers.forEach(m => { const lg = leagueOf(S, m.club); if (lv[lg] == null) lv[lg] = Math.round(Math.min(meio(lg, c => !hum.has(c)), meio(lg, () => true) + 1)); });
+  // sala grande em liga forte: desce o nível até haver craque e veteranos bons para todo mundo, senão quem abre por último sai perdendo
+  const G = Object.values(W.P), n = S.managers.length, folga = Math.max(1, n / 10); Object.keys(lv).forEach(lg => {
+    const tem = (ok, o) => G.reduce((q, p) => q + (p.o >= o && ok(p, 0) ? 1 : 0), 0);
+    for (let t = 0; t < 6 && (tem(PK[1].ok[0], lv[lg] + 4) < n * 6 * folga || tem(PK[3].ok[0], lv[lg]) < n * 4 * folga); t++) lv[lg]--;
+  });
+  S.phase = "packs"; S.deadline = dl(S, "packs", now); S.pk = { lv, m: S.managers.map(() => ({ k: 0, el: [], c: [], v: [], tr: 1 })) };
+  shuffle(S, S.managers.map((m, i) => i)).forEach(i => pkGera(S, i)); S.managers.forEach((m, i) => { if (m.cpu) pkTermina(S, i); });
+  addLog(S, "Hora dos pacotes: escolha quem fica no seu elenco.", "big"); pkConfere(S, now);
+}
+function pkConfere(S, now, acabou) { // quem saiu da sala espera os outros: se voltar a tempo, continua escolhendo
+  const falta = S.managers.map((m, i) => i).filter(i => !S.pk.m[i].fim); if (falta.length && !acabou && (falta.some(i => !isBot(S, i)) || S.managers.every((m, i) => isBot(S, i)) && S.managers.some(m => !m.cpu))) return false;
+  falta.forEach(i => pkTermina(S, i)); pkFecha(S); toBudget(S, now); return true;
+}
+function pkAcao(S, mi, a, now) {
+  const x = S.phase === "packs" && S.managers[mi] && S.pk.m[mi]; if (!x || x.fim || (a.k | 0) !== x.k) return false;
+  if (a.op === "troca") { if (!x.tr) return false; x.tr = 0; x.tk = x.k; pkGera(S, mi); return true; }
+  const ids = Array.isArray(a.ids) ? [...new Set(a.ids.map(Number))] : []; if (ids.some(id => !x.c.includes(id)) || pkErro(S, x, ids)) return false;
+  pkFica(S, mi, ids); pkConfere(S, now); return true;
+}
+// troca direta: quem chega vem de um clube, e um antigo da mesma posição vai para lá. Nenhum elenco do mundo encolhe
+function pkFecha(S) {
+  S.managers.forEach((m, i) => {
+    const el = S.pk.m[i].el.map(id => pl(S, id)), old = roster(S, m.club).map(id => pl(S, id)), sai = [];
     el.forEach(p => { let k = old.findIndex(q => q.pos === p.pos); if (k < 0) k = 0; const q = old.splice(k, 1)[0]; if (q) sai.push([q.id, p.c]); });
     old.forEach(q => sai.push([q.id, pick(S, el).c])); sai.forEach(([id, c]) => moveTo(S, id, c)); el.forEach(p => moveTo(S, p.id, m.club));
     S.nc[m.club].el = el.map(p => p.id);
   });
+  delete S.pk;
 }
 /* ---------- começo de temporada, fim de temporada e bots ---------- */
 function ncComeca(S) {
@@ -2522,6 +2616,7 @@ function applyAction(S, a, mi, adm, now) {
       if (!m || !novo(S) || !["lobby", "clubs"].includes(S.phase) || !ncGuarda(S, m, a)) return false;
       if (S.phase === "clubs") { m.nvOk = a.ok ? 1 : 0; if (ncTodos(S)) ncFecha(S, now); } return true;
     }
+    case "pacote": return pkAcao(S, mi, a, now);
     case "patro": return !!m && S.phase === "budget" && !!NC_TIPO[a.k] && ncVira(S, mi, a.k, a.i | 0);
     case "patrotroca": return !!m && S.phase === "budget" && ncTroca(S, mi, a.k);
     case "obra": return !!m && !!S.nc && ncObra(S, mi, a.k);
@@ -2530,7 +2625,7 @@ function applyAction(S, a, mi, adm, now) {
     case "ready": { if (!m || !READY_PH.includes(S.phase)) return false; S.ready[mi] = true; checkReady(S, now); return true; }
     case "next": { if (!adm) return false; return advance(S, now); }
     case "tac": {
-      if (!m || !m.club || ["lobby", "clubs"].includes(S.phase)) return false; const v = a.v || {}; const t = m.tac = m.tac || { f: "433", st: "eq", xi: null, cap: null };
+      if (!m || !m.club || ["lobby", "clubs", "packs"].includes(S.phase)) return false; const v = a.v || {}; const t = m.tac = m.tac || { f: "433", st: "eq", xi: null, cap: null };
       if (v.f && FORM[v.f]) { t.f = v.f; t.xi = null; }
       if (v.st && STY[v.st]) t.st = v.st;
       if (v.xi !== undefined) { const ros = roster(S, m.club); t.xi = Array.isArray(v.xi) ? v.xi.slice(0, 11).map(x => ros.includes(+x) ? +x : null) : null; }
@@ -2565,7 +2660,7 @@ function applyAction(S, a, mi, adm, now) {
     case "rematch": { if (!m || (S.phase !== "final" && S.phase !== "dmend")) return false; S.rm = S.rm || {}; S.rm[m.pid] = 1; addLog(S, `${m.name} quer revanche!`); return true; }
     case "relobby": { // revanche: mesma sala, mesmos presidentes e mesmas regras
       if (!adm) return false; const keep = S.managers.map(x => ({ pid: x.pid, name: x.name, cpu: x.cpu, av: x.av, fav: x.fav, ph: x.ph, nv: x.nv })), st = Object.assign({}, S.settings), owner = S.owner;
-      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, nc: null, dilV: null, on: S.on, ranked: 0, dm: null, dms: null });
+      const fresh = newGame(S.code, S.hostPid, "x", S.net); Object.assign(S, fresh, { managers: [], settings: st, owner, rm: null, nc: null, pk: null, dilV: null, on: S.on, ranked: 0, dm: null, dms: null });
       keep.forEach(k => { const m2 = addManager(S, k.pid, k.name, k.cpu); if (m2) Object.assign(m2, { av: k.av, fav: k.fav, ph: k.ph, nv: k.nv }); }); addLog(S, "Revanche! Mesma sala, mesmas regras.", "big"); return true;
     }
   }
@@ -2574,7 +2669,7 @@ function applyAction(S, a, mi, adm, now) {
 function checkReady(S, now) { if (S.managers.every((m, i) => S.ready[i] || isBot(S, i))) advance(S, now); }
 function advance(S, now) {
   switch (S.phase) {
-    case "clubs": S.deadline = now; return gameTick(S, now) || true;
+    case "clubs": case "packs": S.deadline = now; return gameTick(S, now) || true;
     case "budget": S.ready = {}; if (S.nc) S.managers.forEach((x, i) => { const c = ncDe(S, x); if (!c) return; Object.keys(c.deal).forEach(k => ncVira(S, i, k, rint(S, 0, NC_CARTAS - 1))); delete c.el; }); buildPools(S); startDraft(S, 1, now); return true;
     case "mktend": toFirstHalf(S, now); return true;
     case "half": afterHalf(S, now); return true;
@@ -2593,6 +2688,7 @@ function gameTick(S, now) {
   if (S.phase === "dmdraft") return dmTick(S, now);
   if (S.phase === "dmprep" || S.phase === "dmseason") return dmTickSeason(S, now);
   switch (S.phase) {
+    case "packs": ch = pkConfere(S, now, late(S.deadline)); break;
     case "clubs": {
       if (novo(S)) { if (ncTodos(S) || late(S.deadline)) { ncFecha(S, now); ch = true; } break; }
       const humansDone = S.managers.every((m, i) => m.club || isBot(S, i));
@@ -2874,9 +2970,9 @@ function dmTable(S, gi) {
 }
 function dmLam(S, h, a, neutral, sty) {
   const sh = dmStr(S, h), sa = dmStr(S, a), d = sh - sa, home = neutral ? 0 : 0.12;
-  const th = (sty && sty.h) || dmTeam(S, h).tac.st, ta = (sty && sty.a) || dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq;
+  const th = (sty && sty.h) || dmTeam(S, h).tac.st, ta = (sty && sty.a) || dmTeam(S, a).tac.st, Sh = STY[th] || STY.eq, Sa = STY[ta] || STY.eq, Fh = formFx(dmTeam(S, h).tac), Fa = formFx(dmTeam(S, a).tac);
   const bh = STY_BEATS[th] === ta ? 0.07 : 0, ba = STY_BEATS[ta] === th ? 0.07 : 0;
-  return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba), 0.15, 5.5)];
+  return [clamp(1.3 * Math.exp(0.085 * d / 2 + home + Sh[1] - Sa[2] + bh + Fh[0] - Fa[1]), 0.15, 5.5), clamp(1.3 * Math.exp(-0.085 * d / 2 - (neutral ? 0 : 0.06) + Sa[1] - Sh[2] + ba + Fa[0] - Fh[1]), 0.15, 5.5)];
 }
 function dmScorers(S, mi, n) { const { xi, slots } = dmXI(S, mi), out = []; for (let k = 0; k < n; k++) { const c = xi.map((id, i) => [id, id ? (GW[slots[i]] || 0.5) * Math.exp((dmP(id).o - 75) * 0.05) : 0]).filter(x => x[0]); if (!c.length) break; const id = wpick(S, c, x => x[1])[0]; out.push(id); } return out; }
 function dmRate(S, mi, gf, ga, scorers) {
@@ -3018,4 +3114,4 @@ function dmFinal(S) {
   S.managers.map((m, i) => i).filter(i => !seen.has(i)).sort((a, b) => sc(b) - sc(a)).forEach(i => order.push(i));
   return order.map((mi, k) => ({ mi, pos: k + 1, pts: tab[mi] ? pts(tab[mi]) : 0, tit: mi === se.champ ? 1 : 0 }));
 }
-if (typeof module !== "undefined") module.exports = { novo, cn, ncSetor, ncDe, NC_DEP, NC_MARCA, NC_TIPO, NC_META, ncVisual, ncEstrelas, ncCusto, ncRenda, ncPodeUni, NC_XI, NC_CARTAS, NC_OBRAS, NC_MAXN, multi, ligasMulti, clubesLivres, ligaVaga, smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
+if (typeof module !== "undefined") module.exports = { fitOvr, joga,  FORM, FORM_FX, matchLam, teamXI, teamStr, dmLam, novo, cn, ncSetor, ncDe, NC_DEP, NC_MARCA, NC_TIPO, NC_META, ncVisual, ncEstrelas, ncCusto, ncRenda, ncPodeUni, PK, PK_MIN, pkErro, pkAuto, pkFalta, NC_CARTAS, NC_OBRAS, NC_MAXN, multi, ligasMulti, clubesLivres, ligaVaga, smYear, smTeams, smChamps, isBig, isClassic, TITLE_PTS, guardarTitulos, presGot, presNeed, cardCtx, moveTo, QTD, PNEED, PSHORT, cumpriu, quebrou, compradoComo, forcaNaLiga, FIM_FORCA, uniOk, uniTxt, OVR_MAX, CONTA_TUDO, PROG, revelacoes, posRef, ecoRef, sobraMax, candidates, cupPending, evoOf, worldPot, contSpots, SPOT, lastOrder, newSeasonRaw: newSeason, presDados, presViable, presNeed, presGot, podeOp, caixaBaixo, conflita, cardCtx, cardMarks, starterAt, MARKET_POS, pausar, retomar, histChamps, PAUSA_NAO, pubS, mktReach, PF, cqOf, dmAwards, dmFinal, dmLiveTick, dmLiveKick, dmData, dmStart, dmPick, dmAuto, dmTick, dmXI, dmStr, dmTable, dmRound, dmStartSeason, dmAction, dmPicker, DM_POOLS, dmCanPick,  TRAIN, liveFinishAll, liveTick, liveOn, liveBusy, FORM, STY, teamXI, FAST_POS, answerOffer, livePending, watchExtra, CAL, simStep, runSim, ROLETA, cardMarks, initWorld, newGame, applyAction, gameTick, W, pl, roster, bestXI, teamStr, squadValue, sortTable, PRES, UNI, COR, POS11, POS_NAME, fmtM, leagueOf, compsOf, addManager, simPart, newSeason, xiStats };
