@@ -1,6 +1,37 @@
 [
  {
   "d": "2027-01-01",
+  "t": "Brasil 2027: Séries A, B, C, D e Acesso",
+  "i": [
+   "Cada clube está na <b>divisão que joga em 2027</b>, com o elenco atual. Entraram 145 clubes, inclusive o <b>São José EC</b>, na Série D.",
+   "Quem ficou sem vaga na D joga a <b>Divisão de Acesso</b>: sobem 8, e caem os 8 piores da D. Dá para começar a carreira lá embaixo e subir até a A.",
+   "A <b>Série D</b> tem 16 grupos por região e mata-mata em ida e volta. Os quatro semifinalistas sobem. Quem é da sala cai no mesmo grupo, até 4 por grupo.",
+   "A <b>Copa do Brasil</b> passou a ter 126 clubes, e a Série A só entra quando sobram 32.",
+   "Agora também dá para cair da Série B para a C, e da C para a D.",
+   "Voltaram as <b>fotos</b> de muitos jogadores que apareciam só com a silhueta.",
+   "Carreira em andamento: seu clube e seu elenco <b>continuam como estavam</b>. As divisões novas entram na próxima temporada."
+  ]
+ },
+ {
+  "d": "2027-01-01",
+  "t": "Estádio e identidade voltaram a responder",
+  "i": [
+   "Quem saía da carreira com a personalização aberta, sem salvar, encontrava as opções de <b>estádio, mascote e identidade travadas</b> no clube seguinte. Corrigido."
+  ]
+ },
+ {
+  "d": "2027-01-01",
+  "t": "Mude a tática com o jogo rolando",
+  "i": [
+   "Nos jogos ao vivo dá para trocar o <b>estilo e a formação a qualquer minuto</b>, não só no intervalo. A mudança entra em até 5 minutos de jogo.",
+   "O adversário vê que você mexeu, mas só descobre <b>o que mudou no apito final</b>.",
+   "Times do computador também mexem no fim: quem perde parte para cima, quem ganha se fecha.",
+   "Os jogos com gente no banco ficaram um pouco mais longos, para dar tempo de pensar.",
+   "Vale também na semifinal e na final do draft."
+  ]
+ },
+ {
+  "d": "2027-01-01",
   "t": "Visual novo e cartas com nome novo",
   "i": [
    "Visual verde novo em todas as telas.",

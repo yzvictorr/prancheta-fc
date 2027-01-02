@@ -1748,3 +1748,16 @@ html.light .felt>div:not(.ultc)>span:not([style]){color:#eaf5ee!important}html.l
 /* prazo da missão: uma casinha por rodada do mercado */
 .prz{display:grid;gap:5px;font-size:13.5px;line-height:1.3;color:var(--ink)}.prz b{font-size:15px!important;color:var(--gold)}.prz span{opacity:.85}.przr{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;padding:0;list-style:none}.przr li{display:grid;place-items:center;min-width:25px;height:25px;border-radius:6px;border:1.5px solid #ffffff59;font:800 13px/1 var(--body);color:#e8efe9}.przr .foi{background:#1f8f58;border-color:#3fce8a;color:#fff}.przr .agora{border:2.500px solid #ffd84d;color:#ffd84d}.przr .ruim{background:#b3202e;border-color:#ff8d9b;color:#fff}
 .env .carta3 .pz{display:block;margin-bottom:10px;font-size:15px;font-weight:600;line-height:1.3;color:#5b4a1e}
+/* beira do campo: mudar a tática com o jogo rolando */
+.lvp{display:grid;gap:9px;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(0,0,0,.2)}
+.lvp.vem{border-color:var(--gold)}
+.lvh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.lvh strong{font:900 19px var(--display);text-transform:uppercase}.lvh span{font-size:14px}
+.lvs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lvs button{min-height:44px;padding:6px 4px;border:2px solid rgba(255,255,255,.35);border-radius:6px;background:none;color:inherit;font:700 14px/1.15 var(--body);cursor:pointer}
+.lvs button:hover:not(:disabled){border-color:#fff}.lvs button.on{border-color:var(--gold);color:var(--gold)}.lvs button:disabled{opacity:.5;cursor:default}
+.lvb{display:flex;gap:10px;align-items:center;justify-content:space-between}.lvb .btn{flex:none}
+.lvi{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;justify-content:center}.lvi b{font:900 22px var(--display);text-transform:uppercase}
+.lvmx{color:var(--gold);font-weight:700}
+@media(max-width:700px){.lvs{grid-template-columns:repeat(6,minmax(0,1fr))}.lvs button{grid-column:span 2}.lvs button:nth-child(n+4){grid-column:span 3}.lvp{padding:10px}}
+/* cartão de copa: conteúdo no alto, mesmo quando o vizinho é mais comprido */
+.card.col[class*="comp-"]{align-content:start}

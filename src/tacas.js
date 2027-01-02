@@ -66,7 +66,7 @@ const TC_COR = ["#c0392b", "#2a6fc9", "#1c8a55", "#d9a83c", "#7b3fa0", "#0f8f9c"
 let TC_N = 0;
 // competição -> [desenho, cor da faixa]
 function tacaDe(id) {
-  id = String(id || ""); const pais = id.includes(":") ? id.split(":")[1] : W.L[id] ? W.L[id].country : "", h = hashS(pais || id), cor = TC_PAIS[pais] || TC_COR[h % TC_COR.length];
+  id = String(id || "").replace(/:mm$/, ""); const pais = id.includes(":") ? id.split(":")[1] : W.L[id] ? W.L[id].country : "", h = hashS(pais || id), cor = TC_PAIS[pais] || TC_COR[h % TC_COR.length];
   if (TACA[id]) return [id, cor]; if (id.startsWith("cup:")) return ["copa" + h % 3, cor]; if (id.startsWith("sc:")) return ["super0", cor];
   const L = W.L[id]; return L ? [L.tier > 1 ? "menor" : "liga" + h % 3, cor] : null;
 }

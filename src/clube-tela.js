@@ -2,6 +2,8 @@
 /* ---------- nome, cores e escudo do clube criado no lugar do clube de origem (só enquanto a sala está aberta) ---------- */
 const NCO = {}; // clubes de verdade guardados
 function ncSync() {
+  // rascunho aberto e não salvo só vale na carreira em que foi aberto: senão os cliques da criação iam para o clube antigo
+  if ((UI.ncPx || UI.ncUni) && (!S || S.phase === "lobby" || S.phase === "clubs" || [UI.ncPx, UI.ncUni].some(u => u && u.uid !== S.uid))) UI.ncPx = UI.ncUni = null;
   const nc = (S && S.nc) || {}; for (const c in NCO) if (!nc[c]) { W.C[c] = NCO[c]; delete NCO[c]; }
   for (const c in nc) { if (!NCO[c]) NCO[c] = W.C[c]; if (W.C[c].name !== nc[c].n || W.C[c] === NCO[c]) W.C[c] = Object.assign({}, NCO[c], { name: nc[c].n, short: nc[c].n, col: nc[c].col }); }
   // clube guardado neste aparelho vai sozinho para o vestiário
@@ -202,7 +204,7 @@ document.addEventListener("click", async ev => {
   else if (a === "ncok") { ncGrava(); ncManda(UI.nd, true); window.scrollTo(0, 0); }
   else if (a === "ncaba") { UI.ncAba = d.k; render(); }
   else if (a === "ncx") { const D = UI.ncPx ? UI.ncPx.d : UI.nd; if (!D) return; D.x = ncX(Object.assign({}, D.x, { [d.f]: d.v })); if (!UI.ncPx) ncGrava(); render(); }
-  else if (a === "ncpx" && c) { UI.ncPx = { k: d.k, d: { team: c.n, crest: c.crest, x: ncX(c.x) } }; render(); }
+  else if (a === "ncpx" && c) { UI.ncPx = { uid: S.uid, k: d.k, d: { team: c.n, crest: c.crest, x: ncX(c.x) } }; render(); }
   else if (a === "ncpxx") { UI.ncPx = null; render(); }
   else if (a === "ncpxok" && UI.ncPx) { const x = UI.ncPx.d.x, s = ncSalvo(); UI.ncPx = null; act({ t: "visual", x }); if (s && s.team === me().nv?.n) { s.x = x; store("rfc_clube", JSON.stringify(s)); acctSaveSoon(); } render(); toast("Salvo."); }
   else if (a === "ncvolta") { const m = me(); ncManda(Object.assign({ team: m.nv.n }, m.nv), false); }
@@ -224,7 +226,7 @@ document.addEventListener("click", async ev => {
   else if (a === "nctroca") act({ t: "patrotroca", k: d.k });
   else if (a === "ncobra") act({ t: "obra", k: d.k });
   else if (a === "ncsel") { UI.ncSel = +d.k; render(); }
-  else if (a === "ncuni" && c) { UI.ncUni = { n: S.season.n, d: { team: c.n, crest: c.crest, kit: Object.assign({}, c.kit), kit2: Object.assign({}, c.kit2), kit3: Object.assign({}, c.kit3), kitg: Object.assign({}, c.kitg) } }; render(); }
+  else if (a === "ncuni" && c) { UI.ncUni = { uid: S.uid, n: S.season.n, d: { team: c.n, crest: c.crest, kit: Object.assign({}, c.kit), kit2: Object.assign({}, c.kit2), kit3: Object.assign({}, c.kit3), kitg: Object.assign({}, c.kitg) } }; render(); }
   else if (a === "ncunix") { UI.ncUni = null; render(); }
   else if (a === "ncunok" && c) { const u = UI.ncUni.d; if (JSON.stringify(u.kit) === JSON.stringify(c.kit)) return toast("O uniforme principal ainda está igual ao da temporada passada."); UI.ncUni = null; act({ t: "uniforme", kit: u.kit, kit2: u.kit2, kit3: u.kit3, kitg: u.kitg }); }
 });

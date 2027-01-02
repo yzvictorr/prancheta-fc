@@ -34,7 +34,7 @@ Na Carreira, a opção "Cada um cria o seu" troca os clubes de verdade por clube
 - **Elenco em 5 pacotes**: Espinha dorsal, Craques, Joias, Velha guarda e Operários (`PK`, em `src/engine.js`). Cada um só traz jogadores da categoria dele e mostra de 6 a 10 cartas; a pessoa escolhe de 3 a 6 e o resto volta para o mercado, até fechar 24 jogadores. A receita é a mesma para todos, medida pelo meio da tabela da liga. O jogo não deixa terminar sem 2 goleiros, 3 zagueiros, 1 lateral de cada lado, 5 de meio e 4 de ataque (`PK_MIN`). Dá para trocar um pacote inteiro uma vez. Quem deixa o tempo acabar tem a escolha feita pelo jogo. O clube criado entra na vaga de um dos mais fracos da liga. Teste: `node tests/test_pacotes.js`.
 - **Contratos na sorte**: 5 cartas fechadas para o patrocínio master, 5 para o fornecedor e, com o estádio no nível Arena, 5 para o nome do estádio. Cada contrato tem valor, duração e meta com bônus, e a marca aparece no uniforme. Os patrocinadores e 4 fornecedores são inventados e têm logo desenhado em `src/marcas.js`. As 15 marcas de verdade usam o símbolo oficial (traçados do Simple Icons e da Wikimedia); na camisa vai só o símbolo. Uma troca por temporada.
 - **Melhorias**: cada obra mostra o caminho inteiro, do nível atual ao último. São 9 estruturas com 4 níveis, até 2 obras por temporada. Escola de defesa, laboratório do meio e centro de finalização mexem nos gols em 0,5% por nível (`NC_SET`). As três no máximo valem uns 2 pontos em 38 rodadas. Com 1,2%, quem só fazia essas obras fazia o dobro de pontos na carreira; com 0,5% (24 carreiras simuladas) quem investe fica igual a quem guarda o dinheiro.
-- **Estádio e identidade**: gramado, mosaico, hora, cores, apelido, torcida, grito e mascote. Só aparência (`c.x`, ação `visual`).
+- **Estádio e identidade**: gramado, mosaico, hora, cores, apelido, torcida, grito e mascote. Só aparência (`c.x`, ação `visual`). O rascunho aberto e não salvo vale só na carreira em que foi aberto (`UI.ncPx.uid`).
 - **Fama**: sobe e desce com a campanha, e aumenta contratos e venda de camisas.
 - **Estrelas**: dourada para liga, continental e mundial; prateada para copa nacional e supercopa.
 - **Uniforme novo**: um por temporada, a partir da segunda. As camisas antigas vão para o museu da aba Clube.
@@ -59,7 +59,7 @@ Teste: `node tests/test_ligas.js`.
 ## Destaques
 
 - 🏆 **Copa espera o clássico**: os outros resultados da fase, o próximo sorteio e a fase seguinte só saem quando o último clássico daquela copa acaba. No modo rápido, a simulação para no mês em que houver clássico de copa.
-- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, na liga e nas copas (fase de grupos, mata-mata com ida e volta, prorrogação e pênaltis, finais e supercopas), com escolha de estilo no intervalo, secreta até a bola voltar a rolar. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
+- ⚔️ **Clássico ao vivo**: jogos entre amigos lance a lance, na liga e nas copas (fase de grupos, mata-mata com ida e volta, prorrogação e pênaltis, finais e supercopas), com **tática liberada o jogo inteiro**: estilo e formação mudam com a bola rolando, valem em até 5 minutos de jogo e ficam em segredo até o apito final (o adversário só vê que você mexeu). O jogo é sorteado em blocos de 5 minutos (`liveBlock`), nas semifinais e na final do draft também. Os jogos do mês rolam ao mesmo tempo: o seu fica em destaque e os outros aparecem em quadros (toque para assistir).
 - 📋 **Prancheta**: 10 formações, cada uma com a força do seu time nela (4-3-3, 4-4-2, 4-2-3-1, 3-5-2, 5-3-2, 4-1-4-1, 4-3-1-2, 3-4-3, 4-2-4 e 5-4-1), estilo de jogo (pedra, papel e tesoura), titulares, capitão e treino do mês, com o valor de cada jogador. Formação aberta faz e sofre mais gols; fechada, o contrário (`FORM_FX`).
 - 🔀 **Posições secundárias**: 11 mil jogadores jogam em mais de um lugar e perdem só 1 ponto na secundária. Vêm do EA FC (SoFIFA) por `tools/posicoes.py`, na coluna `pos2` de `data/world.json`.
 - 🚑 **Elenco vivo**: lesões raras, expulsões, propostas de clubes de fora e evolução mês a mês, de over, potencial e valor, para o mundo inteiro: clubes da sala, clubes do computador e jogadores do mercado. A carta mostra ▲ ou ▼ com quanto o over mudou.
@@ -146,9 +146,23 @@ O servidor do Prancheta guarda o login e o ranking da turma para a Central e os 
 
 Teste: `node tests/test_contas.js` (usa também os servidores dos outros jogos, se estiverem na pasta ao lado).
 
+## Séries C, D e Acesso 🇧🇷
+O Brasil tem as quatro divisões e a Divisão de Acesso, com 185 clubes e elencos reais. Dá para escolher qualquer uma como liga da sala, ou marcar várias em "Cada um na sua liga".
+As divisões são as de 2027, com os elencos do começo de janeiro. Ficam em `data/brasil.json`, e `tools/brasil.py` junta com o resto.
+
+- **Série C**: 24 clubes em pontos corridos, turno e returno. Sobem 4 e caem 4.
+- **Série D**: 96 clubes em 16 grupos por região, turno e returno, até novembro. Passam 4 de cada grupo, e o mata-mata é em ida e volta. Os semifinalistas sobem. Presidentes da sala caem no mesmo grupo (até 4 por grupo), para se enfrentarem.
+- **Divisão de Acesso**: os 25 clubes que ficaram sem vaga na D de 2027, em turno único. Sobem 8 e caem os 8 piores da D. Nenhum clube sai do jogo.
+- **Carreira salva**: quem começou antes da virada para 2027 segue com as divisões e os elencos que tinha (`epoca`, em `src/engine.js`).
+- **Copa do Brasil**: 126 clubes (A, B e C inteiras e 62 da D). São quatro fases em jogo único, e a Série A entra quando sobram 32.
+- Uma carreira que já estava em andamento termina a temporada como estava. As divisões novas entram na temporada seguinte.
+- Depois de rodar o `build_data.py`, rode `python -X utf8 tools/brasil.py` para pôr as divisões de volta.
+
+Teste: `node tests/test_series.js 3`.
+
 ## Dados
 
-56 ligas, 941 clubes e cerca de 27 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.
+59 ligas, 1.086 clubes e cerca de 31 mil jogadores, com elencos, idades, valores e fotos do Transfermarkt (dezembro de 2026; no Brasil, janeiro de 2027). Overall e potencial do EA FC 27; quem não está no jogo ganha um overall estimado pelo valor, pela idade e pela liga.
 
 ## Visual e sala de espera 🎨
 - O visual novo fica em `src/pele.css` e `src/pele.js`, por cima do estilo de base. É verde, com o campo em pé.
