@@ -1,5 +1,5 @@
 /* textos do guia "Como jogar" (as regras completas ficam em regrasPartes, no app.js) */
-const GUIA = { k: "prancheta", nome: "Prancheta FC", qual: () => S && S.settings.mode === "draft" ? "draft" : S && novo(S) ? "novo" : "temporada", escolha: "Modos", abas: () => [
+const GUIA = { k: "prancheta", nome: "Prancheta FC", qual: () => S && S.settings.mode === "draft" ? "draft" : S && livre(S) ? "livre" : S && novo(S) ? "novo" : "temporada", escolha: "Modos", abas: () => [
   { k: "temporada", n: "Temporada e carreira", obj: "Você é presidente de um clube. Monte o elenco, cumpra as missões da diretoria e ganhe taças. Vence quem somar <b>mais pontos</b> no fim.", tp: "Como é uma temporada",
     passos: [
       ["Escolha o clube", "A sala joga numa liga só ou com cada pessoa na sua: um na Premier League, outro na LaLiga. No Brasil dá para começar até na Série D ou na Divisão de Acesso. O orçamento depende do tamanho do clube."],
@@ -11,6 +11,17 @@ const GUIA = { k: "prancheta", nome: "Prancheta FC", qual: () => S && S.settings
     ex: ["Uma conta de pontos", "Seu time foi campeão da liga: 12 pontos pelo título e mais 8 pelo 1º lugar. Caiu na semifinal da Champions: mais 4.", "Das duas missões, você cumpriu uma (+2) e falhou na outra (−3). Total: 12 + 8 + 4 + 2 − 3 = <b>23 pontos</b>."],
     dicas: ["No mercado, o selo verde mostra quem ajuda na sua missão. O vermelho mostra quem quebra a missão.", "Gaste o dinheiro. O que passar do limite para guardar se perde na virada da temporada.", "Olhe quanto dinheiro os outros têm antes de entrar num leilão."],
     partes: regrasPartes() },
+  { k: "livre", n: "Carreira livre", obj: "Cuide de um clube de verdade por várias temporadas, com o mercado do mundo inteiro aberto. Vence quem somar <b>mais pontos</b> no fim.", tp: "Como é a carreira livre",
+    passos: [
+      ["Escolha a ordem da diretoria", "A cada janela aparecem três, e você fica com uma. Cumprir rende dinheiro, e falhar custa. Abra também o extrato, que pode dar ou tirar."],
+      ["Negocie por 10 dias", "Mande propostas para qualquer clube. Elas são fechadas, e a resposta chega quando o dia vira. Dá para comprar, pegar emprestado ou mandar alguém na troca."],
+      ["Responda e venda", "Outros clubes e seus amigos também querem seus jogadores. Ponha até 4 à venda e responda na aba Propostas."],
+      ["Aperte Pronto", "O dia vira quando todo mundo aperta, ou quando o tempo acaba. Terminou tudo? Feche a sua janela."],
+      ["Jogue os meses", "Escolha o treino, a formação e o estilo. Um jogo por mês passa ao vivo, e você muda a tática a qualquer minuto."],
+      ["Cuide do clube", "Todo mês entram bilheteria, patrocínio e televisão, e saem salários e comissão. Faça obras, mande olheiros e treine a base."]],
+    ex: ["Dois no mesmo jogador", "Um zagueiro vale € 3,5 milhões. Ana oferece 4,6 e Bruno oferece 5,3, sem um ver o valor do outro.", "O dia vira: Bruno leva, e a Ana recebe o aviso. O dinheiro dela volta inteiro para o caixa."],
+    dicas: ["O selo verde mostra quem ajuda na sua ordem. O vermelho mostra quem quebra.", "Observe antes de pagar caro: o olheiro mostra o limite do jogador e o valor exato.", "Olhe o limite de salários. Jogador barato com salário alto aperta as contas o ano inteiro.", "Passe livre não custa transferência e dá para assinar durante a temporada.", "Terminar o ano devendo tira 3 pontos."],
+    partes: [["Os pontos", `<p>Títulos, liga e copas valem como na carreira. A meta da diretoria vale <b>+2</b> se cumprida e <b>−2</b> se não. Terminar devendo: <b>−3</b>.</p>`], ["A base", `<p>Físico cresce rápido, técnico cresce bem e aumenta um pouco o limite, e o de cabeça cresce devagar e aumenta mais o limite. Aos 20 anos o garoto precisa subir.</p>`]] },
   { k: "novo", n: "Clube novo", obj: "Cada pessoa cria um clube do zero e faz ele crescer por várias temporadas. Vence quem somar <b>mais pontos</b> no fim, como na carreira.", tp: "Como é uma carreira com clube novo",
     passos: [
       ["Crie o clube", "Na sala, escolha Carreira e depois <b>Cada um cria o seu</b>. Monte nome, estádio, escudo e uniformes. Se você tem time no Kings, dá para trazer com a mesma conta."],

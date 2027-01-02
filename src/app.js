@@ -78,7 +78,7 @@ function me() { const i = myIdx(); return i >= 0 ? S.managers[i] : null; }
 function isHost() { return S && (S.hostPid === MYPID || NET.mode === "local"); }
 function now() { return Date.now() + (NET.off || 0); }
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); }
-function money(x) { return fmtM(x); }
+function money(x) { return x < 0 ? "−" + fmtM(-x) : fmtM(x); }
 function P(id) { return pl(S, id); }
 function ovrCls(o) { return o >= 85 ? "color:var(--gold)" : o >= 78 ? "color:#e6edf6" : o >= 70 ? "color:var(--bronze)" : "color:var(--muted)"; }
 function season() { return S && S.season; }
@@ -127,7 +127,8 @@ function afterState() {
   if (S && S.phase === "lobby" && myIdx() < 0 && NET.mode === "online" && !NET.spect && !roomFull() && (!NET.joined || Date.now() - (NET.joinT || 0) > 4000)) { NET.joined = true; NET.joinT = Date.now(); act({ t: "join", name: UI.name }); }
   if (S && me() && UI.profSent !== S.uid) { UI.profSent = S.uid; setTimeout(sendProf, 300); }
   if (S && NET.mode === "online" && me() && S.phase !== "lobby") rememberRoom();
-  render();
+  // celular lento: várias mudanças seguidas da sala viram um desenho só
+  if (NET.mode !== "online" || document.hidden || !document.querySelector("main")) return render(); if (!afterState.t) afterState.t = setTimeout(() => { afterState.t = 0; render(); }, 0);
 }
 function rooms() { try { return JSON.parse(store("rfc_rooms") || "[]").filter(r => r && r.code && Date.now() - r.t < 365 * 864e5).slice(0, 8); } catch (e) { return []; } }
 function forgetRoom(c) { store("rfc_rooms", JSON.stringify(rooms().filter(r => r.code !== c))); if (store("rfc_last") === c) store("rfc_last", null); acctSaveSoon(); }
@@ -147,7 +148,7 @@ function saveLocal() { if (NET.mode === "local" && S) { try { S.savedAt = now();
 
 /* ---------- relógios na tela ---------- */
 function relogios() {
-  document.querySelectorAll("[data-dl]").forEach(el => { const d = +el.dataset.dl; if (!d) { el.textContent = "–"; return; } const s = Math.max(0, Math.ceil((d - now()) / 1000)); el.textContent = s > 900 ? "∞" : el.dataset.min && s > 59 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s; el.classList.toggle("hot", s <= 5); });
+  document.querySelectorAll("[data-dl]").forEach(el => { const d = +el.dataset.dl; if (!d) { poeTx(el, "–"); return; } const s = Math.max(0, Math.ceil((d - now()) / 1000)); poeTx(el, s > 900 ? "∞" : el.dataset.min && s > 59 ? Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : s); el.classList.toggle("hot", s <= 5); });
   document.querySelectorAll("[data-bar]").forEach(el => { const [d, tot] = el.dataset.bar.split(":").map(Number); const left = Math.max(0, d - now()); el.style.width = Math.min(100, 100 * left / tot) + "%"; });
 }
 setInterval(relogios, 250);
@@ -229,9 +230,10 @@ function pitch(cid, newIds) {
 }
 
 /* ================= TELAS ================= */
-const PH_NAME = { dmdraft: "Draft", dmprep: "Prancheta", dmseason: "Campeonato", dmend: "Campeão", lobby: "Vestiário", clubs: "Clubes", packs: "Pacotes", budget: "Orçamentos", draw: "Cartas", market: "Mercado", mktend: "Fim do mercado", half: "Meio da temporada", sim: "Calendário", window: "Janela", end: "Fim da temporada", summary: "Resumo", final: "Resultado final" };
+const PH_NAME = { dmdraft: "Draft", dmprep: "Prancheta", dmseason: "Campeonato", dmend: "Campeão", lobby: "Vestiário", clubs: "Clubes", packs: "Pacotes", budget: "Orçamentos", draw: "Cartas", market: "Mercado", mktend: "Fim do mercado", half: "Meio da temporada", sim: "Calendário", window: "Janela", lvwin: "Janela", end: "Fim da temporada", summary: "Resumo", final: "Resultado final" };
 const STEPS_DM = [["Vestiário", ["lobby"]], ["Draft", ["dmdraft"]], ["Prancheta", ["dmprep"]], ["Campeonato", ["dmseason"]], ["Campeão", ["dmend"]]];
 const STEPS = [["Clubes", ["lobby", "clubs", "packs", "budget"]], ["Cartas", ["draw"]], ["Mercado", ["market", "mktend"]], ["Temporada", ["sim", "half", "window", "end"]], ["Resumo", ["summary", "final"]]];
+const STEPS_LV = [["Clubes", ["lobby", "clubs"]], ["Janela", ["lvwin"]], ["Temporada", ["sim", "half", "end"]], ["Resumo", ["summary", "final"]]];
 function render() {
   ncSync(); CARTA.olha();
   if (holdRender(render) || (S && rolando(UI.view && UI.view !== "jogo" ? 4000 : 900))) return;
@@ -262,7 +264,7 @@ function render() {
   relogios(); // já desenha com o tempo certo, sem piscar
 }
 function topBar() {
-  const m = S && me(); const STP = S && S.settings.mode === "draft" ? STEPS_DM : STEPS, si = S ? STP.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
+  const m = S && me(); const STP = S && S.settings.mode === "draft" ? STEPS_DM : S && livre(S) ? STEPS_LV : STEPS, si = S ? STP.findIndex(s => s[1].includes(S.phase)) : -1, mob = isMobile();
   const codeChip = S ? `<span class="chip">${NET.mode === "local" ? "Solo" : `${mob ? "" : "Sala "}<b>${UI.streamer ? "••••" : esc(S.code)}</b> <button class="btn sm ghost" data-a="copycode" style="min-height:26px;padding:2px 8px" title="Copiar o link da sala">🔗 ${mob ? "" : "Link"}</button>`}</span>` : "";
   const extras = `<button class="btn sm ${UI.streamer ? "red" : "ghost"}" data-a="streamer" title="Modo streamer: esconde o código da sala e as suas informações secretas">🎥${UI.streamer ? " AO VIVO" : mob ? " Modo streamer" : ""}</button>
     ${mob ? `<button class="btn sm ghost" data-a="lighttog" data-l="Modo claro / escuro">${ico(document.documentElement.classList.contains("light") ? "lua" : "sol")} Modo claro / escuro</button>` : thmBtn()}
@@ -283,10 +285,10 @@ function topBar() {
 function body() {
   if (!S) return homeView();
   if (S.paused && (!season() || (UI.view || "jogo") === "jogo" || !NAV.some(n => n[0] === UI.view))) return season() && S.settings.mode !== "draft" ? `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${pauseView()}</div></div>` : pauseView();
-  const v = { dmdraft: dmDraftView, dmprep: dmPrepView, dmseason: dmSeasonView, dmend: dmEndView, lobby: lobbyView, clubs: novo(S) ? ncCriar : clubsView, packs: pkView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, sim: simView, window: windowView, end: endView, summary: summaryView, final: summaryView }[S.phase];
+  const v = { dmdraft: dmDraftView, dmprep: dmPrepView, dmseason: dmSeasonView, dmend: dmEndView, lobby: lobbyView, clubs: novo(S) ? ncCriar : clubsView, packs: pkView, budget: budgetView, draw: drawView, market: marketView, mktend: mktEndView, half: halfView, sim: simView, window: windowView, lvwin: lvWinV, end: endView, summary: summaryView, final: summaryView }[S.phase];
   if (S.phase === "lobby" || !season()) return takeover() + (v ? v() : "");
   const view = UI.view || "jogo";
-  const tabs = { clube: clubeTab, prancheta: tacView, time: squadsTab, cartas: cardsTab, tab: tablesTab, comp: compsTab, tit: titulosTab, jogos: fixturesTab, art: scorersTab, chat: chatView };
+  const tabs = { clube: S.lv ? lvClubeV : clubeTab, prancheta: tacView, time: squadsTab, cartas: S.lv ? lvCartasV : cardsTab, tab: tablesTab, comp: compsTab, tit: titulosTab, jogos: fixturesTab, art: scorersTab, chat: chatView };
   const title = (NAV.find(n => n[0] === view) || [])[2];
   const content = view === "jogo" ? takeover() + tipBox() + (v ? v() : "") : `<div class="vhead"><h2>${title}</h2>${needsMe() ? `<button class="btn sm gold" data-a="view" data-k="jogo">⚡ É a sua vez: voltar ao jogo</button>` : ""}</div>` + (tabs[view] ? tabs[view]() : "");
   return `<div class="shell">${isMobile() ? "" : navBar()}<div class="main">${content}</div></div>`;
@@ -339,13 +341,13 @@ function seg(key, cur, opts, dis) { return `<div class="seg">${opts.map(([v, t])
 function lobbyView() {
   const st = S.settings, h = isHost(), dis = !h, L = st.league && W.L[st.league];
   if (novo(S) && UI.ncEd && me()) return ncLobby();
-  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button><button class="btn sm" data-a="qr">${ico("qr2")} QR code</button>` : ""}<span class="pill">${S.managers.length}/20 presidentes</span><span class="pill">${st.mode === "draft" ? "Draft" : st.mode === "career" ? "Carreira" : "Uma temporada"}</span><span class="pill">${st.mode === "draft" ? esc(DM_POOLS[st.dpool || "BRA1"].n) : multi(S) ? "Várias ligas" : L ? esc(L.name) : "Liga sorteada"}</span>`) +
+  return banner("Vestiário", NET.mode === "online" ? `Sala ${UI.streamer ? "••••" : esc(S.code)}` : "Jogo solo", NET.mode === "online" ? "Manda o link pros amigos: quem abrir entra direto na sala." : "Você contra bots. Ajuste as regras e comece.", `${NET.mode === "online" ? `<button class="btn sm gold" data-a="copycode">🔗 ${isMobile() ? "Enviar link da sala" : "Copiar link da sala"}</button><button class="btn sm" data-a="qr">${ico("qr2")} QR code</button>` : ""}<span class="pill">${S.managers.length}/20 presidentes</span><span class="pill">${st.mode === "draft" ? "Draft" : st.mode === "career" ? "Carreira" : st.mode === "livre" ? "Carreira livre" : "Uma temporada"}</span><span class="pill">${st.mode === "draft" ? esc(DM_POOLS[st.dpool || "BRA1"].n) : multi(S) ? "Várias ligas" : L ? esc(L.name) : "Liga sorteada"}</span>`) +
   (st.mode === "draft" ? "" : multi(S) ? ligasCard(dis) : `<div class="card col lgcard">${seg("multi", 0, [[0, "Uma liga para todos"], [1, "Cada um na sua liga"]], dis)}<div class="row"><h3>Liga</h3><span class="spacer"></span>${L ? `<span class="row" style="gap:8px">${flag(L.country)}<b style="font:900 24px var(--display)">${esc(L.name)}</b><span class="muted small">${esc(L.country)}</span></span>` : `<b style="font:900 24px var(--display)">🎲 Sorteada no começo</b>`}${h ? `<button class="btn sm ${UI.lgOpen ? "gold" : ""}" data-a="lgopen">${UI.lgOpen ? "Fechar" : "Trocar liga"}</button>` : ""}</div>${UI.lgOpen && h ? leaguePicker(dis) : L ? `<div class="crests big">${lgInfo(L.id).top.map(c => crest(c, "lg")).join("")}<span class="muted small">${lgInfo(L.id).n} clubes</span></div>` : ""}</div>`) +
   `<div class="flash row" style="margin-top:12px"><span>Primeira vez? Leia como funciona antes de começar.</span><span class="spacer"></span><button class="btn sm gold" data-a="rules" data-k="how">Como funciona</button><button class="btn sm ghost" data-a="rules" data-k="cards">Todas as cartas</button></div>${ESPERA("armario", S.managers.map((m, i) => ({ arte: `<path d="M60 44V52M38 62L60 50L82 62" fill="none" stroke="#d9c08a" stroke-width="3" stroke-linecap="round"/>${AV(m).replace("<svg", '<svg x="24" y="58" width="72" height="72"')}`, nome: m.name, cor: m.color, on: isOn(i) !== false, dono: m.pid === S.hostPid, sub: m.cpu ? "bot" : "", selo: m.fav ? crest(m.fav) : "", eu: m.pid === MYPID, acao: isHost() && m.pid !== S.hostPid ? `<button data-a="kick" data-i="${i}" aria-label="Tirar ${esc(m.name)}">Tirar</button>` : "" })))}<div class="side"><div class="col">${novo(S) ? ncLobby() : ""}
     <div class="card col"><div class="row"><h3>Regras</h3>${h ? "" : `<span class="muted small">(quem criou a sala escolhe)</span>`}</div>
-      <label class="f">Modo${seg("mode", st.mode, [["one", "Uma temporada (ouro, prata e bronze)"], ["career", "Carreira (veteranos, auge e promessas)"], ["draft", "Draft (Brasileirão ou Champions)"]], dis)}</label>
-      ${st.mode === "career" ? `<label class="f">Temporadas${seg("seasons", st.seasons, [[2, "2"], [3, "3"], [5, "5"], [10, "10"], [0, "Sem fim"]], dis)}</label>` : ""}
-      ${st.mode === "draft" ? "" : `      ${st.mode === "career" ? `<label class="f">Clubes da sala${seg("novo", st.novo ? 1 : 0, [[0, "Clubes de verdade"], [1, "Cada um cria o seu"]], dis)}</label>${novo(S) ? `<p class="muted small" style="margin:0">Cada pessoa cria um clube do zero, sorteia o elenco e faz ele crescer: estádio, base, patrocínio, uniforme novo e estrelas no escudo. Para começar por baixo, escolha uma liga da segunda divisão.</p>` : ""}` : ""}<div class="grid2">${novo(S) ? "" : `<label class="f">Clubes${seg("pick", st.pick, [["choose", "Cada um escolhe"], ["random", "Aleatório"]], dis)}</label>`}
+      <label class="f">Modo${seg("mode", st.mode, [["one", "Uma temporada (ouro, prata e bronze)"], ["career", "Carreira (veteranos, auge e promessas)"], ["livre", "Carreira livre (mercado aberto, base, obras e contas)"], ["draft", "Draft (Brasileirão ou Champions)"]], dis)}</label>
+      ${st.mode === "career" || st.mode === "livre" ? `<label class="f">Temporadas${seg("seasons", st.seasons, [[2, "2"], [3, "3"], [5, "5"], [10, "10"], [0, "Sem fim"]], dis)}</label>` : ""}
+      ${st.mode === "draft" ? "" : st.mode === "livre" ? lvRegras(st, dis) : `      ${st.mode === "career" ? `<label class="f">Clubes da sala${seg("novo", st.novo ? 1 : 0, [[0, "Clubes de verdade"], [1, "Cada um cria o seu"]], dis)}</label>${novo(S) ? `<p class="muted small" style="margin:0">Cada pessoa cria um clube do zero, sorteia o elenco e faz ele crescer: estádio, base, patrocínio, uniforme novo e estrelas no escudo. Para começar por baixo, escolha uma liga da segunda divisão.</p>` : ""}` : ""}<div class="grid2">${novo(S) ? "" : `<label class="f">Clubes${seg("pick", st.pick, [["choose", "Cada um escolhe"], ["random", "Aleatório"]], dis)}</label>`}
       ${novo(S) && !multi(S) ? "" : `<label class="f">Orçamento${seg("budget", st.budget, [["club", "Depende do clube"], ["equal", "Igual para todos"]], dis)}</label>`}
       <label class="f">Tempo para decidir${seg("timer", st.timer, [[0, "Rápido"], [1, "Normal"], [2, "Com calma"]], dis)}</label>
       <label class="f">Janela no meio da temporada${seg("window", st.window ? 1 : 0, [[1, "Sim"], [0, "Não"]], dis)}</label>
@@ -678,7 +680,7 @@ function halfView() {
   return banner(`${seasonLabel()} · intervalo`, "Metade da temporada", "A tabela até aqui, revelada de baixo pra cima, igual no vídeo.", dlEl(S.deadline), "var(--pitch)") +
   lgs.map(lg => { const c = se.comps[lg], key = "h" + se.n + lg, n = c.table.length, done = !!c.gr || (UI.reveal[key] || 0) >= n; return `${done ? headlines(lg, true) : ""}<div class="card col" style="margin-top:12px"><div class="row"><h3 style="font-size:28px">${esc(c.name)}</h3><span class="pill">${c.rd} de ${c.nr} rodadas</span></div>${c.gr ? "" : revealCtl(key, n)}${tableHTML(c, { rows: c.half, reveal: UI.reveal[key] || 0 })}</div>${done ? scorersBox(lg) : ""}`; }).join("") +
   `<div class="sec"><h2>Nas outras competições</h2></div>${humansStatus()}
-  ${readyBar(S.settings.window && S.uni !== "semJanela" ? "Ir para a janela do meio do ano" : "Simular o resto da temporada")}`;
+  ${readyBar(S.lv || S.settings.window && S.uni !== "semJanela" ? "Ir para a janela do meio do ano" : "Simular o resto da temporada")}`;
 }
 function humansStatus() {
   const se = season();
@@ -728,7 +730,7 @@ function windowView() {
 function endView() {
   const se = season(), lgs = myLeagues();
   return banner(`${seasonLabel()} · apito final`, "Fim da temporada", "Quem ganhou cada competição, os prêmios individuais e como ficou cada presidente.", dlEl(S.deadline), "var(--gold)") +
-  (S.nc ? ncFimBox() : "") + jornal() + pfcTrophy() + `<div class="sec"><h2>Campeões da temporada</h2></div>${champsGrid(false)}` + awardsBox() + totyBox() +
+  (S.nc ? ncFimBox() : "") + (S.lv ? lvFimBox() : "") + jornal() + pfcTrophy() + `<div class="sec"><h2>Campeões da temporada</h2></div>${champsGrid(false)}` + awardsBox() + totyBox() +
   lgs.map(lg => { const c = se.comps[lg], key = "e" + se.n + lg, n = c.table.length, done = !!c.gr || (UI.reveal[key] || 0) >= n; return `${done ? headlines(lg, false) : ""}<div class="card col" style="margin-top:12px"><h3 style="font-size:28px">${esc(c.name)} · classificação final</h3>${c.gr ? "" : revealCtl(key, n)}${tableHTML(c, { reveal: UI.reveal[key] || 0 })}</div>${done ? scorersBox(lg) : ""}`; }).join("") +
   `<div class="sec"><h2>Títulos e missões</h2></div>
   ${roomGrid("end", S.managers.map((m, i) => { const sp = m.sp || { det: [], p: 0 }; return clubCard(m, i, `
@@ -739,7 +741,7 @@ function endView() {
     <div class="row"><span class="muted small">Pontos da temporada</span><span class="big-n num" style="font-size:40px">${sp.p}</span></div>`); }))}
   <div class="sec"><h2>Todos os campeões pelo mundo</h2></div>${worldChamps()}
   <div class="row" style="margin-top:14px"><button class="btn" data-a="share">📲 Mandar a temporada no WhatsApp</button></div>
-  ${readyBar(career(S) && !(S.settings.seasons && se.n >= S.settings.seasons) ? "Ver o resumo e a roleta" : "Ver o resultado final")}`;
+  ${readyBar(career(S) && !(S.settings.seasons && se.n >= S.settings.seasons) ? S.lv ? "Ver o resumo" : "Ver o resumo e a roleta" : "Ver o resultado final")}`;
 }
 const ROL_SHORT = { m5: "−5%", livre: "UFA!", m10: "−10%", craque: "CRAQUE", m15: "−15%", forca: "−2 FORÇA", m20: "−20%", semjan: "S/ JANELA", torcida: "TORCIDA", m30: "−30%", base: "JOIA", dupla: "2× −5%" };
 function worldChamps() {
@@ -865,7 +867,7 @@ document.addEventListener("click", e => {
     case "solo": if (store("rfc_local") && !UI.soloAsk) { UI.soloAsk = true; render(); setTimeout(() => { UI.soloAsk = false; if (!S) render(); }, 5000); break; } UI.soloAsk = false; store("rfc_local", null); S = null; startLocal(false); break;
     case "resume": startLocal(true); break;
     case "leave": if (UI.leaveAsk) { UI.leaveAsk = false; leaveRoom(); } else { UI.leaveAsk = true; render(); clearTimeout(UI.lt); UI.lt = setTimeout(() => { UI.leaveAsk = false; render(); }, 4000); } break;
-    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer", "dtime"].includes(k)) v = +v; if (["window", "lastday", "universal", "fast", "novo", "dhide", "big", "multi"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
+    case "set": { const k = d.k; let v = d.v; if (["seasons", "timer", "dtime"].includes(k)) v = +v; if (["window", "lastday", "universal", "fast", "novo", "dhide", "big", "multi", "lvc"].includes(k)) v = v === "1"; act({ t: "settings", v: { [k]: v } }); break; }
     case "addbot": act({ t: "addbot" }); break;
     case "kick": act({ t: "kick", mi: +d.i }); break;
     case "takebot": act({ t: "takebot", mi: +d.i, name: UI.name || "Presidente" }); break;
@@ -1173,7 +1175,7 @@ function simView() {
   const pendReveal = panels.some(p => p.includes('data-a="rev1"'));
   const tabs = [["mes", "Mês"], ["copas", `Copas${pendReveal ? " •" : ""}`], ["tabela", "Tabela"], ["campeoes", "Campeões"]];
   let inner = "";
-  if (sub === "mes") inner = decBox() + offersBox() + liveMatches() + `<div class="sec"><h2>${S.managers.length > 6 ? "Clubes da sala" : "Seus clubes"}</h2></div>${roomGrid("sim", S.managers.map((m, i) => clubSeasonCard(m, i)))}` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
+  if (sub === "mes") inner = (S.lv ? lvMesBox() : "") + decBox() + offersBox() + liveMatches() + `<div class="sec"><h2>${S.managers.length > 6 ? "Clubes da sala" : "Seus clubes"}</h2></div>${roomGrid("sim", S.managers.map((m, i) => clubSeasonCard(m, i)))}` + medBox() + growthBox((se.growth || []).filter(g => g[4] === st - 1 && (myIdx() < 0 || g[3] === myIdx())), `Evolução em ${CAL[st - 1] || ""}`, "O over muda durante a temporada: quem joga e faz gol cresce mais e ganha potencial.");
   if (sub === "copas") inner = panels.length ? `<div class="grid2" style="margin-top:12px">${panels.join("")}</div>` : `<p class="muted" style="margin-top:14px">Nenhum sorteio ou jogo de copa neste mês.</p>`;
   if (sub === "tabela") inner = lgs.map(lg => { const c = se.comps[lg]; return c ? `<div class="sec"><h2>${esc(c.name)}</h2><span class="pill">${c.rd || 0} de ${c.nr || "?"} rodadas</span></div>${tableHTML(c, { h: 2000 })}` : ""; }).join("");
   if (sub === "campeoes") inner = `<div style="margin-top:12px">${champsGrid(false)}</div>`;
@@ -1541,7 +1543,7 @@ function livePend(p) {
     ${ko ? `<div class="small muted lko">${ko}</div>` : ""}${mid}${p.st !== "pre" ? `<div class="lfeed">${seen.slice().reverse().map(e => `<div class="le ${e.k} ${e.side}"><b class="num">${e.min}'</b><span>${txt(e)}</span><em>${e.side === "h" ? esc(H.short) : esc(A.short)}</em></div>`).join("") || `<div class="muted small">Rola a bola!</div>`}</div>` : ""}</div>`;
 }
 function trainBox() {
-  const m = me(); if (!m) return ""; const cur = m.train || "none";
+  const m = me(); if (!m) return ""; const cur = m.train || "none"; if (S.lv) return lvTreinoV(cur);
   const tip = { none: "Treino normal.", atk: "Mais gols nas partidas.", def: "Sofre menos gols.", fis: "Um pouco melhor em tudo e metade das lesões.", jov: "Os garotos ganham potencial duas vezes mais rápido." };
   return `<div class="card col"><h3>Treino do mês</h3><div class="stys">${Object.entries(TRAIN).map(([k, v]) => `<button class="sty ${cur === k ? "on" : ""}" data-a="train" data-k="${k}"><b>${v[0]}</b><span>${tip[k]}</span></button>`).join("")}</div></div>`;
 }
@@ -1881,6 +1883,7 @@ function vinheta() {
   let t = T;
   if (S.phase === "sim") t = st === 0 ? ["Começa a temporada", seasonLabel()] : [CAL[st - 1], CAL_WHAT[st - 1]];
   if (S.phase === "market" && prev.split(":")[0] === "market" && !k.includes(":auc")) return; // só na entrada do mercado
+  if (S.phase === "lvwin") t = prev.split(":")[0] === "lvwin" ? null : ["Janela aberta", S.lv.meio ? "Meio do ano" : `Temporada ${seasonLabel()}`];
   if (k.includes(":auc")) t = ["Leilão!", P(S.mk.auc.pid) ? P(S.mk.auc.pid).n : ""];
   if (!t) return;
   if (S.phase === "final") { const m = S.managers.slice().sort((a, b) => b.pts - a.pts)[0]; return momento({ k: "titulo", kick: "Campeão da resenha", t: esc(m.name), s: `${m.pts} pontos com ${esc(m.team)}`, tf: { html: crest(m.club, "lg"), c: m.color || "#f7c948" }, c: m.color }); }
@@ -1924,7 +1927,11 @@ function pickPhoto(file) {
 function loginPhoto(force) { const pic = store("rfc_login_pic"); if (!pic) { if (force) toast("Sua conta do Discord não tem foto."); return; } if (!force && prof().photo) return;
   const img = new Image(); img.crossOrigin = "anonymous"; img.onload = () => { try { setPhoto(photoURL(img), force ? "Foto do Discord colocada!" : ""); } catch (e) { if (force) toast("Não deu para pegar a foto agora."); } }; img.onerror = () => { if (force) toast("Não deu para pegar a foto agora."); }; img.src = pic; }
 const NAV = [["jogo", "🏟️", "Jogo"], ["prancheta", "📋", "Prancheta"], ["clube", "🏠", "Clube"], ["time", "👥", "Elencos"], ["cartas", "🃏", "Cartas"], ["tab", "📊", "Tabelas"], ["comp", "🏆", "Copas"], ["tit", "🏅", "Títulos"], ["jogos", "📅", "Jogos"], ["art", "⚽", "Artilharia"], ["chat", "💬", "Chat"]];
-const isMobile = () => window.innerWidth <= 760;
+/* escreve só quando o texto muda: reescrever o mesmo número faz o celular recalcular a tela à toa */
+const poeTx = (e, v) => { v = String(v); if (e.textContent !== v) e.textContent = v; };
+/* largura guardada: ler a largura a toda hora obriga o celular a refazer as contas da tela */
+const LARG = { w: window.innerWidth }; window.addEventListener("resize", () => { LARG.w = window.innerWidth; });
+const isMobile = () => LARG.w <= 760;
 function needsMe() {
   const i = myIdx(); if (i < 0 || !S || S.paused) return false; const mk = S.mk;
   if (S.phase === "clubs") return !me().club;
@@ -1933,15 +1940,16 @@ function needsMe() {
   if (S.phase === "market" && mk) { if (mk.blocked && mk.blocked[i] != null) return false; if (mk.stage === "pos") return mk.chooser === i; if (mk.stage === "sell") return mk.sellTurn === i; if (mk.stage === "cat") return mk.cats[i] === undefined; if (mk.stage === "pick") return mk.picks[i] == null && (mk.style !== "cat" || !!mk.cats[i]); if (mk.stage === "auction") return mk.auc && mk.auc.who.includes(i) && !mk.auc.out[i] && mk.auc.lead !== i; if (mk.stage === "bench") return !mk.benchDone[i]; if (mk.stage === "repick") return mk.rp && mk.rp.who.includes(i) && mk.rp.picks[i] === undefined; }
   if (S.phase === "window") { const ld = S.win && S.win.ld; return ld ? (ld.res ? !ld.ok[i] : !ld.bids[i]) : S.win && !S.win.done[i]; }
   if (S.phase === "sim") { const se = season(); if ((se.offers || []).some(o => o.mi === i && !o.st)) return true; if ((se.dil || []).some(x => x.mi === i && x.st == null && x.m === (se.step || 0))) return true; if ((se.pend || []).some(p => p.st === "ht" && (me().club === p.h || me().club === p.a) && !styOk(p, me().club === p.h ? "h" : "a"))) return true; }
+  if (S.phase === "lvwin") return !S.lv.pr[i] && !S.lv.fim[i];
   if (["budget", "mktend", "half", "end", "summary", "sim"].includes(S.phase)) return !S.ready[i];
   return false;
 }
 function unreadChat() { const n = (S.chat || []).length; return UI.view === "chat" ? (UI.chatSeen = n, 0) : Math.max(0, n - (UI.chatSeen || 0)); }
 function navBar() {
-  const v = UI.view || "jogo", nm = needsMe(), uc = unreadChat(), NV = S.nc ? NAV : NAV.filter(n => n[0] !== "clube");
+  const v = UI.view || "jogo", nm = needsMe(), uc = unreadChat(), NV = S.nc || S.lv ? NAV : NAV.filter(n => n[0] !== "clube");
   const btn = ([k, ic, t]) => `<button class="nv ${v === k ? "on" : ""}" data-a="view" data-k="${k}"><span class="ic">${ic}</span><span class="lb">${t}</span>${k === "jogo" && nm && v !== "jogo" ? `<i class="badge pulse">!</i>` : ""}${k === "chat" && uc ? `<i class="badge">${uc}</i>` : ""}</button>`;
   if (isMobile()) {
-    const main = S.nc ? ["jogo", "prancheta", "clube", "time"] : ["jogo", "prancheta", "time", "tab"], more = NV.filter(n => !main.includes(n[0]));
+    const main = S.nc || S.lv ? ["jogo", "prancheta", "clube", "time"] : ["jogo", "prancheta", "time", "tab"], more = NV.filter(n => !main.includes(n[0]));
     return `<nav class="mnav2">${NV.filter(n => main.includes(n[0])).map(btn).join("")}<button class="nv ${more.some(n => n[0] === v) ? "on" : ""}" data-a="mais"><span class="ic">☰</span><span class="lb">Mais</span>${uc ? `<i class="badge">${uc}</i>` : ""}</button></nav>
       ${UI.nav ? `<div class="sheet" data-a="moreclose"><div class="sheetbox" data-stop="1">${more.map(btn).join("")}</div></div>` : ""}`;
   }
@@ -2044,6 +2052,9 @@ async function askNotif() {
 function notifBtn() { const on = store("rfc_notif") && (!window.Notification || Notification.permission === "granted"); return `<button class="btn sm ${on ? "" : "gold"}" data-a="notif">${on ? "🔔 Avisos ligados" : "🔔 Avisar quando for a minha vez"}</button>`; }
 /* ---------- dicas da primeira partida ---------- */
 const TIPS = {
+  "summary:lv": "Resumo da temporada. Decida quem renova, veja os pontos e siga para a próxima janela.",
+  "half:lv": "Metade da temporada: a tabela é revelada de baixo pra cima. Depois abre a janela do meio do ano, com 6 dias.",
+  lvwin: "Mande propostas à vontade: elas são fechadas e a resposta chega quando o dia vira. O dia vira quando todo mundo aperta Pronto.",
   clubs: "Escolha o seu clube. Clube maior = orçamento maior, mas o time já é forte e tem menos para melhorar.",
   budget: "Este é o dinheiro de cada um para o mercado. Quando todos estiverem prontos, começa o draft das cartas.",
   draw: "Na sua vez, escolha um número: cada um esconde uma carta. O envelope é missão da diretoria; o extrato mexe no dinheiro; a carta na manga é secreta e você usa na hora certa.",
@@ -2061,7 +2072,7 @@ const TIPS = {
 };
 function tipBox() {
   if (!S || myIdx() < 0 || store("rfc_tips_off")) return ""; const k = S.phase === "market" && S.mk ? "market:" + (S.mk.stage === "pick" && S.mk.style === "cat" ? "pick" : S.mk.stage) : S.phase;
-  const t = TIPS[k]; if (!t) return ""; let seen = {}; try { seen = JSON.parse(store("rfc_tips") || "{}"); } catch (e) { } if (seen[k]) return "";
+  const t = S && S.lv && TIPS[k + ":lv"] || TIPS[k]; if (!t) return ""; let seen = {}; try { seen = JSON.parse(store("rfc_tips") || "{}"); } catch (e) { } if (seen[k]) return "";
   return `<div class="tip"><span>💡</span><div><b>Dica</b><div class="small">${esc(t)}</div></div><div class="col" style="gap:4px"><button class="btn sm gold" data-a="tipok" data-k="${k}">Entendi</button><button class="btn sm ghost" data-a="tipsoff">Não mostrar mais</button></div></div>`;
 }
 /* ---------- vestiário com quem está online, link e link do público ---------- */
@@ -2553,7 +2564,7 @@ function suspense(ms) {
 /* ---- "vez de fulano": no celular, quando não é a sua vez, mostra ao vivo o que o outro está fazendo ---- */
 function vezLoop() {
   let el = document.getElementById("vezbar"), v = null;
-  try { if (typeof vezTxt === "function" && typeof S !== "undefined" && S && window.innerWidth < 900) v = vezTxt(); } catch (e) { v = null; }
+  try { if (typeof vezTxt === "function" && typeof S !== "undefined" && S && LARG.w < 900) v = vezTxt(); } catch (e) { v = null; }
   if (!v) { if (el) el.classList.remove("on"); return; }
   if (!el) { el = document.createElement("div"); el.id = "vezbar"; document.body.appendChild(el); }
   const k = v.who + "|" + v.txt + "|" + (v.av || "");
@@ -2561,7 +2572,7 @@ function vezLoop() {
     el.dataset.k = k; el.style.setProperty("--c", v.c || "var(--acc)");
     el.innerHTML = `${v.av ? `<i class="vz-av">${v.av}</i>` : ""}<span class="vz-t"><small>agora</small><span><b>${esc(v.who)}</b> ${esc(v.txt)}<em class="vz-dots"><i></i><i></i><i></i></em></span></span>${v.dl ? `<b class="vz-dl num" data-vzdl="${v.dl}"></b>` : ""}`;
   }
-  const d = el.querySelector("[data-vzdl]"); if (d) { const s = Math.max(0, Math.ceil((+d.dataset.vzdl - (typeof now === "function" ? now() : Date.now())) / 1000)); d.textContent = s ? s + "s" : ""; }
+  const d = el.querySelector("[data-vzdl]"); if (d) { const s = Math.max(0, Math.ceil((+d.dataset.vzdl - (typeof now === "function" ? now() : Date.now())) / 1000)); poeTx(d, s ? s + "s" : ""); }
   el.classList.add("on");
 }
 setInterval(vezLoop, 300);
@@ -2659,11 +2670,11 @@ function timelineHTML(tl, o) {
 
 // ajusta a altura da tela cheia ao espaço real entre o topo e as abas
 function fitFS() {
-  const el = document.querySelector(".fsm"); if (!el || window.innerWidth >= 900) return;
+  const el = document.querySelector(".fsm"); if (!el || LARG.w >= 900) return;
   const nav = document.querySelector(".bnav"), nh = nav ? nav.getBoundingClientRect().height : 0, top = el.getBoundingClientRect().top + window.scrollY;
   const h = Math.max(440, Math.round(window.innerHeight - top - nh - 6)); if (el.style.height !== h + "px") el.style.height = h + "px";
 }
-setInterval(fitFS, 400); window.addEventListener("resize", fitFS);
+setInterval(fitFS, 1000); window.addEventListener("resize", fitFS);
 
 /* ---- fim de jogo: revanche com um toque + imagem do resultado para compartilhar ---- */
 /* prêmios de fim de jogo: além do campeão, quem marcou a partida */

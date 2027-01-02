@@ -25,6 +25,7 @@ Prancheta FC é um modo carreira de futebol para jogar online com os amigos, no 
 
 - **Uma temporada**: mercado com prateleiras ouro, prata e bronze.
 - **Carreira**: várias temporadas, com veteranos, jogadores no auge e promessas, evolução de over e potencial, garotos da base, aposentadorias, acesso e rebaixamento.
+- **Carreira livre**: mercado do mundo inteiro aberto em dias, com propostas fechadas, e gestão do clube mês a mês (contas, obras, comissão, olheiros e base).
 - **Modo rápido**: uma partida em uns 20 minutos.
 - **Solo**: você contra bots, para treinar.
 
@@ -172,3 +173,18 @@ Teste: `node tests/test_series.js 3`.
 - Cada missão mostra o prazo (`presPrazo`, em `src/app.js`): uma casinha por rodada do mercado, quantas faltam e de qual até qual ela vale. Missão de fim de temporada mostra os jogos da liga que faltam.
 - As cartas do draft são objetos (`src/cartas.js`): o envelope da **missão da diretoria**, o papel do **extrato**, a **carta na manga** do paletó e o jornal da **manchete do dia**. Quem tira a carta vê a cena grande; os outros veem um resumo na mesa, e a carta na manga continua secreta. No código elas seguem como `pres`, `fin`, `cor` e `uni`, por causa das carreiras salvas.
 - O modo streamer também esconde o estilo escolhido no intervalo.
+
+## Leveza no celular 📱
+- `temhas.py` troca, na hora do build, cada regra `:has()` do CSS por uma classe posta por um script pequeno. Com `:has()`, até o relógio andando fazia o celular recalcular a página inteira.
+- A largura da tela fica guardada em `LARG` e só muda no `resize`. Não leia `innerWidth` dentro de timer.
+- Brilhos e barras que se repetem animam com `translate` e `scale`, nunca com `left` ou `width`.
+
+## Carreira livre 🌍
+- Regras em `src/engine.js`, no bloco "CARREIRA LIVRE"; telas em `src/livre-tela.js`. Modo `livre` em `settings.mode`. O estado fica em `S.lv` (a janela) e em `S.lv0`, `S.lv1`... (cada presidente).
+- **Ordem da temporada**: clubes, janela de 10 dias, meses até dezembro, janela de 6 dias, meses finais, resumo e virada.
+- **Dia**: vira quando todos apertam Pronto ou quando o tempo acaba. Aí saem as respostas, as notícias e as viagens dos olheiros.
+- **Propostas**: o servidor manda aos outros só que existe uma proposta, nunca o valor. Duas pessoas no mesmo jogador: a maior leva.
+- **Lista do mercado**: é uma amostra sorteada por janela, igual para todos, sem ranking de melhores. Limite e valor exato só aparecem depois de observar.
+- **Ordens da diretoria**: três por janela, e cada pessoa fica com uma. O selo verde marca quem ajuda e o vermelho, quem quebra.
+- **Evolução**: não depende do treino do mês, que só mexe nos jogos. Os garotos da base têm treino próprio, igual para qualquer posição.
+- Teste: `node tests/test_livre.js 4 1` (presidentes e temporadas).

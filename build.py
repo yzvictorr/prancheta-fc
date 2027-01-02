@@ -6,6 +6,7 @@ Uso: python3 build.py
 """
 import json, os
 D = os.path.dirname(os.path.abspath(__file__))
+from temhas import troca
 src = lambda f: open(os.path.join(D, 'src', f), encoding='utf-8').read()
 def veste(h):  # visual novo (src/pele.css e src/pele.js) por cima do estilo de base
     cedo = '<script>{const h=document.documentElement;h.classList.toggle("nova",!h.classList.contains("light"))}</script>'
@@ -34,6 +35,7 @@ const NOVIDADES = {src('novidades.json').strip()};
 {src('marcas.js')}
 {src('clube-arte.js')}
 {src('clube-tela.js')}
+{src('livre-tela.js')}
 {src('cartas.js')}
 {src('app.js')}
 {src('momento.js')}
@@ -43,10 +45,10 @@ for d in ('docs', 'dist', 'server'):
     os.makedirs(os.path.join(D, d), exist_ok=True)
 open(os.path.join(D, 'docs', 'world.js'), 'w', encoding='utf-8').write('window.WORLD=' + world + ';\n')
 site = head + top + '<script>try{document.documentElement.dataset.theme=document.documentElement.classList.contains("light")?"claro":"escuro"}catch(e){}</script><script src="config.js"></script>\n<script src="world.js"></script>\n' + body
-open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(veste(site))
+open(os.path.join(D, 'docs', 'index.html'), 'w', encoding='utf-8').write(troca(veste(site)))
 if not os.path.exists(os.path.join(D, 'docs', 'config.js')):
     open(os.path.join(D, 'docs', 'config.js'), 'w', encoding='utf-8').write('// endereço do servidor das salas (Cloudflare). Vazio = só o modo solo.\nwindow.CG_SERVER = "";\n')
-open(os.path.join(D, 'dist', 'reconstroi-fc.html'), 'w', encoding='utf-8').write(veste(head + top + '<script>window.WORLD=' + world + ';</script>\n' + body))
+open(os.path.join(D, 'dist', 'reconstroi-fc.html'), 'w', encoding='utf-8').write(troca(veste(head + top + '<script>window.WORLD=' + world + ';</script>\n' + body)))
 open(os.path.join(D, 'server', 'worker.js'), 'w', encoding='utf-8').write(
     '// GERADO pelo build.py a partir de src/ e data/. Não edite aqui.\n'
     'const WORLD = ' + world + ';\n' + eng + '\n' + src('contas.js') + '\n' + src('server.js'))

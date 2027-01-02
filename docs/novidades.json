@@ -1,5 +1,18 @@
 [
  {
+  "d": "2027-01-02",
+  "t": "Carreira livre: modo novo",
+  "i": [
+   "Modo novo na sala: <b>Carreira livre</b>. O mercado do mundo inteiro fica aberto por <b>10 dias</b> no começo da temporada e por 6 dias no meio do ano.",
+   "As propostas são <b>fechadas</b>. Quando o dia vira, a maior leva. Dá para comprar, pegar emprestado, trocar jogador e assinar com quem está sem clube.",
+   "A cada janela você escolhe uma <b>ordem da diretoria</b> entre três e abre um extrato. Cumprir rende dinheiro, e falhar custa.",
+   "Você cuida das <b>contas do mês</b>, das obras, da comissão técnica, dos olheiros e da base.",
+   "Um jogo por mês passa <b>ao vivo</b>, com tática do começo ao fim.",
+   "Dá para salvar e continuar outro dia. A carreira normal e as salvas continuam iguais.",
+   "O site também ficou mais leve no celular."
+  ]
+ },
+ {
   "d": "2027-01-01",
   "t": "Brasil 2027: Séries A, B, C, D e Acesso",
   "i": [
